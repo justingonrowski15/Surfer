@@ -110,17 +110,7 @@ public partial class App : Application
 
             var result = await DatabaseService.InitializeDatabaseAsync(progress);
 
-            if (!result.Success)
-            {
-                desktop.MainWindow = new MainWindow
-                {
-                    DataContext = new MainViewModel()
-                };
-                desktop.MainWindow.Show();
-                splash.Close();
-                return;
-            }
-
+            // Always show login screen after progress (whether DB connected or not)
             var loginVm = new LoginViewModel();
             var loginWindow = new LoginWindow
             {

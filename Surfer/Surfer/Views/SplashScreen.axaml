@@ -30,7 +30,7 @@
                    IsIndeterminate="{Binding IsIndeterminate}"/>
       <TextBlock Text="{Binding StatusMessage}"
                  HorizontalAlignment="Center"
-                 Foreground="White"
+                 Foreground="Black"
                  TextWrapping="Wrap"/>
     </StackPanel>
   </Panel>
