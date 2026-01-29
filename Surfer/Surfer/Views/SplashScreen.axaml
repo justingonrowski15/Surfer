@@ -1,0 +1,37 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Surfer.ViewModels"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="699" d:DesignHeight="333"
+        x:Class="Surfer.Views.SplashScreen"
+        x:DataType="vm:SplashScreenViewModel"
+        Title="Surfer"
+        Width="699"
+        Height="333"
+        WindowStartupLocation="CenterScreen"
+        CanResize="False"
+        SystemDecorations="None"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaChromeHints="NoChrome"
+        ShowInTaskbar="False">
+  <Panel>
+    <Image Source="/Assets/login-screen.png"
+           Stretch="Fill"
+           HorizontalAlignment="Stretch"
+           VerticalAlignment="Stretch"/>
+    <StackPanel VerticalAlignment="Bottom"
+                Margin="24,0,24,32"
+                Spacing="12">
+      <ProgressBar Value="{Binding ProgressPercent}"
+                   Minimum="0"
+                   Maximum="100"
+                   Height="8"
+                   IsIndeterminate="{Binding IsIndeterminate}"/>
+      <TextBlock Text="{Binding StatusMessage}"
+                 HorizontalAlignment="Center"
+                 Foreground="White"
+                 TextWrapping="Wrap"/>
+    </StackPanel>
+  </Panel>
+</Window>

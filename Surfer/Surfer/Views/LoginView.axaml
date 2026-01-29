@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Surfer.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="699" d:DesignHeight="333"
+             x:Class="Surfer.Views.LoginView"
+             x:DataType="vm:LoginViewModel">
+  <Panel>
+    <Image Source="/Assets/login-screen.png"
+           Stretch="Fill"
+           HorizontalAlignment="Stretch"
+           VerticalAlignment="Stretch"/>
+    <StackPanel VerticalAlignment="Center"
+                HorizontalAlignment="Center"
+                Margin="48"
+                Spacing="16"
+                MinWidth="220">
+      <TextBlock Text="Login" FontSize="14" FontWeight="Bold" Foreground="White"/>
+      <TextBox Watermark="Username"
+               Text="{Binding Username, Mode=TwoWay}"
+               Padding="8,6"/>
+      <TextBox Watermark="Password"
+               PasswordChar="*"
+               Text="{Binding Password, Mode=TwoWay}"
+               Padding="8,6"/>
+      <TextBlock Text="{Binding ErrorMessage}"
+                 Foreground="#FFCCCC"
+                 IsVisible="{Binding HasError}"
+                 TextWrapping="Wrap"/>
+      <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
+        <Button Content="Cancel" Command="{Binding CancelCommand}" Padding="16,8"/>
+        <Button Content="Login" Command="{Binding LoginCommand}" Padding="16,8"/>
+      </StackPanel>
+    </StackPanel>
+  </Panel>
+</UserControl>
