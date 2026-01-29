@@ -1,0 +1,101 @@
+
+Report request
+
+frmVersionCheckUpdate Public Sub New()
+If isAppInIdeMode() = True Then
+
+cboCustomListTitle
+btnCreateList
+
+
+
+
+
+Zavaróak a checkBoxok
+A beviteli mezõket lecserélni maskedboxra
+
+11.08
+Több mûsorelem törlése:
+ nem vette figyelembe a tól ig idõpontokat
+megváltozott a tartalék dalok kiterjesztése, hogy ne akassza meg a régi playert (más a formátum)
+volt: .res, most .rsn
+mûsor készítéskor a reklámokat nem olvasta be
+automatikus szerkesztésnél nem volt elõadó, csak cím
+gyorsítottam a szelekciót
+mentésnél küldi a parancsot a régi playernek
+
+11.13
+openScheduleDay
+OpenNewSchedulesFields
+openNewlyCreatedScheduledTermine
+actualizeScheduledTermine
+openThisSchedules
+saveThisSchedules
+
+PROPERTY_PLAYLIST_SCHEDULERCOMMAND
+
+updateStartEndInDatabase
+ans = MsgBox("Törli az adást?" &
+
+11.20
+Player, ezeket küldöm:
+- kvarta rds szöveg generálása, a küldés helyei a Playerben
+- fader start lpt porton
+ 
+NMHH bugok:
+2. zenei struktúrák:
+- kivizsgálni, miért kevés a szerkeszthetõ dalok száma (jelzi jobb oldalon, hány dal van az adott kategóriában)
+- mentés más néven nem mûködik
+OK 8. dalok kategorizálása: hibásan indul, elõadók nem látszanak, a hiba: createPerformerFromIdsAndCollabCommandS
+
+OK: Ablak címek
+OK 1. fix start állítás: onair váltás opció nem elérhetõ, nem voltak beállítva az alternatív OnAir gépek a data\42SettingsPlayOut.ini-ben
+6. dalok importálása:
+OK - debugból ottmaradt egy "after" feliratú msgbox
+OK 11. elhangzások ellenõrzése: gridben feketék a betûk
+OK 12. top lista, a helyezések legyenek egyediek azonos elhangzás esetén is: 1,2,3,4,5,6,7,8,9
+OK 13. hanganyagok ellenõrzése: a végén nullázza ki a progressbart. pghbMain. Value = 0
+OK6. tartalék dalok:
+OK- órára állás,
+OK- órafordulók formázása (megkülönböztetése)
+OK5. szignálok importálása: progressbar nem látszik.
+OK dalok importálása: a comboboxban látszik, ha azok kaptak értéket pl. az elõadó formázásnál
+
+1. régi news kezelése
+2. mûsor készítése: elõzõleg felülírtam egy napot csak sablonnal,. készítettem új mûsort, kitörölte a helyeket
+3. clx import: nem tölti fel a datagridet a clx-kel, egy createClxImportPlaylistCollection hiba
+7. mûsor statisztika: 3 csillaggal megjelölt opció
+8. a sablon szerkesztésnél és dal cserénél a combobox a datagrid sorában marad, így nem lehet elemet kiválasztani.
+
+
+Featurek, amelyek még nem készek:
+1. Mûsorlista visszaállítási pontok
+2. Hanganyagok exportálása
+3. Szignálok válogatása utólag
+4. Elõadók javítása
+
+Design elsõ körben:
+Gombok: mentés, törlés, csoportos törlés, copy, paste, group, mûsorlista segéd, sablon segéd, idõmérés módja
+Datagrid gombok és piktogramok: switch out parancsok, GR=csoportosítás, TA = rds traffic announcement,  M!= kötelezõ
+Kalendáriumok: fõ kalendárium, nincs infó, hogy az aktuális napon van-e mûsor
+Új mûsor készítése, beépített kalendárium: a feliratok növelése, infó arról, hogy van-e mûsor.
+Wpf-s checkbox-ok (on-off csuszkák) formázása
+
+Design második körben:
+Az ablakok alap kinézete: kell-e a lekerekítés, maradjon-e a windowsos fejléc, vagy custom legyen.
+A progressbarhoz hasonlóan javasolt lenne egy egységes lebegõ log ablak: egyszerû (lásd google buborék) és többsoros nézettel, az eredmény nyomtatása opcióval.  Az egyszerû mûködése formázás nélkül le van kódolva a Zenei struktúrákban: mentés után megjelenik a felirat, hogy mentett, majd 2-3 másodperc múlva eltûnik.
+
+
+
+
+
+12.29
+Új funkció:
+A mûsorlistában szerkeszthetõ a CLX blokk (kattintás a tétel típust jelzõ betûre (C, H vagy R)
+PFL belehallgatás a mûsorlistában Wav/mp3 esetén
+Mûsorlistában aláhúzással vannak jelölve a fix indítású tételek és megkülönböztetett háttérrel az automatikus indítású fix tételek
+
+Hibajavítások:
+Hibás volt a CLX hossz a mûsorlistában
+Amennyiben egy funkciót korábban megnyitottak és tálcára helyezték, az ablak újbóli megnyitásakor az ablak nem került elõtérbe, hanem a tálcán maradt
+Az automatikus idítású tételek számított indítását 00:00:00-nak jelezte, amennyiben az idõszámÍtás módja "egy órában" volt 

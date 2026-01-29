@@ -1,0 +1,226 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="12.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">x86</Platform>
+    <ProductVersion>
+    </ProductVersion>
+    <SchemaVersion>2.0</SchemaVersion>
+    <ProjectGuid>{203C7D7D-18AE-4F7A-AA2F-7E2DCEA3FF17}</ProjectGuid>
+    <OutputType>WinExe</OutputType>
+    <StartupObject>WindowsApplication1.My.MyApplication</StartupObject>
+    <RootNamespace>WindowsApplication1</RootNamespace>
+    <AssemblyName>APPLICATION-COMMON</AssemblyName>
+    <FileAlignment>512</FileAlignment>
+    <MyType>WindowsForms</MyType>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <TargetFrameworkProfile>
+    </TargetFrameworkProfile>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|x86' ">
+    <PlatformTarget>x86</PlatformTarget>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <DefineDebug>true</DefineDebug>
+    <DefineTrace>true</DefineTrace>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DocumentationFile>APPLICATION-COMMON.xml</DocumentationFile>
+    <NoWarn>42016,41999,42017,42018,42019,42032,42036,42020,42021,42022</NoWarn>
+    <Prefer32Bit>false</Prefer32Bit>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|x86' ">
+    <PlatformTarget>x86</PlatformTarget>
+    <DebugType>pdbonly</DebugType>
+    <DefineDebug>false</DefineDebug>
+    <DefineTrace>true</DefineTrace>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DocumentationFile>APPLICATION-COMMON.xml</DocumentationFile>
+    <NoWarn>42016,41999,42017,42018,42019,42032,42036,42020,42021,42022</NoWarn>
+    <Prefer32Bit>false</Prefer32Bit>
+  </PropertyGroup>
+  <PropertyGroup>
+    <OptionExplicit>On</OptionExplicit>
+  </PropertyGroup>
+  <PropertyGroup>
+    <OptionCompare>Binary</OptionCompare>
+  </PropertyGroup>
+  <PropertyGroup>
+    <OptionStrict>Off</OptionStrict>
+  </PropertyGroup>
+  <PropertyGroup>
+    <OptionInfer>On</OptionInfer>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Deployment" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Xml" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="System.Data.DataSetExtensions" />
+  </ItemGroup>
+  <ItemGroup>
+    <Import Include="Microsoft.VisualBasic" />
+    <Import Include="System" />
+    <Import Include="System.Collections" />
+    <Import Include="System.Collections.Generic" />
+    <Import Include="System.Data" />
+    <Import Include="System.Drawing" />
+    <Import Include="System.Diagnostics" />
+    <Import Include="System.Windows.Forms" />
+    <Import Include="System.Linq" />
+    <Import Include="System.Xml.Linq" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="classes\clsComConnections.vb" />
+    <Compile Include="classes\clsComIni.vb" />
+    <Compile Include="classes\clsComLog.vb" />
+    <Compile Include="DEFINITIONS\modComDefinitions.vb" />
+    <Compile Include="Form1.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Form1.Designer.vb">
+      <DependentUpon>Form1.vb</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="forms\frmDebugWindow.Designer.vb">
+      <DependentUpon>frmDebugWindow.vb</DependentUpon>
+    </Compile>
+    <Compile Include="forms\frmDebugWindow.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="functions\modComBass24.vb" />
+    <Compile Include="functions\modComBass24_OwnFunctions.vb" />
+    <Compile Include="functions\modComFunctions.vb" />
+    <Compile Include="functions\modComFunctionsDatabase.vb" />
+    <Compile Include="functions\modComFunctions_SocialMedia.vb" />
+    <Compile Include="functions\modComInternationalization.vb" />
+    <Compile Include="functions\modComInternationalization_SimpleCLX.vb" />
+    <Compile Include="functions\modComSecurity.vb" />
+    <Compile Include="functions\modComStartup.vb" />
+    <Compile Include="functions\modComUsers.vb" />
+    <Compile Include="functions\modComUsers_LogEvents.vb" />
+    <Compile Include="functions\modComUsers_Permissions_Common.vb" />
+    <Compile Include="functions\modCom_Internationalization_Copy.vb" />
+    <Compile Include="functions\modCom_Internationalization_MetaData.vb" />
+    <Compile Include="functions\modCom_Internationalization_UAC.vb" />
+    <Compile Include="functions\modCom_Internationalization_XML.vb" />
+    <Compile Include="functions\modCom_Internationalizaton_News.vb" />
+    <Compile Include="My Project\AssemblyInfo.vb" />
+    <Compile Include="My Project\Application.Designer.vb">
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Application.myapp</DependentUpon>
+    </Compile>
+    <Compile Include="My Project\Resources.Designer.vb">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>Resources.resx</DependentUpon>
+    </Compile>
+    <Compile Include="My Project\Settings.Designer.vb">
+      <AutoGen>True</AutoGen>
+      <DependentUpon>Settings.settings</DependentUpon>
+      <DesignTimeSharedInput>True</DesignTimeSharedInput>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="forms\frmDebugWindow.resx">
+      <DependentUpon>frmDebugWindow.vb</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="My Project\Resources.resx">
+      <Generator>VbMyResourcesResXFileCodeGenerator</Generator>
+      <LastGenOutput>Resources.Designer.vb</LastGenOutput>
+      <CustomToolNamespace>My.Resources</CustomToolNamespace>
+      <SubType>Designer</SubType>
+    </EmbeddedResource>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="app.config" />
+    <None Include="ClassDiagram1.cd" />
+    <None Include="designelements\Thumbs.db" />
+    <None Include="My Project\Application.myapp">
+      <Generator>MyApplicationCodeGenerator</Generator>
+      <LastGenOutput>Application.Designer.vb</LastGenOutput>
+    </None>
+    <None Include="My Project\Settings.settings">
+      <Generator>SettingsSingleFileGenerator</Generator>
+      <CustomToolNamespace>My</CustomToolNamespace>
+      <LastGenOutput>Settings.Designer.vb</LastGenOutput>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="designelements\42NET-CART-HATTER-ON.png" />
+    <Content Include="designelements\42NET-CART-HATTER.png" />
+    <Content Include="designelements\42NET-EDITOR-SCROLL-THUMB.png" />
+    <Content Include="designelements\42NET-EDITOR-SCROLL-TRACK.png" />
+    <Content Include="designelements\42NET-FEJLEC-1.png" />
+    <Content Include="designelements\42NET-FEJLEC-2-COMBOBOX-KIVALASZTVA.png" />
+    <Content Include="designelements\42NET-FEJLEC-2-COMBOBOX-NORMAL.png" />
+    <Content Include="designelements\42NET-FEJLEC-2-GOMB-KIVALASZTVA.png" />
+    <Content Include="designelements\42NET-FEJLEC-2-GOMB-NORMAL.png" />
+    <Content Include="designelements\42NET-FEJLEC-2.png" />
+    <Content Include="designelements\42NET-FEJLEC-GOMB-BEZARAS.png" />
+    <Content Include="designelements\42NET-FEJLEC-GOMB-ELOZO_MERET.png" />
+    <Content Include="designelements\42NET-FEJLEC-GOMB-KIS_MERET.png" />
+    <Content Include="designelements\42NET-FEJLEC-GOMB-NAGYITAS.png" />
+    <Content Include="designelements\42NET-FEJLEC-LOGO.png" />
+    <Content Include="designelements\42NET-GOMB-NORMAL.png" />
+    <Content Include="designelements\42NET-HATTER-SHADOW.png" />
+    <Content Include="designelements\42NET-HATTER.png" />
+    <Content Include="designelements\42NET-ICON-ADD.png" />
+    <Content Include="designelements\42NET-ICON-DELETE.png" />
+    <Content Include="designelements\42NET-ICON-JOIN.png" />
+    <Content Include="designelements\42NET-LIST-1KARAKTER-INPUT.png" />
+    <Content Include="designelements\42NET-LIST-DAL-INPUT.png" />
+    <Content Include="designelements\42NET-LIST-DATUM-INPUT.png" />
+    <Content Include="designelements\42NET-LIST-FAJL-ERROR.png" />
+    <Content Include="designelements\42NET-LIST-FAJL-HIREK.png" />
+    <Content Include="designelements\42NET-LIST-FAJL-MEGSZOLALAS.png" />
+    <Content Include="designelements\42NET-LIST-FAJL-OFF.png" />
+    <Content Include="designelements\42NET-LIST-FAJL-ON.png" />
+    <Content Include="designelements\42NET-LIST-FAJL-REKLAM.png" />
+    <Content Include="designelements\42NET-LIST-FAJL-SZIGNAL.png" />
+    <Content Include="designelements\42NET-LIST-FAJL-ZENE.png" />
+    <Content Include="designelements\42NET_LOGO-NORMAL-V2.png" />
+    <Content Include="designelements\opciokhatter.gif" />
+    <Content Include="icons\admintools.ico" />
+    <Content Include="icons\altalanos.ico" />
+    <Content Include="icons\altalanos.png" />
+    <Content Include="icons\commercials.ico" />
+    <Content Include="icons\commercials.png" />
+    <Content Include="icons\cueeditor.ico" />
+    <Content Include="icons\cueeditor.png" />
+    <Content Include="icons\fnserver.ico" />
+    <Content Include="icons\fnserver.png" />
+    <Content Include="icons\fnServer2.ico" />
+    <Content Include="icons\fnServer2.png" />
+    <Content Include="icons\fnSnc2.ico" />
+    <Content Include="icons\fnSnc2.png" />
+    <Content Include="icons\musicscheduler.ico" />
+    <Content Include="icons\musicscheduler.png" />
+    <Content Include="icons\news.ico" />
+    <Content Include="icons\news.png" />
+    <Content Include="icons\NMHH_REPORTER.png" />
+    <Content Include="icons\player.ico" />
+    <Content Include="icons\player.png" />
+    <Content Include="icons\playlisteditor.ico" />
+    <Content Include="icons\playlisteditor.png" />
+    <Content Include="icons\silencedetector.ico" />
+    <Content Include="icons\silencedetector.png" />
+    <Content Include="icons\SilenceDetector2.ico" />
+    <Content Include="icons\SilenceDetector2.png" />
+    <Content Include="icons\Streamer.png" />
+    <Content Include="icons\surfer.ico" />
+    <Content Include="icons\surfer.png" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.VisualBasic.targets" />
+  <!-- To modify your build process, add your task inside one of the targets below and uncomment it. 
+       Other similar extension points exist, see Microsoft.Common.targets.
+  <Target Name="BeforeBuild">
+  </Target>
+  <Target Name="AfterBuild">
+  </Target>
+  -->
+</Project>

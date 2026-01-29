@@ -1,0 +1,81 @@
+        Player
+
+
+        ' first admin col
+        .TextMatrix(0, 1) = "01 flag"
+        .TextMatrix(0, 2) = "02 title"
+        .TextMatrix(0, 3) = "03 intro"
+        .TextMatrix(0, 4) = "04 length"
+        .TextMatrix(0, 5) = "05 playlength"
+        .TextMatrix(0, 6) = "06 playMode"
+        .TextMatrix(0, 7) = "07"
+        .TextMatrix(0, 8) = "08 mixmode pic"
+        .TextMatrix(0, 9) = "09 clx pic"
+        .TextMatrix(0, 10) = "10 recording pic"
+        .TextMatrix(0, 11) = "11 switch pic"
+        .TextMatrix(0, 12) = "12 length in ms"
+        .TextMatrix(0, 13) = "13 clx length in ms"
+        .TextMatrix(0, 14) = "14 fixed"
+        .TextMatrix(0, 15) = "15 clxUniqID  was played"
+        .TextMatrix(0, 16) = "16 no file"
+        .TextMatrix(0, 17) = "17 path"
+        .TextMatrix(0, 18) = "18 volume"
+        .TextMatrix(0, 19) = "19 category"
+        .TextMatrix(0, 20) = "20 perfID1"
+        .TextMatrix(0, 21) = "21 playlength"
+        .TextMatrix(0, 22) = "22 startcue"
+        .TextMatrix(0, 23) = "23 loopstart"
+        .TextMatrix(0, 24) = "24 intro1"
+        .TextMatrix(0, 25) = "25 intro2"
+        .TextMatrix(0, 26) = "26 nextStart"
+        .TextMatrix(0, 27) = "27 loopend in msc"
+        .TextMatrix(0, 28) = "28 mscPlayTime"
+        .TextMatrix(0, 29) = "29 fadein"
+        .TextMatrix(0, 30) = "30 fadeout"
+        .TextMatrix(0, 31) = "31 tempStartCuec"
+        .TextMatrix(0, 32) = "32 temp playlength"
+        .TextMatrix(0, 33) = "33 temp length"
+        .TextMatrix(0, 34) = "34 ID"
+        .TextMatrix(0, 35) = "35 clx items"
+        .TextMatrix(0, 36) = "36 clx compilation"
+        .TextMatrix(0, 37) = "37 temp PlayMS"     ' used by options: ""
+        .TextMatrix(0, 38) = "38 playmode"    '  value  F=flow, S=stop L=loop
+        .TextMatrix(0, 39) = "39 perfID2"
+        .TextMatrix(0, 40) = "40 archcommand"
+        .TextMatrix(0, 41) = "41 missing"    ' file is
+        ' new rows
+        .TextMatrix(0, 42) = "42 newStartCue"
+        .TextMatrix(0, 43) = "43 fadeoutCue"
+        .TextMatrix(0, 44) = "44 clxUniqueID"
+
+        .TextMatrix(0, 45) = "45 sTitle"
+        .TextMatrix(0, 46) = "46 sMSlength"
+        .TextMatrix(0, 47) = "47 sTotalpath"
+        .TextMatrix(0, 48) = "48 sPosition"
+        .TextMatrix(0, 49) = "49 sVolume"
+        .TextMatrix(0, 50) = "50 sDuckvolume"
+
+        .TextMatrix(0, 51) = "51 start mode"    '  setted in track editor    ' new
+        .TextMatrix(0, 52) = "52 end mode"    ' setted  in track editor    ' new
+
+        .TextMatrix(0, 53) = "53 CLX volume"
+        .TextMatrix(0, 54) = "54 Underlay volume"
+        .TextMatrix(0, 55) = "55 track duckVolume"
+        .TextMatrix(0, 56) = "56 clxGroupID"
+        .TextMatrix(0, 57) = "57 clx more" ' songs playlist check rotation
+        .TextMatrix(0, 58) = "58 total length"
+        .TextMatrix(0, 59) = "59 end cue"
+        .TextMatrix(0, 60) = "60 sample start"
+        .TextMatrix(0, 61) = "61 sample end"
+
+        .TextMatrix(0, 62) = "62 nxt duckVolume"
+        .TextMatrix(0, 63) = "63 nxt sDuckVolume"
+        .TextMatrix(0, 64) = "64 info"
+
+        .TextMatrix(0, 65) = "65 sel structure"
+        .TextMatrix(0, 66) = "66 sel hour/item"
+        .TextMatrix(0, 67) = "new media group"
+        .TextMatrix(0, 68) = "loop enabled"
+
+        .TextMatrix(0, 69) = "highCat"
+

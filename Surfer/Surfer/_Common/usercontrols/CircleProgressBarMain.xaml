@@ -1,0 +1,1230 @@
+﻿<UserControl x:Class="CircleProgressBarMain"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             mc:Ignorable="d" 
+             d:DesignHeight="287" d:DesignWidth="288" Loaded="UserControl_Loaded_1">
+    <UserControl.Resources>
+        <Color x:Key="ToggleLightColor">#FF495A6C</Color>
+        <Color x:Key="ToggleDarkColor">#FF161B21</Color>
+        <Color x:Key="BorderLightColor">#FF000000</Color>
+        <Color x:Key="BorderMediumColor">#FF000000</Color>
+        <Color x:Key="BorderDarkColor">#FF000000</Color>
+    </UserControl.Resources>
+    <Grid>
+        <Grid>
+            <Grid Name="grdCircleBackground">
+                <Ellipse Canvas.Top="50" Canvas.Left="50" Fill="Black" StrokeThickness="0" Opacity="0.3">
+                    <Ellipse.Effect>
+                        <DropShadowEffect Color="White" BlurRadius="60"  />
+                    </Ellipse.Effect>
+                </Ellipse>
+            </Grid>
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="136,0" x:Name="rt00_0_IA" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-180"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#262729">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border BorderThickness="0.4">
+                    <Grid>
+                        <Border Grid.Column="0" CornerRadius="0" BorderThickness="0,0,0,0" Margin="0" Background="#262729">
+                            <Grid>
+                                <Rectangle Fill="Transparent"  Stroke="#252628" StrokeThickness="0" RadiusX="0" RadiusY="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                </Rectangle>
+                                <Rectangle Fill="Transparent" Stroke="#FF242527" StrokeThickness="0.8" RadiusX="-1" RadiusY="-1" Margin="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                    <Rectangle.Clip>
+                                        <RectangleGeometry Rect="0,0,50,50" RadiusX="0" RadiusY="0"/>
+                                    </Rectangle.Clip>
+                                </Rectangle>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="99,6,174,0" x:Name="rt95_0_IA" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-195.297"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#262729">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border BorderThickness="0.4">
+                    <Grid>
+                        <Border Grid.Column="0" CornerRadius="0" BorderThickness="0,0,0,0" Margin="0" Background="#262729">
+                            <Grid>
+                                <Rectangle Fill="Transparent"  Stroke="#252628" StrokeThickness="0" RadiusX="0" RadiusY="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                </Rectangle>
+                                <Rectangle Fill="Transparent" Stroke="#FF242527" StrokeThickness="0.8" RadiusX="-1" RadiusY="-1" Margin="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                    <Rectangle.Clip>
+                                        <RectangleGeometry Rect="0,0,50,50" RadiusX="0" RadiusY="0"/>
+                                    </Rectangle.Clip>
+                                </Rectangle>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="65,22,208,0" x:Name="rt90_5_IA" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-212.252"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#262729">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border BorderThickness="0.4">
+                    <Grid>
+                        <Border Grid.Column="0" CornerRadius="0" BorderThickness="0,0,0,0" Margin="0" Background="#262729">
+                            <Grid>
+                                <Rectangle Fill="Transparent"  Stroke="#252628" StrokeThickness="0" RadiusX="0" RadiusY="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                </Rectangle>
+                                <Rectangle Fill="Transparent" Stroke="#FF242527" StrokeThickness="0.8" RadiusX="-1" RadiusY="-1" Margin="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                    <Rectangle.Clip>
+                                        <RectangleGeometry Rect="0,0,50,50" RadiusX="0" RadiusY="0"/>
+                                    </Rectangle.Clip>
+                                </Rectangle>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="38,45,235,0" x:Name="rt86_0_IA" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-231.781"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#262729">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border BorderThickness="0.4">
+                    <Grid>
+                        <Border Grid.Column="0" CornerRadius="0" BorderThickness="0,0,0,0" Margin="0" Background="#262729">
+                            <Grid>
+                                <Rectangle Fill="Transparent"  Stroke="#252628" StrokeThickness="0" RadiusX="0" RadiusY="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                </Rectangle>
+                                <Rectangle Fill="Transparent" Stroke="#FF242527" StrokeThickness="0.8" RadiusX="-1" RadiusY="-1" Margin="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                    <Rectangle.Clip>
+                                        <RectangleGeometry Rect="0,0,50,50" RadiusX="0" RadiusY="0"/>
+                                    </Rectangle.Clip>
+                                </Rectangle>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="18,76,255,0" x:Name="rt81_5_IA" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-244.356"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#262729">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border BorderThickness="0.4">
+                    <Grid>
+                        <Border Grid.Column="0" CornerRadius="0" BorderThickness="0,0,0,0" Margin="0" Background="#262729">
+                            <Grid>
+                                <Rectangle Fill="Transparent"  Stroke="#252628" StrokeThickness="0" RadiusX="0" RadiusY="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                </Rectangle>
+                                <Rectangle Fill="Transparent" Stroke="#FF242527" StrokeThickness="0.8" RadiusX="-1" RadiusY="-1" Margin="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                    <Rectangle.Clip>
+                                        <RectangleGeometry Rect="0,0,50,50" RadiusX="0" RadiusY="0"/>
+                                    </Rectangle.Clip>
+                                </Rectangle>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+            
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="7,111,266,0" x:Name="rt77_0_IA" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-261.091"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#262729">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border BorderThickness="0.4">
+                    <Grid>
+                        <Border Grid.Column="0" CornerRadius="0" BorderThickness="0,0,0,0" Margin="0" Background="#262729">
+                            <Grid>
+                                <Rectangle Fill="Transparent"  Stroke="#252628" StrokeThickness="0" RadiusX="0" RadiusY="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                </Rectangle>
+                                <Rectangle Fill="Transparent" Stroke="#FF242527" StrokeThickness="0.8" RadiusX="-1" RadiusY="-1" Margin="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                    <Rectangle.Clip>
+                                        <RectangleGeometry Rect="0,0,50,50" RadiusX="0" RadiusY="0"/>
+                                    </Rectangle.Clip>
+                                </Rectangle>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="7,150,266,0" x:Name="rt72_5_IA" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-279.23"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#262729">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border BorderThickness="0.4">
+                    <Grid>
+                        <Border Grid.Column="0" CornerRadius="0" BorderThickness="0,0,0,0" Margin="0" Background="#262729">
+                            <Grid>
+                                <Rectangle Fill="Transparent"  Stroke="#252628" StrokeThickness="0" RadiusX="0" RadiusY="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                </Rectangle>
+                                <Rectangle Fill="Transparent" Stroke="#FF242527" StrokeThickness="0.8" RadiusX="-1" RadiusY="-1" Margin="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                    <Rectangle.Clip>
+                                        <RectangleGeometry Rect="0,0,50,50" RadiusX="0" RadiusY="0"/>
+                                    </Rectangle.Clip>
+                                </Rectangle>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="18,185,255,0" x:Name="rt68_0_IA" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-297.322"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#262729">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border BorderThickness="0.4">
+                    <Grid>
+                        <Border Grid.Column="0" CornerRadius="0" BorderThickness="0,0,0,0" Margin="0" Background="#262729">
+                            <Grid>
+                                <Rectangle Fill="Transparent"  Stroke="#252628" StrokeThickness="0" RadiusX="0" RadiusY="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                </Rectangle>
+                                <Rectangle Fill="Transparent" Stroke="#FF242527" StrokeThickness="0.8" RadiusX="-1" RadiusY="-1" Margin="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                    <Rectangle.Clip>
+                                        <RectangleGeometry Rect="0,0,50,50" RadiusX="0" RadiusY="0"/>
+                                    </Rectangle.Clip>
+                                </Rectangle>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="38,216,235,0" x:Name="rt63_5_IA" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-311.969"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#262729">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border BorderThickness="0.4">
+                    <Grid>
+                        <Border Grid.Column="0" CornerRadius="0" BorderThickness="0,0,0,0" Margin="0" Background="#262729">
+                            <Grid>
+                                <Rectangle Fill="Transparent"  Stroke="#252628" StrokeThickness="0" RadiusX="0" RadiusY="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                </Rectangle>
+                                <Rectangle Fill="Transparent" Stroke="#FF242527" StrokeThickness="0.8" RadiusX="-1" RadiusY="-1" Margin="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                    <Rectangle.Clip>
+                                        <RectangleGeometry Rect="0,0,50,50" RadiusX="0" RadiusY="0"/>
+                                    </Rectangle.Clip>
+                                </Rectangle>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="66,239,207,0" x:Name="rt59_0_IA" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-328.647"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#262729">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border BorderThickness="0.4">
+                    <Grid>
+                        <Border Grid.Column="0" CornerRadius="0" BorderThickness="0,0,0,0" Margin="0" Background="#262729">
+                            <Grid>
+                                <Rectangle Fill="Transparent"  Stroke="#252628" StrokeThickness="0" RadiusX="0" RadiusY="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                </Rectangle>
+                                <Rectangle Fill="Transparent" Stroke="#FF242527" StrokeThickness="0.8" RadiusX="-1" RadiusY="-1" Margin="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                    <Rectangle.Clip>
+                                        <RectangleGeometry Rect="0,0,50,50" RadiusX="0" RadiusY="0"/>
+                                    </Rectangle.Clip>
+                                </Rectangle>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="99,255,174,0" x:Name="rt54_5_IA" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-342.259"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#262729">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border BorderThickness="0.4">
+                    <Grid>
+                        <Border Grid.Column="0" CornerRadius="0" BorderThickness="0,0,0,0" Margin="0" Background="#262729">
+                            <Grid>
+                                <Rectangle Fill="Transparent"  Stroke="#252628" StrokeThickness="0" RadiusX="0" RadiusY="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                </Rectangle>
+                                <Rectangle Fill="Transparent" Stroke="#FF242527" StrokeThickness="0.8" RadiusX="-1" RadiusY="-1" Margin="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                    <Rectangle.Clip>
+                                        <RectangleGeometry Rect="0,0,50,50" RadiusX="0" RadiusY="0"/>
+                                    </Rectangle.Clip>
+                                </Rectangle>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="137,260,136,0" x:Name="rt50_IA">
+                <Grid Background="#262729">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border BorderThickness="0.4">
+                    <Grid>
+                        <Border Grid.Column="0" CornerRadius="0" BorderThickness="0,0,0,0" Margin="0" Background="#262729">
+                            <Grid>
+                                <Rectangle Fill="Transparent"  Stroke="#252628" StrokeThickness="0" RadiusX="0" RadiusY="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                </Rectangle>
+                                <Rectangle Fill="Transparent" Stroke="#FF242527" StrokeThickness="0.8" RadiusX="-1" RadiusY="-1" Margin="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                    <Rectangle.Clip>
+                                        <RectangleGeometry Rect="0,0,50,50" RadiusX="0" RadiusY="0"/>
+                                    </Rectangle.Clip>
+                                </Rectangle>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="174,255,99,0" x:Name="rt45_0_IA" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-17.829"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#262729">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border BorderThickness="0.4">
+                    <Grid>
+                        <Border Grid.Column="0" CornerRadius="0" BorderThickness="0,0,0,0" Margin="0" Background="#262729">
+                            <Grid>
+                                <Rectangle Fill="Transparent"  Stroke="#252628" StrokeThickness="0" RadiusX="0" RadiusY="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                </Rectangle>
+                                <Rectangle Fill="Transparent" Stroke="#FF242527" StrokeThickness="0.8" RadiusX="-1" RadiusY="-1" Margin="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                    <Rectangle.Clip>
+                                        <RectangleGeometry Rect="0,0,50,50" RadiusX="0" RadiusY="0"/>
+                                    </Rectangle.Clip>
+                                </Rectangle>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="208,239,65,0" x:Name="rt40_5_IA" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-33.007"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#262729">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border BorderThickness="0.4">
+                    <Grid>
+                        <Border Grid.Column="0" CornerRadius="0" BorderThickness="0,0,0,0" Margin="0" Background="#262729">
+                            <Grid>
+                                <Rectangle Fill="Transparent"  Stroke="#252628" StrokeThickness="0" RadiusX="0" RadiusY="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                </Rectangle>
+                                <Rectangle Fill="Transparent" Stroke="#FF242527" StrokeThickness="0.8" RadiusX="-1" RadiusY="-1" Margin="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                    <Rectangle.Clip>
+                                        <RectangleGeometry Rect="0,0,50,50" RadiusX="0" RadiusY="0"/>
+                                    </Rectangle.Clip>
+                                </Rectangle>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="235,216,38,0" x:Name="rt36_0_IA" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-48.689"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#262729">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border BorderThickness="0.4">
+                    <Grid>
+                        <Border Grid.Column="0" CornerRadius="0" BorderThickness="0,0,0,0" Margin="0" Background="#262729">
+                            <Grid>
+                                <Rectangle Fill="Transparent"  Stroke="#252628" StrokeThickness="0" RadiusX="0" RadiusY="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                </Rectangle>
+                                <Rectangle Fill="Transparent" Stroke="#FF242527" StrokeThickness="0.8" RadiusX="-1" RadiusY="-1" Margin="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                    <Rectangle.Clip>
+                                        <RectangleGeometry Rect="0,0,50,50" RadiusX="0" RadiusY="0"/>
+                                    </Rectangle.Clip>
+                                </Rectangle>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="255,185,18,0" x:Name="rt31_5_IA" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-63.866"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#262729">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border BorderThickness="0.4">
+                    <Grid>
+                        <Border Grid.Column="0" CornerRadius="0" BorderThickness="0,0,0,0" Margin="0" Background="#262729">
+                            <Grid>
+                                <Rectangle Fill="Transparent"  Stroke="#252628" StrokeThickness="0" RadiusX="0" RadiusY="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                </Rectangle>
+                                <Rectangle Fill="Transparent" Stroke="#FF242527" StrokeThickness="0.8" RadiusX="-1" RadiusY="-1" Margin="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                    <Rectangle.Clip>
+                                        <RectangleGeometry Rect="0,0,50,50" RadiusX="0" RadiusY="0"/>
+                                    </Rectangle.Clip>
+                                </Rectangle>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="266,150,7,0" x:Name="rt27_0_IA" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-82.917"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#262729">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border BorderThickness="0.4">
+                    <Grid>
+                        <Border Grid.Column="0" CornerRadius="0" BorderThickness="0,0,0,0" Margin="0" Background="#262729">
+                            <Grid>
+                                <Rectangle Fill="Transparent"  Stroke="#252628" StrokeThickness="0" RadiusX="0" RadiusY="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                </Rectangle>
+                                <Rectangle Fill="Transparent" Stroke="#FF242527" StrokeThickness="0.8" RadiusX="-1" RadiusY="-1" Margin="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                    <Rectangle.Clip>
+                                        <RectangleGeometry Rect="0,0,50,50" RadiusX="0" RadiusY="0"/>
+                                    </Rectangle.Clip>
+                                </Rectangle>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="266,111,7,0" x:Name="rt22_5_IA" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-99.05"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#262729">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border BorderThickness="0.4">
+                    <Grid>
+                        <Border Grid.Column="0" CornerRadius="0" BorderThickness="0,0,0,0" Margin="0" Background="#262729">
+                            <Grid>
+                                <Rectangle Fill="Transparent"  Stroke="#252628" StrokeThickness="0" RadiusX="0" RadiusY="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                </Rectangle>
+                                <Rectangle Fill="Transparent" Stroke="#FF242527" StrokeThickness="0.8" RadiusX="-1" RadiusY="-1" Margin="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                    <Rectangle.Clip>
+                                        <RectangleGeometry Rect="0,0,50,50" RadiusX="0" RadiusY="0"/>
+                                    </Rectangle.Clip>
+                                </Rectangle>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="255,76,18,0" x:Name="rt18_0_IA" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-117.641"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#262729">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border BorderThickness="0.4">
+                    <Grid>
+                        <Border Grid.Column="0" CornerRadius="0" BorderThickness="0,0,0,0" Margin="0" Background="#262729">
+                            <Grid>
+                                <Rectangle Fill="Transparent"  Stroke="#252628" StrokeThickness="0" RadiusX="0" RadiusY="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                </Rectangle>
+                                <Rectangle Fill="Transparent" Stroke="#FF242527" StrokeThickness="0.8" RadiusX="-1" RadiusY="-1" Margin="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                    <Rectangle.Clip>
+                                        <RectangleGeometry Rect="0,0,50,50" RadiusX="0" RadiusY="0"/>
+                                    </Rectangle.Clip>
+                                </Rectangle>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="235,45,38,0" x:Name="rt13_5_IA" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-130.683"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#262729">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border BorderThickness="0.4">
+                    <Grid>
+                        <Border Grid.Column="0" CornerRadius="0" BorderThickness="0,0,0,0" Margin="0" Background="#262729">
+                            <Grid>
+                                <Rectangle Fill="Transparent"  Stroke="#252628" StrokeThickness="0" RadiusX="0" RadiusY="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                </Rectangle>
+                                <Rectangle Fill="Transparent" Stroke="#FF242527" StrokeThickness="0.8" RadiusX="-1" RadiusY="-1" Margin="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                    <Rectangle.Clip>
+                                        <RectangleGeometry Rect="0,0,50,50" RadiusX="0" RadiusY="0"/>
+                                    </Rectangle.Clip>
+                                </Rectangle>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="207,22,66,0" x:Name="rt9_0_IA" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-146.931"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#262729">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border BorderThickness="0.4">
+                    <Grid>
+                        <Border Grid.Column="0" CornerRadius="0" BorderThickness="0,0,0,0" Margin="0" Background="#262729">
+                            <Grid>
+                                <Rectangle Fill="Transparent"  Stroke="#252628" StrokeThickness="0" RadiusX="0" RadiusY="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                </Rectangle>
+                                <Rectangle Fill="Transparent" Stroke="#FF242527" StrokeThickness="0.8" RadiusX="-1" RadiusY="-1" Margin="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                    <Rectangle.Clip>
+                                        <RectangleGeometry Rect="0,0,50,50" RadiusX="0" RadiusY="0"/>
+                                    </Rectangle.Clip>
+                                </Rectangle>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="174,6,99,0" x:Name="rt4_5_IA" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-162.526"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#262729">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border BorderThickness="0.4">
+                    <Grid>
+                        <Border Grid.Column="0" CornerRadius="0" BorderThickness="0,0,0,0" Margin="0" Background="#262729">
+                            <Grid>
+                                <Rectangle Fill="Transparent"  Stroke="#252628" StrokeThickness="0" RadiusX="0" RadiusY="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                </Rectangle>
+                                <Rectangle Fill="Transparent" Stroke="#FF242527" StrokeThickness="0.8" RadiusX="-1" RadiusY="-1" Margin="0">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect ShadowDepth="0" BlurRadius="9" Color="#121314"/>
+                                    </Rectangle.Effect>
+                                    <Rectangle.Clip>
+                                        <RectangleGeometry Rect="0,0,50,50" RadiusX="0" RadiusY="0"/>
+                                    </Rectangle.Clip>
+                                </Rectangle>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <Grid>
+            <!--<Image Margin="0,0,1,-1" Source="/comDesignElements/progressbar/Image2.png" Stretch="Fill" Visibility="Hidden"/>-->
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="136,0" x:Name="rt00_0_A" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-180"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#8aeafa">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border Background="#8aeafa" BorderBrush="#FF528691" BorderThickness="0.4">                    
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="99,6,174,0" x:Name="rt95_0_A" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-195.297"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#8aeafa">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border Background="#8aeafa" BorderBrush="#FF528691" BorderThickness="0.4">
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="65,22,208,0" x:Name="rt90_5_A" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-212.252"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#8aeafa">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border Background="#8aeafa" BorderBrush="#FF528691" BorderThickness="0.4">
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="38,45,235,0" x:Name="rt86_0_A" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-231.781"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#8aeafa">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border Background="#8aeafa" BorderBrush="#FF528691" BorderThickness="0.4">
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="18,76,255,0" x:Name="rt81_5_A" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-244.356"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#8aeafa">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border Background="#8aeafa" BorderBrush="#FF528691" BorderThickness="0.4">
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="7,111,266,0" x:Name="rt77_0_A" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-261.091"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#8aeafa">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border Background="#8aeafa" BorderBrush="#FF528691" BorderThickness="0.4">
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="7,150,266,0" x:Name="rt72_5_A" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-279.23"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#8aeafa">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border Background="#8aeafa" BorderBrush="#FF528691" BorderThickness="0.4">
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="18,185,255,0" x:Name="rt68_0_A" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-297.322"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#8aeafa">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border Background="#8aeafa" BorderBrush="#FF528691" BorderThickness="0.4">
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="38,216,235,0" x:Name="rt63_5_A" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-311.969"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#8aeafa">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border Background="#8aeafa" BorderBrush="#FF528691" BorderThickness="0.4">
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="66,239,207,0" x:Name="rt59_0_A" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-328.647"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#8aeafa">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border Background="#8aeafa" BorderBrush="#FF528691" BorderThickness="0.4">
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="99,255,174,0" x:Name="rt54_5_A" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-342.259"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#8aeafa">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border Background="#8aeafa" BorderBrush="#FF528691" BorderThickness="0.4">
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="137,260,136,0" x:Name="rt50_A">
+                <Grid Background="#8aeafa">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border Background="#8aeafa" BorderBrush="#FF528691" BorderThickness="0.4">
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="174,255,99,0" x:Name="rt45_0_A" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-17.829"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#8aeafa">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border Background="#8aeafa" BorderBrush="#FF528691" BorderThickness="0.4">
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="208,239,65,0" x:Name="rt40_5_A" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-33.007"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#8aeafa">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border Background="#8aeafa" BorderBrush="#FF528691" BorderThickness="0.4">
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="235,216,38,0" x:Name="rt36_0_A" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-48.689"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#8aeafa">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border Background="#8aeafa" BorderBrush="#FF528691" BorderThickness="0.4">
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="255,185,18,0" x:Name="rt31_5_A" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-63.866"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#8aeafa">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border Background="#8aeafa" BorderBrush="#FF528691" BorderThickness="0.4">
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="266,150,7,0" x:Name="rt27_0_A" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-82.917"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#8aeafa">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border Background="#8aeafa" BorderBrush="#FF528691" BorderThickness="0.4">
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="266,111,7,0" x:Name="rt22_5_A" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-99.05"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#8aeafa">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border Background="#8aeafa" BorderBrush="#FF528691" BorderThickness="0.4">
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="255,76,18,0" x:Name="rt18_0_A" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-117.641"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#8aeafa">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border Background="#8aeafa" BorderBrush="#FF528691" BorderThickness="0.4">
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="235,45,38,0" x:Name="rt13_5_A" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-130.683"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#8aeafa">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border Background="#8aeafa" BorderBrush="#FF528691" BorderThickness="0.4">
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="207,22,66,0" x:Name="rt9_0_A" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-146.931"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#8aeafa">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border Background="#8aeafa" BorderBrush="#FF528691" BorderThickness="0.4">
+                </Border>
+            </Grid>
+
+            <Grid Height="27" VerticalAlignment="Top" Width="15" Margin="174,6,99,0" x:Name="rt4_5_A" RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <TransformGroup>
+                        <ScaleTransform/>
+                        <SkewTransform/>
+                        <RotateTransform Angle="-162.526"/>
+                        <TranslateTransform/>
+                    </TransformGroup>
+                </Grid.RenderTransform>
+                <Grid Background="#8aeafa">
+                    <Grid.Effect>
+                        <BlurEffect Radius="12"></BlurEffect>
+                    </Grid.Effect>
+                </Grid>
+                <Border Background="#8aeafa" BorderBrush="#FF528691" BorderThickness="0.4">
+                </Border>
+            </Grid>
+        </Grid>
+        <Grid VerticalAlignment="Center" HorizontalAlignment="Center">
+            <Label Content="" Foreground="White" FontFamily="PT Sans Narrow" FontSize="80" x:Name="lblState">
+                <Label.Effect>
+                    <DropShadowEffect>                        
+                    </DropShadowEffect>
+                </Label.Effect>
+            </Label>
+        </Grid>
+    </Grid>
+</UserControl>

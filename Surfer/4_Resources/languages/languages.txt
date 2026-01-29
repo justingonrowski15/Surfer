@@ -1,0 +1,5 @@
+lang_de.xml
+lang_en.xml
+lang_hu.xml
+lang_it.xml
+lang_sr.xml

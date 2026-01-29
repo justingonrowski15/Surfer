@@ -1,0 +1,676 @@
+﻿
+
+
+
+Creating Inner Shadow Effects for WPF and Silverlight
+http://www.codeproject.com/Articles/225076/Creating-Inner-Shadows-for-WPF-and-Silverlight
+
+isAppInIdeMode
+Immediate Window CTRL+ALT+I
+
+Regions Collapseplaylist_playlist_playlist
+ctrl + M + O
+
+     TextBox tb = sender as TextBox;
+     tb.Focus();
+     tb.SelectAll();
+
+
+If ChannelPlay42("playCLX_1", handle) = 0 Then
+G:\!Projects\APPLICATION-COMMON\examples\Examples.txt
+ucControlReload = New ucPlayerSettings()
+grdSettingsContainer.Children.Add(ucControlReload)
+'Grid.SetRowSpan(ucControlReload, 20)
+'Grid.SetColumnSpan(ucControlReload, 20)
+
+Width="{Binding ElementName=grdPlayer_RightSide,Path=ActualWidth }"
+
+Catch ex As Exception
+	clsComLog.ErrorLogWrite("", ": " & ex.ToString)
+End Try
+
+setTimeClickArrow
+
+ConvertFrom
+
+zippedStr = clsCompressedString.compressThisString(currentPlayerLogEventGlobal)
+unzippedStr = clsCompressedString.decompressThisString(zippedStr)
+
+pgbSmall.Margin = New System.Windows.Thickness(40, 40, 40, 40)
+
+
+Bass.BASS_ChannelSlideAttribute(track2handle, BASSAttribute.BASS_ATTRIB_VOL, 0, usedFadeOut)
+
+havee been superseded by new functions, respectively
+
+RowDefinition rd = new RowDefinition();
+rd.Height = new GridLength(1.0, GridUnitType.Star);
+grid.RowDefinitions.Add(rd);
+
+Dim objReader As New System.IO.StreamReader(thisFileUsed)
+Do While objReader.Peek() <> -1
+	thisLine = objReader.ReadLine()
+	thisLine = Trim(thisLine)
+Loop
+objReader.Close()
+
+
+
+	
+	Imports System.File.IO
+	File.Exists
+	sfileexist
+	
+	If Array.IndexOf(ctlArr, checkVal) > -1 Then
+	If Array.Exists(ctlArr, AddressOf checkVal) Then
+	
+	If (newsSubCatArray Is Nothing) = True 
+	
+	mnOpenNews_Click(Me, EventArgs.Empty)
+
+	recordset
+	rs = New ADODB.Recordset
+    
+	Retrieve:
+	rs.CursorLocation = ADODB.CursorLocationEnum.adUseClient
+	rs.Open(playlistQuery, conSQLPlaylist, ADODB.CursorTypeEnum.adOpenStatic, ADODB.LockTypeEnum.adLockReadOnly)
+
+	AddNew:
+	rs.CursorLocation = ADODB.CursorLocationEnum.adUseServer
+	rs.Open(defTblNewsTexts, conSQLNews, ADODB.CursorTypeEnum.adOpenKeyset, ADODB.LockTypeEnum.adLockOptimistic, 2)
+	
+	Modify existing:
+	rs.CursorLocation = ADODB.CursorLocationEnum.adUseServer
+	rs.Open("SELECT * FROM " & defTblNews & " WHERE " & defNewsID & " = " & selNewsID, conSQLNews, ADODB.CursorTypeEnum.adOpenDynamic, ADODB.LockTypeEnum.adLockOptimistic)
+
+
+
+	For Each s As String In [handles]
+		
+	next 
+
+	LOG:
+	 TextBoxBase.ScrollToEnd()
+
+	 Public Function CountCharacter(ByVal value As String, ByVal ch As Char) As Integer
+        Return value.Count(Function(c As Char) c = ch)
+    End Function
+
+	old: getDataCBO_ID
+	new: getBoundComboBox_ID
+
+	combobox
+	fillBoundComboBox_News
+	SelectItemInBoundComboBox
+	getBoundComboBox_ID
+
+	AddListBoxElementToComboBox
+	If cboRadio.SelectedIndex = -1 Then Exit Sub
+
+    ID = CType(cboRadio.SelectedItem, clsComDescriptionPair).Value
+
+	.lblTabTitle.Foreground = New SolidColorBrush(Colors.White)
+                       .lblTabTitle.FontWeight = FontWeights.Bold
+	
+	' convert text to richtext
+     Dim para As New Paragraph()
+     para.Inlines.Add(New Run(setDatabaseTextFieldDisplay(rs.Fields(defNewsText1).Value)))
+     Dim fd As FlowDocument
+     fd = New FlowDocument(para)
+     txtPreviewText.Document = fd
+
+	 RickTextBox1.Document.Blocks.Clear()
+	RickTextBox1.Document = "Bla bla"
+
+	me.Hwnd = Me.Handle
+
+
+	Dim thisColor as SolidColorBrush
+	thisColor=New SolidColorBrush(Colors.Orange)
+	
+	
+
+	SystemColors.ControlLightLight;
+
+	dtpNewsFeedValidFrom.SelectedDate = DateTime.Today
+    dtpNewsFeedValidTo.SelectedDate = DateTime.Today.AddDays(defNewsValidity)
+
+	startDate = DateAdd("d", -7, DateTime.Today)
+    endDate = DateAdd("d", -1, DateTime.Today)
+
+	startDate = DateSerial(prevMonth.Year, prevMonth.Month, 1)
+    endDate = DateSerial(prevMonth.Year, prevMonth.Month, DateTime.DaysInMonth(prevMonth.Year, prevMonth.Month))
+
+	Dim prevYear As DateTime = DateTime.Today.AddYears(-1)
+    startDate = DateSerial(prevYear.Year, 1, 1)
+    endDate = DateSerial(prevYear.Year, 12, 31)
+
+
+
+
+	Text1.Locked 
+	Text1.IsReadOnly=false
+
+	Checkbox.IsChecked = True
+
+	wpf window caption
+	Me.Title = thisTitle
+
+	vb6
+	.ListField = "TIF"
+    .BoundColumn = "IDF"
+
+	vb.net
+	.DisplayMemberPath = "TIF"
+    .SelectedValuePath = "IDF"
+
+
+	
+
+	' ha head értéke kell
+	grdOpenedBlock.SelectedCells(1).Column.Header
+
+	Currently in our WPF DataGrid we have four available stock columns and a template column: 
+·   DataGridTextColumn
+·   DataGridCheckBoxColumn
+·   DataGridComboBoxColumn
+·   DataGridHyperlinkColumn  
+·   DataGridTemplateColumn
+
+http://www.codeproject.com/Articles/427355/WPF-Stylizing-RowDefinitions-and-ColumnDefinitions
+
+
+	grdOpenedBlock_Drop
+	Dim [handles] As String() = DirectCast(e.Data.GetData(DataFormats.FileDrop, False), String())
+
+            For Each s As String In [handles]
+                Debug.Print(s)
+                If File.Exists(s) Then
+                    If String.Compare(Path.GetExtension(s), ".txt", True) = 0 Then
+                        If grdOpenedBlock.Items.Contains(s) = True Then
+
+                            MsgBox(s & " allready exists in list")
+
+                        Else
+                            'Me.grdOpenedBlock.Items.Add(s)
+                            Debug.Print(s)
+                        End If
+                    End If
+                End If
+            Next
+
+			So you just want to process more than one file  type?
+
+Dim allowed AsNew List(Of String)(NewString() {".docx", ".pdf", ".txt"})
+
+ForEach s AsStringIn [handles]
+  If File.Exists(s) ThenIf allowed.Contains(Path.GetExtension(s)) Then 
+
+
+
+
+  Private MouseIsDown As Boolean = False
+
+Private Sub TextBox1_MouseDown(ByVal sender As Object, ByVal e As _
+System.Windows.Forms.MouseEventArgs) Handles TextBox1.MouseDown
+    ' Set a flag to show that the mouse is down.
+    MouseIsDown = True
+End Sub
+
+Private Sub TextBox1_MouseMove(ByVal sender As Object, ByVal e As _
+System.Windows.Forms.MouseEventArgs) Handles TextBox1.MouseMove
+    If MouseIsDown Then
+        ' Initiate dragging.
+        TextBox1.DoDragDrop(TextBox1.Text, DragDropEffects.Copy)
+    End If
+    MouseIsDown = False
+End Sub
+
+Private Sub TextBox2_DragEnter(ByVal sender As Object, ByVal e As _
+System.Windows.Forms.DragEventArgs) Handles TextBox2.DragEnter
+    ' Check the format of the data being dropped.
+    If (e.Data.GetDataPresent(DataFormats.Text)) Then
+        ' Display the copy cursor.
+        e.Effect = DragDropEffects.Copy
+    Else
+        ' Display the no-drop cursor.
+        e.Effect = DragDropEffects.None
+    End If
+End Sub
+
+Private Sub TextBox2_DragDrop(ByVal sender As Object, ByVal e As _
+System.Windows.Forms.DragEventArgs) Handles TextBox2.DragDrop
+    ' Paste the text.
+    TextBox2.Text = e.Data.GetData(DataFormats.Text)
+End Sub
+
+
+Drag&Drop in 6 Steps
+Detect a drag as a combinatination of MouseMove and MouseLeftButtonDown
+Find the data you want to drag and create a DataObject that contains the format, the data and the allowed effects.
+Initiate the dragging by calling DoDragDrop()
+Set the AllowDrop property to True on the elements you want to allow dropping.
+Register a handler to the DragEnter event to detect a dragging over the drop location. Check the format and the data by calling GetDataPresent() on the event args. If the data can be dropped, set the Effect property on the event args to display the appropriate mouse cursor.
+When the user releases the mouse button the DragDrop event is called. Get the data by calling the GetData() method on the Data object provided in the event args. 
+
+...and that's all the magic.
+
+lstNewsDispoBlocks.ScrollIntoView(lstNewsDispoBlocks.items(thisItemIndex))
+lstNewsDispoBlocks.BringIntoView()
+                    'Debug.Print("find: " & thisClock)
+
+
+
+                'Dim MyNode() As TreeNode
+                'MyNode = TreeView1.Nodes.Find("Item1", True)
+                'MyNode(0).Nodes.Add("SubItem1")
+
+                'Dim GrandfatherNOde As treenode = tree.nodes.add("Grandfather")
+                'Dim fatherNode As treenode = GrandfatherNode.Nodes.add("Father")
+                'Dim sonNode As treenode = fatherNode.Nodes.add("Son")
+
+                'TView.SelectedNode.Nodes.Add(Text1.Text)
+
+
+
+AxAmp3dj1.LoadSoundFromRecordingSession(0, AxActiveSoundRecorder1.Handle)
+AxActiveSoundRecorder1.StartFromInputDevice(tempFile)
+AxActiveSoundRecorder1.StartFromDirectSoundDevice(0, 0, tempFile)
+AxAmp3dj1.PlaySoundFromRecorder(0, AxActiveSoundRecorder1.Handle, AMP3DJLib.enumBoolean.BOOL_FALSE)
+AxAmp3dj1.StopSoundFromRecorder(0, AxActiveSoundRecorder1.Handle
+
+
+ <!--<DataGrid Name="grdOpenedBlock" 
+                     Grid.Row="1" BorderBrush="Black" HorizontalAlignment="stretch"                      
+                     Background="{x:Null}" AutoGenerateColumns="False" 
+                     ItemContainerStyle="{StaticResource STYLE_OPENEDBLOCK_DATAGRID_ITEMS}" 
+                     ItemTemplate="{DynamicResource DATATEMPLATE_OPENEDBLOCK_DATAGRID_ITEMS}" 
+                     Margin="0,28,0,0" VerticalAlignment="stretch" IsTextSearchEnabled="False"
+                     BorderThickness="0" AllowDrop="True" IsReadOnly="True" CanUserResizeRows="False" SelectionMode="Single">
+                
+                <DataGrid.Columns>
+                    <DataGridTextColumn x:Name="CATEGORY" Visibility="Visible"  Header="HDR_CATEGORY" Width="40" IsReadOnly="True">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">                                
+                                <Setter Property="Background" Value="{Binding PROPERTY_OPENEDBLOCK_COLOR_CATEGORY}" />
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+ 
+                    <DataGridTemplateColumn x:Name="PROPERTY_OPENEDBLOCK_PICTURE_READER" Visibility="Visible"  Header="HDR_READER" Width="40" IsReadOnly="True">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Image Source="{Binding PROPERTY_OPENEDBLOCK_PICTURE_READER}"></Image>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+
+                    <DataGridTextColumn x:Name="PROPERTY_OPENEDBLOCK_TITLE" Binding="{Binding PROPERTY_OPENEDBLOCK_TITLE}" Visibility="Visible"  Header="Title" Width="100" IsReadOnly="True" />
+                    <DataGridTemplateColumn x:Name="PROPERTY_OPENEDBLOCK_PICTURE_HEADLINECOMMAND" Visibility="Visible"  Header="HDR_HEADLINECOMMAND" Width="40" IsReadOnly="True">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Image Source="{Binding PROPERTY_OPENEDBLOCK_PICTURE_HEADLINECOMMAND}"></Image>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+
+                    <DataGridTemplateColumn x:Name="PROPERTY_OPENEDBLOCK_PICTURE_TEXTCOMMAND" Visibility="Visible"  Header="HDR_TEXTCOMMAND" Width="40" IsReadOnly="True">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Image Source="{Binding PROPERTY_OPENEDBLOCK_PICTURE_TEXTCOMMAND}"></Image>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+
+                    <DataGridTemplateColumn x:Name="PROPERTY_OPENEDBLOCK_PICTURE_DELETE" Visibility="Visible"  Header="HDR_DELETE" Width="40" IsReadOnly="True">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Image Source="{Binding PROPERTY_OPENEDBLOCK_PICTURE_DELETE}"></Image>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+
+                    <DataGridTemplateColumn x:Name="PROPERTY_OPENEDBLOCK_PICTURE_OPENNEWS" Visibility="Visible"  Header="HDR_OPEN" Width="40" IsReadOnly="True">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Image Source="{Binding PROPERTY_OPENEDBLOCK_PICTURE_OPENNEWS}"></Image>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>                 
+                    <DataGridTextColumn x:Name="PROPERTY_OPENEDBOCK_LENGTH" Binding="{Binding PROPERTY_OPENEDBOCK_LENGTH}" Visibility="Visible"  Header="Length" Width="30" IsReadOnly="True" />
+                </DataGrid.Columns>
+                
+                <DataGrid.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Sor törlése" Click="mnuDelete">                           
+                        </MenuItem>
+                    </ContextMenu>
+                </DataGrid.ContextMenu>
+            </DataGrid>-->
+
+
+
+
+			<LinearGradientBrush x:Key="DataGridHeaderBackgroundBrush" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#898989" Offset="0" />
+            <GradientStop Color="#737373" Offset="1" />
+        </LinearGradientBrush>
+
+        <LinearGradientBrush x:Key="DataGridHeaderMouseOverBackgroundBrush" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#787878" Offset="0" />
+            <GradientStop Color="#626262" Offset="1" />
+        </LinearGradientBrush>
+
+        <LinearGradientBrush x:Key="DataGridHeaderBorderBrush" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#787878" Offset="0" />
+            <GradientStop Color="#626262" Offset="1" />
+        </LinearGradientBrush>
+
+        <LinearGradientBrush x:Key="DataGridHeaderSortedBorderBrush" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#787878" Offset="0" />
+            <GradientStop Color="#626262" Offset="1" />
+        </LinearGradientBrush>
+
+        <LinearGradientBrush x:Key="DataGridHeaderSortedBackgroundBrush" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#AA6017" Offset="0" />
+            <GradientStop Color="#AA1000" Offset="1" />
+        </LinearGradientBrush>
+
+        <SolidColorBrush x:Key="RowHeaderIsMouseOverBrush" Color="#3E4955" />
+        <LinearGradientBrush x:Key="XXXDataGridHeaderSortedBorderBrush" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#898989" Offset="0" />
+            <GradientStop Color="#737373" Offset="1" />
+        </LinearGradientBrush>
+
+        <SolidColorBrush x:Key="RowHeaderBackgroundBrush" Color="#525252" />
+
+        <BooleanToVisibilityConverter x:Key="bool2VisibilityConverter" />
+        <Style x:Key="DataGridColumnHeaderStyle" TargetType="{x:Type DataGridColumnHeader}"  >
+            <Setter Property="Background" Value="#88100010" />
+            <Setter Property="Foreground" Value="White" />
+            <Style.Triggers>
+                <Trigger Property="SortDirection" Value="{x:Null}">
+                    <Setter Property="Background" Value="{DynamicResource DataGridHeaderBackgroundBrush}" />
+                    <Setter Property="BorderBrush"  Value="Transparent" />
+                </Trigger>
+                <MultiTrigger>
+                    <MultiTrigger.Conditions>
+                        <Condition Property="IsMouseOver" Value="True" />
+                        <Condition Property="SortDirection" Value="{x:Null}" />
+                    </MultiTrigger.Conditions>
+                    <Setter Property="Background" Value="{StaticResource DataGridHeaderMouseOverBackgroundBrush}" />
+                    <Setter Property="BorderBrush" Value="{StaticResource DataGridHeaderBorderBrush}" />
+                </MultiTrigger>
+
+                <MultiTrigger>
+                    <MultiTrigger.Conditions>
+                        <Condition Property="IsMouseOver" Value="true" />
+                        <Condition Property="SortDirection" Value="{x:Null}" />
+                    </MultiTrigger.Conditions>
+                    <Setter Property="Background" Value="{StaticResource DataGridHeaderMouseOverBackgroundBrush}" />
+                    <Setter Property="BorderBrush" Value="{StaticResource DataGridHeaderBorderBrush}" />
+                </MultiTrigger>
+                <Trigger Property="SortDirection" Value="Ascending">
+                    <Setter Property="Background" Value="{StaticResource DataGridHeaderSortedBackgroundBrush}" />
+                </Trigger>
+                <Trigger Property="SortDirection" Value="Descending">
+                    <Setter Property="Background" Value="{StaticResource DataGridHeaderSortedBackgroundBrush}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+
+        <Style x:Key="ColumnHeaderGripperStyle" TargetType="{x:Type Thumb}">
+            <Setter Property="Width" Value="8"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Cursor" Value="SizeWE"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Thumb}">
+                        <Border Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!--DataGridColumnHeader -->
+        <Style x:Key="{x:Type DataGridColumnHeader}" TargetType="{x:Type DataGridColumnHeader}">
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="28" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FontSize" Value="12px"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type DataGridColumnHeader}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border x:Name="BackgroundBorder" BorderThickness="0,1,0,1" Background="{StaticResource DataGridHeaderSortedBackgroundBrush}" BorderBrush="{StaticResource DataGridHeaderSortedBorderBrush}" Grid.ColumnSpan="2" />
+                            <ContentPresenter Margin="6,3,6,3" VerticalAlignment="Center" />
+                            <Path x:Name="SortArrow" Visibility="Collapsed" Data="M0,0 L1,0 0.5,1 z" Stretch="Fill" Grid.Column="1" Width="8" Height="6" Fill="White" Margin="0,0,8,0" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.4" />
+                            <Rectangle Width="1" Fill="#515151" HorizontalAlignment="Right" Grid.ColumnSpan="2" />
+
+                            <Rectangle Width="1" Margin="0,0,1,0" Fill="#404040" HorizontalAlignment="Right" Grid.ColumnSpan="2" />
+                            <Thumb x:Name="PART_LeftHeaderGripper" HorizontalAlignment="Left" Style="{StaticResource ColumnHeaderGripperStyle}"/>
+                            <Thumb x:Name="PART_RightHeaderGripper" HorizontalAlignment="Right" Style="{StaticResource ColumnHeaderGripperStyle}"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="SortDirection" Value="{x:Null}">
+                                <Setter TargetName="BackgroundBorder" Property="Background" Value="{DynamicResource DataGridHeaderBackgroundBrush}" />
+                                <Setter TargetName="BackgroundBorder" Property="BorderBrush" Value="Transparent" />
+                            </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True" />
+                                    <Condition Property="SortDirection" Value="{x:Null}" />
+                                </MultiTrigger.Conditions>
+                                <Setter Property="Background" TargetName="BackgroundBorder" Value="{StaticResource DataGridHeaderMouseOverBackgroundBrush}" />
+                                <Setter Property="BorderBrush" TargetName="BackgroundBorder" Value="{StaticResource DataGridHeaderBorderBrush}" />
+                            </MultiTrigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="true" />
+                                    <Condition Property="SortDirection" Value="{x:Null}" />
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="BackgroundBorder" Property="Background" Value="{StaticResource DataGridHeaderMouseOverBackgroundBrush}" />
+                                <Setter TargetName="BackgroundBorder" Property="BorderBrush" Value="{StaticResource DataGridHeaderBorderBrush}" />
+                            </MultiTrigger>
+
+                            <Trigger Property="SortDirection" Value="Ascending">
+                                <Setter TargetName="SortArrow" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="SortArrow" Property="RenderTransform">
+                                    <Setter.Value>
+                                        <RotateTransform Angle="180" />
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                            <Trigger Property="SortDirection" Value="Descending">
+                                <Setter TargetName="SortArrow" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <Trigger Property="DisplayIndex" Value="0">
+                                <Setter Property="Visibility" Value="Collapsed" 
+                                    TargetName="PART_LeftHeaderGripper"></Setter>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+		<DataTemplate x:Key="DATATEMPLATE_RADIO_LISTBOX_MENU_ITEMS">
+            <Grid>
+                <!--
+                <Grid.Background>
+                    <ImageBrush ImageSource="{Binding MENU_BACKGROUND}" />
+                </Grid.Background>
+                <Image x:Name="MENU_IMAGE" Source="{Binding MENU_IMAGE}" Width="20" Height="20" HorizontalAlignment="Left" Margin="{Binding MENU_IMAGE_MARGIN}" Grid.RowSpan="2" />
+                <Label x:Name="MENU_LABEL" Content="{Binding MENU_LABEL}" Height="30" Margin="{Binding MENU_LABEL_MARGIN}" VerticalAlignment="Top" Foreground="White" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" FontSize="12" FontWeight="Bold"/>
+                <Label x:Name="MENU_ID" Content="{Binding MENU_ID}" Height="0" Margin="0" Width="0" Visibility="Hidden"/>
+                <Label x:Name="MENU_KEY" Content="{Binding MENU_KEY}" Height="0" Margin="0" Width="0" Visibility="Hidden"/>
+            -->
+                <!--
+                <Grid.Background>
+                    <ImageBrush ImageSource="{Binding MENU_BACKGROUND}" />
+                </Grid.Background>
+                -->
+                <Label x:Name="PROPERTY_MENU_RADIO_ID" Content="{Binding PROPERTY_MENU_RADIO_ID}" Height="0" Margin="0" Width="0" Visibility="Hidden" />
+                <Label x:Name="PROPERTY_MENU_RADIO_TITLE_SHORT" Content="{Binding PROPERTY_MENU_RADIO_TITLE_SHORT}" Margin="0" Height="0" Visibility="Hidden" />
+                <Label x:Name="PROPERTY_MENU_RADIO_TITLE_LONG" Content="{Binding PROPERTY_MENU_RADIO_TITLE_LONG}" Height="30" VerticalAlignment="Top" Foreground="White" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" FontSize="12" FontWeight="Bold" Visibility="Visible" />
+            </Grid>
+        </DataTemplate>
+
+
+
+		 <DataTemplate x:Key="DATATEMPLATE_OPENEDBLOCK_DATAGRID_ITEMS">
+            <!--<Grid ShowGridLines="True" Name="Grid1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="24" />
+                </Grid.RowDefinitions>
+
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="25" />
+                    <ColumnDefinition Width="25" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="25" />
+                    <ColumnDefinition Width="25" />
+                    <ColumnDefinition Width="25" />
+                    <ColumnDefinition Width="25" />
+                    <ColumnDefinition Width="50" />
+                </Grid.ColumnDefinitions>
+
+                <Label Grid.Row="0" Grid.Column="0" Background="White" Content="SZ" HorizontalAlignment="Stretch" Visibility="Visible"></Label>
+                <Label Grid.Row="0" Grid.Column="1" Background="White" Content="K" HorizontalAlignment="Stretch" Visibility="Visible"></Label>
+                <Label x:Name="PROPERTY_OPENEDBLOCK_TITLE" Grid.Row="0" Grid.Column="2" Background="Red" Content="{Binding PROPERTY_OPENEDBLOCK_TITLE}" HorizontalAlignment="Stretch" FontSize="12" FontWeight="Bold" Visibility="Visible" />
+                <Label Name="lblOpenedBlock_Headline" Grid.Row="0" Grid.Column="3" Background="White" Content="H" HorizontalAlignment="Stretch" Visibility="Visible" ></Label>
+                <Label Grid.Row="0" Grid.Column="4" Background="White" Content="T" HorizontalAlignment="Stretch" Visibility="Visible"></Label>
+                <Label Grid.Row="0" Grid.Column="5" Background="White" Content="X" HorizontalAlignment="Stretch" Visibility="Visible"></Label>
+                <Label Grid.Row="0" Grid.Column="6" Background="White" Content="R" HorizontalAlignment="Stretch" Visibility="Visible"></Label>
+                <Label Grid.Row="0" Grid.Column="7" Background="White" Content="00:00" HorizontalAlignment="Stretch" Visibility="Visible"></Label>
+                
+               
+            </Grid>-->
+
+			  
+        </DataTemplate>
+
+
+
+		http://img.youtube.com/vi/<insert-youtube-video-id-here>/0.jpg
+http://img.youtube.com/vi/<insert-youtube-video-id-here>/1.jpg
+http://img.youtube.com/vi/<insert-youtube-video-id-here>/2.jpg
+http://img.youtube.com/vi/<insert-youtube-video-id-here>/3.jpg
+
+The first one in the list is a full size image and others are thumbnail images. The default thumbnail image (ie. one of 1.jpg, 2.jpg, 3.jpg) is:
+http://img.youtube.com/vi/<insert-youtube-video-id-here>/default.jpg
+
+For the high quality version of the thumbnail use a url similar to this:
+http://img.youtube.com/vi/<insert-youtube-video-id-here>/hqdefault.jpg
+
+There is also a medium quality version of the thumbnail, using a url similar to the HQ:
+http://img.youtube.com/vi/<insert-youtube-video-id-here>/mqdefault.jpg
+
+For the maximum resolution version of the thumbnail use a url similar to this:
+http://img.youtube.com/vi/<insert-youtube-video-id-here>/maxresdefault.jpg
+
+All of the above urls are available over https too. Just change http to https in any of the above urls.
+
+Alternatively, you can use the YouTube API to get thumbnail images.
+
+VideoSharingSite
+VideoSiteChannel
+VideoSiteCategory
+
+title
+sharingsite
+channel
+category
+videoID
+description
+tags
+
+___________________________________________________________
+
+errorok:
+System.NullReferenceException: Az objektumhivatkozás nincs beállítva semmilyen objektumpéldányra
+(pl. nincs a tömbnek eleme)
+
+
+Get WPF DataGrid row and cell 
+
+
+There are no simple built-in methods for accessing individual rows or columns in WPF DataGrid. The following code samples will provide simple methods for accessing these items. 
+
+First of all we need a helper function for selecting a visual child:
+public static T GetVisualChild<T>(Visual parent) where T : Visual
+{
+    T child = default(T);
+    int numVisuals = VisualTreeHelper.GetChildrenCount(parent);
+    for (int i = 0; i < numVisuals; i++)
+    {
+        Visual v = (Visual)VisualTreeHelper.GetChild(parent, i);
+        child = v as T;
+        if (child == null)
+        {
+            child = GetVisualChild<T>(v);
+        }
+       if (child != null)
+       {
+           break;
+       }
+   }
+       return child;
+}
+
+There is a simple method for getting the current (selected) row of the DataGrid:
+public static DataGridRow GetSelectedRow(this DataGrid grid)
+{
+    return (DataGridRow)grid.ItemContainerGenerator.ContainerFromItem(grid.SelectedItem);
+}
+
+We can also get a row by its indices:
+public static DataGridRow GetRow(this DataGrid grid, int index)
+{
+    DataGridRow row = (DataGridRow)grid.ItemContainerGenerator.ContainerFromIndex(index);
+    if (row == null)
+    {
+        // May be virtualized, bring into view and try again.
+        grid.UpdateLayout();
+        grid.ScrollIntoView(grid.Items[index]);
+        row = (DataGridRow)grid.ItemContainerGenerator.ContainerFromIndex(index);
+    }
+    return row;
+}
+
+Now we can get a cell of a DataGrid by an existing row:
+public static DataGridCell GetCell(this DataGrid grid, DataGridRow row, int column)
+{
+    if (row != null)
+    {
+        DataGridCellsPresenter presenter = GetVisualChild<DataGridCellsPresenter>(row);
+
+        if (presenter == null)
+        {
+            grid.ScrollIntoView(row, grid.Columns[column]);
+            presenter = GetVisualChild<DataGridCellsPresenter>(row);
+        }
+
+        DataGridCell cell = (DataGridCell)presenter.ItemContainerGenerator.ContainerFromIndex(column);
+        return cell;
+    }
+    return null;
+}
+
+Or we can simply select a row by its indices:
+public static DataGridCell GetCell(this DataGrid grid, int row, int column)
+{
+    DataGridRow rowContainer = grid.GetRow(row);
+    return grid.GetCell(rowContainer, column);
+}
+
+The functions above are extension methods. Their use is simple:
+var selectedRow = grid.GetSelectedRow();
+var columnCell = grid.GetCell(selectedRow, 0);
