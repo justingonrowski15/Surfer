@@ -256,6 +256,115 @@ public static class D42DataService
         }
     }
 
+    /// <summary>Special category id: All stations. When loading CLX items, no filter by group.</summary>
+    public const long CLXCategoryAllStations = -2;
+
+    /// <summary>Special category id: All CLX. When loading CLX items, no filter by group.</summary>
+    public const long CLXCategoryAllCLX = -1;
+
+    /// <summary>
+    /// Load CLX categories for left panel: "All stations", "All CLX", then groups from tblMDSignalGroups.
+    /// Returns (list, null) on success or (empty list, errorMessage) on failure.
+    /// </summary>
+    public static async Task<(IReadOnlyList<CLXCategoryItem> Categories, string? ErrorMessage)> LoadCLXCategoriesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var list = new List<CLXCategoryItem>();
+        try
+        {
+            await using var connection = new SqlConnection(ConnectionString);
+            await connection.OpenAsync(cancellationToken);
+
+            list.Add(new CLXCategoryItem(CLXCategoryAllStations, "All stations"));
+            list.Add(new CLXCategoryItem(CLXCategoryAllCLX, "All CLX"));
+
+            var hasSignalGroups = await TableExistsAsync(connection, "tblMDSignalGroups", cancellationToken);
+            if (hasSignalGroups && ColumnExists(connection, "tblMDSignalGroups", "ID") && ColumnExists(connection, "tblMDSignalGroups", "title"))
+            {
+                const string sql = "SELECT ID, title FROM tblMDSignalGroups ORDER BY title";
+                await using var cmd = new SqlCommand(sql, connection);
+                await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+                var idOrd = reader.GetOrdinal("ID");
+                var titleOrd = reader.GetOrdinal("title");
+                while (await reader.ReadAsync(cancellationToken))
+                {
+                    var id = GetInt64(reader, idOrd);
+                    var title = GetString(reader, titleOrd);
+                    if (string.IsNullOrWhiteSpace(title)) continue;
+                    list.Add(new CLXCategoryItem(id, title));
+                }
+            }
+            return (list, null);
+        }
+        catch (Exception ex)
+        {
+            return (list, ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Load CLX items for list panel: id, title, length, lastModified. Filter by category (group id) when not All stations/All CLX.
+    /// Uses dt42Jingle/t42Jingle; when categoryId is AllStations or AllCLX, returns all items.
+    /// </summary>
+    public static async Task<(IReadOnlyList<CLXItem> Items, string? ErrorMessage)> LoadCLXItemsAsync(
+        long? categoryId,
+        CancellationToken cancellationToken = default)
+    {
+        var list = new List<CLXItem>();
+        try
+        {
+            await using var connection = new SqlConnection(ConnectionString);
+            await connection.OpenAsync(cancellationToken);
+
+            string tableName = "dt42Jingle";
+            var exists = await TableExistsAsync(connection, tableName, cancellationToken);
+            if (!exists)
+            {
+                tableName = "t42Jingle";
+                exists = await TableExistsAsync(connection, tableName, cancellationToken);
+            }
+            if (!exists)
+                return (list, "Table dt42Jingle/t42Jingle not found in d42Database.");
+
+            var keyCol = ColumnExists(connection, tableName, "dataID") ? "dataID" : "ID";
+            var hasModDate = ColumnExists(connection, tableName, "md_03_RecordModifyDate");
+            var hasGroup = ColumnExists(connection, tableName, "md_00_JingleGroup");
+            var modSelect = hasModDate ? "s.md_03_RecordModifyDate" : "CAST(NULL AS DATETIME) AS md_03_RecordModifyDate";
+
+            var sql = $@"SELECT s.[{keyCol}], s.md_00_Title, s.md_00_MSLength, {modSelect}
+                FROM [{tableName}] s";
+            var filterByGroup = categoryId.HasValue && categoryId.Value >= 0 && hasGroup;
+            if (filterByGroup)
+                sql += " WHERE s.md_00_JingleGroup = @categoryId";
+            sql += " ORDER BY s.md_00_Title";
+
+            await using var cmd = new SqlCommand(sql, connection);
+            if (filterByGroup)
+                cmd.Parameters.AddWithValue("@categoryId", categoryId!.Value);
+
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            var idOrd = reader.GetOrdinal(keyCol);
+            var titleOrd = reader.GetOrdinal("md_00_Title");
+            var lenOrd = reader.GetOrdinal("md_00_MSLength");
+            var modDateOrd = reader.GetOrdinal("md_03_RecordModifyDate");
+
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                var id = GetInt64(reader, idOrd);
+                var title = GetString(reader, titleOrd);
+                var lengthMs = GetInt64(reader, lenOrd);
+                var lengthStr = lengthMs > 0 ? FormatMs(lengthMs) : "--:--";
+                var lastModified = FormatRecordModifyDate(reader, modDateOrd);
+                list.Add(new CLXItem(id, title, lengthStr, lengthMs, lastModified));
+            }
+            return (list, null);
+        }
+        catch (Exception ex)
+        {
+            return (list, ex.Message);
+        }
+    }
+
     /// <summary>
     /// Load detail for right panel only (one song by id). Returns null on error.
     /// </summary>

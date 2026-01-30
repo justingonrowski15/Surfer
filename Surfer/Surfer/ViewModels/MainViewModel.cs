@@ -329,16 +329,20 @@ public partial class MainViewModel : ViewModelBase
     public bool ShowSongsContent => SelectedTab == "Songs";
     public bool ShowWavsContent => SelectedTab == "Wavs";
     public bool ShowJinglesContent => SelectedTab == "Jingles";
+    public bool ShowCLXContent => SelectedTab == "CLX";
 
     partial void OnSelectedTabChanged(string value)
     {
         OnPropertyChanged(nameof(ShowSongsContent));
         OnPropertyChanged(nameof(ShowWavsContent));
         OnPropertyChanged(nameof(ShowJinglesContent));
+        OnPropertyChanged(nameof(ShowCLXContent));
         if (value == "Wavs")
             _ = LoadWavFoldersAsync();
         if (value == "Jingles")
             _ = LoadJingleCategoriesAsync();
+        if (value == "CLX")
+            _ = LoadCLXCategoriesAsync();
     }
 
     partial void OnSelectedWavFolderChanged(WavFolderItem? value)
@@ -349,6 +353,12 @@ public partial class MainViewModel : ViewModelBase
     partial void OnSelectedJingleCategoryChanged(JingleCategoryItem? value)
     {
         _ = LoadJinglesForCategoryAsync(value?.Id);
+    }
+
+    partial void OnSelectedCLXCategoryChanged(CLXCategoryItem? value)
+    {
+        OnPropertyChanged(nameof(DetailCLXHeader));
+        _ = LoadCLXItemsForCategoryAsync(value?.Id);
     }
 
     private async Task LoadJingleCategoriesAsync()
@@ -464,6 +474,140 @@ public partial class MainViewModel : ViewModelBase
 
     partial void OnJinglesLoadErrorChanged(string? value) => NotifyJinglesVisibility();
     partial void OnIsJinglesLoadingChanged(bool value) => NotifyJinglesVisibility();
+
+    [RelayCommand]
+    private async Task ReloadCLXAsync()
+    {
+        await LoadCLXCategoriesAsync();
+        if (SelectedCLXCategory != null)
+            await LoadCLXItemsForCategoryAsync((long?)SelectedCLXCategory.Id);
+    }
+
+    [RelayCommand]
+    private void SetCLXSortField(string? field)
+    {
+        if (string.IsNullOrEmpty(field)) return;
+        var norm = field.Trim();
+        if (string.Equals(SelectedCLXSortField, norm, StringComparison.OrdinalIgnoreCase))
+            ClxSortAscending = !ClxSortAscending;
+        else
+        {
+            SelectedCLXSortField = norm;
+            ClxSortAscending = true;
+        }
+        OnPropertyChanged(nameof(CLXSortDirectionIcon));
+        OnPropertyChanged(nameof(CLXSortDirectionToolTip));
+        ApplyCLXSort();
+    }
+
+    [RelayCommand]
+    private void ToggleCLXSortDirection()
+    {
+        ClxSortAscending = !ClxSortAscending;
+        OnPropertyChanged(nameof(CLXSortDirectionIcon));
+        OnPropertyChanged(nameof(CLXSortDirectionToolTip));
+        ApplyCLXSort();
+    }
+
+    private async Task LoadCLXCategoriesAsync()
+    {
+        CLXCategories.Clear();
+        SelectedCLXCategory = null;
+        CLXItems.Clear();
+        SelectedCLXItem = null;
+        ClxLoadError = null;
+        var (categories, err) = await D42DataService.LoadCLXCategoriesAsync();
+        if (err != null)
+        {
+            ClxLoadError = err;
+            NotifyCLXVisibility();
+            return;
+        }
+        foreach (var c in categories)
+            CLXCategories.Add(c);
+        SelectedCLXCategory = CLXCategories.Count > 0 ? CLXCategories[0] : null;
+        NotifyCLXVisibility();
+    }
+
+    private async Task LoadCLXItemsForCategoryAsync(long? categoryId)
+    {
+        CLXItems.Clear();
+        SelectedCLXItem = null;
+        ClxLoadError = null;
+        IsCLXLoading = true;
+        NotifyCLXVisibility();
+        try
+        {
+            var (items, err) = await D42DataService.LoadCLXItemsAsync(categoryId);
+            if (err != null)
+            {
+                ClxLoadError = err;
+                ClxListTitle = "0 items";
+                return;
+            }
+            foreach (var item in items)
+                CLXItems.Add(item);
+            ApplyCLXSort();
+            if (CLXItems.Count > 0)
+                SelectedCLXItem = CLXItems[0];
+            var label = SelectedCLXCategory?.Name ?? "CLX";
+            var count = CLXItems.Count;
+            ClxListTitle = count == 1 ? $"{label} (1 item)" : $"{label} ({count} items)";
+        }
+        finally
+        {
+            IsCLXLoading = false;
+            NotifyCLXVisibility();
+        }
+    }
+
+    private void NotifyCLXVisibility()
+    {
+        OnPropertyChanged(nameof(ShowCLXCategoryList));
+        OnPropertyChanged(nameof(ShowCLXCategoryError));
+        OnPropertyChanged(nameof(ShowCLXListContent));
+        OnPropertyChanged(nameof(ShowCLXErrorContent));
+    }
+
+    partial void OnSelectedCLXSortFieldChanged(string value) => ApplyCLXSort();
+
+    private void ApplyCLXSort()
+    {
+        if (CLXItems.Count == 0) return;
+        var field = SelectedCLXSortField ?? "title";
+        var asc = ClxSortAscending;
+        var list = CLXItems.ToList();
+        list.Sort((a, b) =>
+        {
+            int c = field switch
+            {
+                "title" => string.Compare(a.Title, b.Title, StringComparison.OrdinalIgnoreCase),
+                "length" => a.LengthMs.CompareTo(b.LengthMs),
+                "modify" => string.Compare(a.LastModified, b.LastModified, StringComparison.OrdinalIgnoreCase),
+                _ => string.Compare(a.Title, b.Title, StringComparison.OrdinalIgnoreCase)
+            };
+            return asc ? c : -c;
+        });
+        var selected = SelectedCLXItem;
+        CLXItems.Clear();
+        foreach (var x in list)
+            CLXItems.Add(x);
+        SelectedCLXItem = selected;
+    }
+
+    partial void OnSelectedCLXItemChanged(CLXItem? value)
+    {
+        if (value == null)
+        {
+            DetailCLXTitle = "";
+            DetailCLXDurationLong = "";
+            return;
+        }
+        DetailCLXTitle = value.Title;
+        DetailCLXDurationLong = FormatDurationLong(value.LengthMs);
+    }
+
+    partial void OnIsCLXLoadingChanged(bool value) => NotifyCLXVisibility();
 
     private async Task LoadWavFoldersAsync()
     {
@@ -629,6 +773,31 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] private bool _jingleSortAscending = true;
     public string JingleSortDirectionIcon => JingleSortAscending ? "▲" : "▼";
     public string JingleSortDirectionToolTip => JingleSortAscending ? "Ascending (click for descending)" : "Descending (click for ascending)";
+
+    // ----- CLX tab state -----
+    public ObservableCollection<CLXCategoryItem> CLXCategories { get; } = new();
+    [ObservableProperty] private CLXCategoryItem? _selectedCLXCategory;
+    public ObservableCollection<CLXItem> CLXItems { get; } = new();
+    [ObservableProperty] private CLXItem? _selectedCLXItem;
+    [ObservableProperty] private string _clxListTitle = string.Empty;
+    [ObservableProperty] private bool _isCLXLoading;
+    [ObservableProperty] private string? _clxLoadError;
+    [ObservableProperty] private string _detailCLXTitle = string.Empty;
+    [ObservableProperty] private string _detailCLXDurationLong = string.Empty;
+
+    /// <summary>Right panel header: selected CLX category name or "All CLX".</summary>
+    public string DetailCLXHeader => SelectedCLXCategory?.Name ?? "All CLX";
+
+    public bool ShowCLXCategoryList => string.IsNullOrEmpty(ClxLoadError);
+    public bool ShowCLXCategoryError => !string.IsNullOrEmpty(ClxLoadError);
+    public bool ShowCLXListContent => !IsCLXLoading && string.IsNullOrEmpty(ClxLoadError);
+    public bool ShowCLXErrorContent => !IsCLXLoading && !string.IsNullOrEmpty(ClxLoadError);
+
+    public IReadOnlyList<string> CLXSortOptions { get; } = new[] { "title", "length", "modify" };
+    [ObservableProperty] private string _selectedCLXSortField = "title";
+    [ObservableProperty] private bool _clxSortAscending = true;
+    public string CLXSortDirectionIcon => ClxSortAscending ? "▲" : "▼";
+    public string CLXSortDirectionToolTip => ClxSortAscending ? "Ascending (click for descending)" : "Descending (click for ascending)";
 
     partial void OnSelectedCategoryItemChanged(CategoryItem? value)
     {
@@ -805,6 +974,42 @@ public class JingleCategoryItem
     {
         Id = id;
         Name = name ?? "";
+    }
+}
+
+/// <summary>Left-panel CLX category (All stations, All CLX, or signal group id).</summary>
+public class CLXCategoryItem
+{
+    public long Id { get; }
+    public string Name { get; }
+
+    public CLXCategoryItem(long id, string name)
+    {
+        Id = id;
+        Name = name ?? "";
+    }
+}
+
+/// <summary>Center-panel item for CLX tab.</summary>
+public class CLXItem
+{
+    public long Id { get; }
+    public string Title { get; }
+    public string Length { get; }
+    public long LengthMs { get; }
+    public string LastModified { get; }
+
+    public string LengthAndModifiedLine => string.IsNullOrWhiteSpace(LastModified)
+        ? Length
+        : $"{Length}  Last modified: {LastModified}";
+
+    public CLXItem(long id, string title, string length, long lengthMs, string lastModified)
+    {
+        Id = id;
+        Title = title ?? "";
+        Length = length ?? "--:--";
+        LengthMs = lengthMs;
+        LastModified = lastModified ?? "";
     }
 }
 
