@@ -2,11 +2,15 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Data.Core;
 using Avalonia.Data.Core.Plugins;
-using System.Linq;
+using Avalonia.Layout;
 using Avalonia.Markup.Xaml;
+using Avalonia.Media;
+using Avalonia.Threading;
+using System.Linq;
 using Surfer.Services;
 using Surfer.ViewModels;
 using Surfer.Views;
@@ -29,11 +33,10 @@ public partial class App : Application
             
             try
             {
-                RunSplashThenLoginThenMain(desktop);
+                RunLoginThenProgressThenMain(desktop);
             }
             catch (Exception)
             {
-                // If splash/login flow fails, show main window directly
                 try
                 {
                     desktop.MainWindow = new MainWindow
@@ -89,10 +92,23 @@ public partial class App : Application
         }
     }
 
-    private static async void RunSplashThenLoginThenMain(IClassicDesktopStyleApplicationLifetime desktop)
+    private static void RunLoginThenProgressThenMain(IClassicDesktopStyleApplicationLifetime desktop)
     {
-        try
+        var loginVm = new LoginViewModel();
+        var loginWindow = new LoginWindow
         {
+            DataContext = loginVm
+        };
+
+        loginVm.LoginCompleted += async (_, _) =>
+        {
+            if (!loginVm.LoginSucceeded)
+            {
+                desktop.Shutdown();
+                return;
+            }
+
+            // Set progress (splash) as MainWindow FIRST, then close login — otherwise closing the main window exits the app
             var splashVm = new SplashScreenViewModel();
             var splash = new SplashScreen
             {
@@ -100,6 +116,8 @@ public partial class App : Application
             };
             desktop.MainWindow = splash;
             splash.Show();
+            splash.Activate();
+            loginWindow.Close();
 
             var progress = new Progress<DatabaseProgress>(p =>
             {
@@ -108,57 +126,94 @@ public partial class App : Application
                 splashVm.IsIndeterminate = false;
             });
 
-            var result = await DatabaseService.InitializeDatabaseAsync(progress);
-
-            // Always show login screen after progress (whether DB connected or not)
-            var loginVm = new LoginViewModel();
-            var loginWindow = new LoginWindow
+            try
             {
-                DataContext = loginVm
-            };
+                var result = await Task.Run(async () => await DatabaseService.InitializeDatabaseAsync(progress));
 
-            loginVm.LoginCompleted += (_, _) =>
-            {
-                if (loginVm.LoginSucceeded)
+                Dispatcher.UIThread.Post(() =>
                 {
-                    desktop.MainWindow = new MainWindow
+                    if (!result.Success)
+                    {
+                        splash.Close();
+                        ShowDatabaseFailedAndShutdown(desktop, result.ErrorMessage ?? "Failed to connect to d42Database.");
+                        return;
+                    }
+                    // Set and show main window FIRST, then close splash — so app always has a main window
+                    var mainWindow = new MainWindow
                     {
                         DataContext = new MainViewModel()
                     };
-                    desktop.MainWindow.Show();
-                    loginWindow.Close();
-                }
-                else
+                    desktop.MainWindow = mainWindow;
+                    mainWindow.Show();
+                    mainWindow.Activate();
+                    splash.Close();
+                });
+            }
+            catch (Exception)
+            {
+                Dispatcher.UIThread.Post(() =>
                 {
-                    desktop.Shutdown();
-                }
-            };
+                    try
+                    {
+                        var mainWindow = new MainWindow { DataContext = new MainViewModel() };
+                        desktop.MainWindow = mainWindow;
+                        mainWindow.Show();
+                        mainWindow.Activate();
+                    }
+                    catch
+                    {
+                        desktop.Shutdown();
+                    }
+                    finally
+                    {
+                        splash.Close();
+                    }
+                });
+            }
+        };
 
-            // Set login window as MainWindow BEFORE closing splash to prevent app exit
-            desktop.MainWindow = loginWindow;
-            loginWindow.Show();
-            loginWindow.Activate();
-            
-            // Close splash after a brief moment to ensure login window is ready
-            await Task.Delay(100);
-            splash.Close();
-        }
-        catch (Exception)
+        desktop.MainWindow = loginWindow;
+        loginWindow.Show();
+        loginWindow.Activate();
+    }
+
+    private static void ShowDatabaseFailedAndShutdown(IClassicDesktopStyleApplicationLifetime desktop, string msg)
+    {
+        var okButton = new Button
         {
-            // If something goes wrong, at least show the main window
-            try
+            Content = "OK",
+            HorizontalAlignment = HorizontalAlignment.Right
+        };
+        var warningWindow = new Window
+        {
+            Title = "Database connection failed",
+            Width = 450,
+            Height = 180,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen,
+            Content = new StackPanel
             {
-                desktop.MainWindow = new MainWindow
+                Spacing = 16,
+                Margin = new Thickness(24),
+                Children =
                 {
-                    DataContext = new MainViewModel()
-                };
-                desktop.MainWindow.Show();
-            }
-            catch
-            {
-                // If we can't even show main window, the app will exit
-            }
-        }
+                    new TextBlock
+                    {
+                        Text = msg,
+                        TextWrapping = TextWrapping.Wrap,
+                        Foreground = new SolidColorBrush(Colors.White)
+                    },
+                    okButton
+                }
+            },
+            Background = new SolidColorBrush(Color.FromArgb(255, 0x2d, 0x2d, 0x30))
+        };
+        okButton.Click += (_, _) =>
+        {
+            warningWindow.Close();
+            desktop.Shutdown();
+        };
+        desktop.MainWindow = warningWindow;
+        warningWindow.Show();
     }
 
     private void DisableAvaloniaDataAnnotationValidation()

@@ -3,35 +3,75 @@
         xmlns:vm="using:Surfer.ViewModels"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="699" d:DesignHeight="333"
+        mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="380"
         x:Class="Surfer.Views.SplashScreen"
         x:DataType="vm:SplashScreenViewModel"
         Title="Surfer"
-        Width="699"
-        Height="333"
+        Width="560"
+        Height="380"
         WindowStartupLocation="CenterScreen"
         CanResize="False"
         SystemDecorations="None"
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaChromeHints="NoChrome"
         ShowInTaskbar="False">
-  <Panel>
-    <Image Source="/Assets/login-screen.png"
-           Stretch="Fill"
-           HorizontalAlignment="Stretch"
-           VerticalAlignment="Stretch"/>
-    <StackPanel VerticalAlignment="Bottom"
-                Margin="24,0,24,32"
-                Spacing="12">
+  <Grid RowDefinitions="Auto,*,Auto" Background="#f0f0f2">
+    <!-- Header: orange banner -->
+    <Border Grid.Row="0" Background="#E87C2B" Padding="20,14">
+      <TextBlock Text="42NET"
+                 Foreground="White"
+                 FontSize="18"
+                 FontWeight="Bold"
+                 VerticalAlignment="Center"/>
+    </Border>
+
+    <!-- Main: progress and status -->
+    <StackPanel Grid.Row="1"
+                VerticalAlignment="Center"
+                HorizontalAlignment="Center"
+                Spacing="16"
+                Margin="48">
+      <TextBlock Text="Surfer"
+                 Foreground="#2d2d30"
+                 FontSize="24"
+                 FontWeight="SemiBold"
+                 HorizontalAlignment="Center"/>
+      <TextBlock Text="Connecting to database..."
+                 Foreground="#6b6b6b"
+                 FontSize="13"
+                 HorizontalAlignment="Center"
+                 Margin="0,8,0,0"/>
       <ProgressBar Value="{Binding ProgressPercent}"
                    Minimum="0"
                    Maximum="100"
                    Height="8"
-                   IsIndeterminate="{Binding IsIndeterminate}"/>
+                   MinWidth="280"
+                   IsIndeterminate="{Binding IsIndeterminate}"
+                   Foreground="#E87C2B"
+                   Background="#e0e0e0"/>
       <TextBlock Text="{Binding StatusMessage}"
+                 Foreground="#2d2d30"
+                 FontSize="12"
                  HorizontalAlignment="Center"
-                 Foreground="Black"
-                 TextWrapping="Wrap"/>
+                 TextWrapping="Wrap"
+                 TextAlignment="Center"
+                 MaxWidth="400"/>
     </StackPanel>
-  </Panel>
+
+    <!-- Footer -->
+    <Border Grid.Row="2" Background="#252526" Padding="20,12">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Grid.Column="0"
+                   Text="©42NET RADIO AUTOMATIZATION SYSTEM"
+                   Foreground="#d4d4d4"
+                   FontSize="11"
+                   VerticalAlignment="Center"/>
+        <TextBlock Grid.Column="1"
+                   Text="Licence: 2042.01.31"
+                   Foreground="#a0a0a0"
+                   FontSize="11"
+                   VerticalAlignment="Center"/>
+      </Grid>
+    </Border>
+  </Grid>
 </Window>

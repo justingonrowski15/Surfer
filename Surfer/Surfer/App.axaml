@@ -1,9 +1,14 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="using:Surfer"
+             xmlns:conv="using:Surfer.Converters"
              x:Class="Surfer.App"
              RequestedThemeVariant="Default">
              <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
+
+    <Application.Resources>
+        <conv:StringEqualsConverter x:Key="StringEqualsConverter"/>
+    </Application.Resources>
 
     <Application.DataTemplates>
         <local:ViewLocator/>
@@ -11,5 +16,43 @@
 
     <Application.Styles>
         <FluentTheme />
+        <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml"/>
+
+        <!-- ScrollBar: dark theme, slim track and thumb -->
+        <Style Selector="ScrollBar">
+            <Setter Property="Background" Value="#252526"/>
+            <Setter Property="Width" Value="10"/>
+            <Setter Property="MinWidth" Value="10"/>
+            <Setter Property="MinHeight" Value="24"/>
+        </Style>
+        <Style Selector="ScrollBar[Orientation=Horizontal]">
+            <Setter Property="Height" Value="10"/>
+            <Setter Property="MinHeight" Value="10"/>
+            <Setter Property="MinWidth" Value="24"/>
+        </Style>
+        <Style Selector="ScrollBar Thumb">
+            <Setter Property="Background" Value="#3f3f46"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="MinWidth" Value="8"/>
+            <Setter Property="MinHeight" Value="24"/>
+        </Style>
+        <!-- Hover over scroll bar track -->
+        <Style Selector="ScrollBar:pointerover">
+            <Setter Property="Background" Value="#2d2d30"/>
+        </Style>
+        <!-- Hover over scrollable area: highlight scroll bar so it's clear you can scroll -->
+        <Style Selector="ScrollViewer:pointerover ScrollBar">
+            <Setter Property="Background" Value="#2d2d30"/>
+        </Style>
+        <Style Selector="ScrollViewer:pointerover ScrollBar Thumb">
+            <Setter Property="Background" Value="#454545"/>
+        </Style>
+        <!-- Hover over thumb -->
+        <Style Selector="ScrollBar Thumb:pointerover">
+            <Setter Property="Background" Value="#505050"/>
+        </Style>
+        <Style Selector="ScrollBar Thumb:pressed">
+            <Setter Property="Background" Value="#606060"/>
+        </Style>
     </Application.Styles>
 </Application>

@@ -3,35 +3,96 @@
              xmlns:vm="using:Surfer.ViewModels"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" d:DesignWidth="699" d:DesignHeight="333"
+             mc:Ignorable="d" d:DesignWidth="560" d:DesignHeight="380"
              x:Class="Surfer.Views.LoginView"
-             x:DataType="vm:LoginViewModel">
-  <Panel>
-    <Image Source="/Assets/login-screen.png"
-           Stretch="Fill"
-           HorizontalAlignment="Stretch"
-           VerticalAlignment="Stretch"/>
-    <StackPanel VerticalAlignment="Center"
-                HorizontalAlignment="Center"
-                Margin="48"
-                Spacing="16"
-                MinWidth="220">
-      <TextBlock Text="Login" FontSize="14" FontWeight="Bold" Foreground="White"/>
-      <TextBox Watermark="Username"
+             x:DataType="vm:LoginViewModel"
+             Background="#f0f0f2">
+  <Grid RowDefinitions="Auto,*,Auto">
+    <!-- Header: orange banner -->
+    <Border Grid.Row="0" Background="#E87C2B" Padding="20,14">
+      <TextBlock Text="42NET LOG IN"
+                 Foreground="White"
+                 FontSize="18"
+                 FontWeight="Bold"
+                 VerticalAlignment="Center"/>
+    </Border>
+
+    <!-- Main content -->
+    <Grid Grid.Row="1" Margin="40,24" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+      <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8" Margin="0,0,0,20">
+        <TextBlock Text="Surfer"
+                   Foreground="#2d2d30"
+                   FontSize="28"
+                   FontWeight="SemiBold"/>
+        <TextBlock Text="Version 3.111851"
+                   Foreground="#6b6b6b"
+                   FontSize="12"
+                   VerticalAlignment="Bottom"
+                   Margin="0,0,0,4"/>
+      </StackPanel>
+
+      <TextBlock Grid.Row="1" Text="NAME:" Foreground="#E87C2B" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4"/>
+      <TextBox x:Name="UsernameInput"
+               Grid.Row="2"
+               Watermark="Username"
                Text="{Binding Username, Mode=TwoWay}"
-               Padding="8,6"/>
-      <TextBox Watermark="Password"
+               Background="White"
+               BorderBrush="#b0b0b0"
+               BorderThickness="1"
+               Padding="10,8"
+               Margin="0,0,0,16"/>
+
+      <TextBlock Grid.Row="3" Text="PASSWORD:" Foreground="#E87C2B" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4"/>
+      <TextBox x:Name="PasswordInput"
+               Grid.Row="4"
+               Watermark="Password"
                PasswordChar="*"
                Text="{Binding Password, Mode=TwoWay}"
-               Padding="8,6"/>
-      <TextBlock Text="{Binding ErrorMessage}"
-                 Foreground="#FFCCCC"
+               Background="White"
+               BorderBrush="#b0b0b0"
+               BorderThickness="1"
+               Padding="10,8"
+               Margin="0,0,0,12"/>
+
+      <TextBlock Grid.Row="5"
+                 Text="{Binding ErrorMessage}"
+                 Foreground="#c42b1c"
+                 FontSize="12"
                  IsVisible="{Binding HasError}"
-                 TextWrapping="Wrap"/>
-      <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right">
-        <Button Content="Cancel" Command="{Binding CancelCommand}" Padding="16,8"/>
-        <Button Content="Login" Command="{Binding LoginCommand}" Padding="16,8"/>
+                 TextWrapping="Wrap"
+                 Margin="0,0,0,16"/>
+
+      <StackPanel Grid.Row="6" Orientation="Horizontal" Spacing="12">
+        <Button Content="Login"
+                Command="{Binding LoginCommand}"
+                Background="#E87C2B"
+                Foreground="White"
+                Padding="24,10"
+                FontSize="13"
+                FontWeight="SemiBold"/>
+        <Button Content="Cancel"
+                Command="{Binding CancelCommand}"
+                Background="#5a5a5c"
+                Foreground="White"
+                Padding="24,10"
+                FontSize="13"/>
       </StackPanel>
-    </StackPanel>
-  </Panel>
+    </Grid>
+
+    <!-- Footer -->
+    <Border Grid.Row="2" Background="#252526" Padding="20,12">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Grid.Column="0"
+                   Text="©42NET RADIO AUTOMATIZATION SYSTEM"
+                   Foreground="#d4d4d4"
+                   FontSize="11"
+                   VerticalAlignment="Center"/>
+        <TextBlock Grid.Column="1"
+                   Text="Licence: 2042.01.31"
+                   Foreground="#a0a0a0"
+                   FontSize="11"
+                   VerticalAlignment="Center"/>
+      </Grid>
+    </Border>
+  </Grid>
 </UserControl>

@@ -12,7 +12,7 @@ public static class DatabaseService
     public static string DatabaseFolderPath { get; private set; } = string.Empty;
 
     // MSSQL credentials
-    public const string MssqlServer = "NET42SQL99327001";
+    public const string MssqlServer = "localhost";
     public const string MssqlUser = "SA";
     public const string MssqlPassword = "NET42SQL99327001!";
 
@@ -41,95 +41,91 @@ public static class DatabaseService
         return builder.ConnectionString;
     }
 
-    /// <summary>
-    /// The 6 databases required for the Surfer app (per Database-Configuration-Guide).
-    /// </summary>
-    private static readonly (string Name, string DisplayName)[] SurferDatabases =
-    {
-        ("d42Database", "Songs / Metadata"),
-        ("d42Structure", "Structures / Permissions"),
-        ("d42Commercials", "Commercials"),
-        ("d42News", "News"),
-        ("d42Playlist", "Playlist"),
-        ("d42AirLog", "Air Log")
-    };
+    /// <summary>All 6 databases checked on progress screen. d42Database is required for app to proceed.</summary>
+    public static readonly string[] DatabaseNames = { "d42Database", "d42Structure", "d42Commercials", "d42News", "d42Playlist", "d42AirLog" };
+
+    public const string D42DatabaseName = "d42Database";
 
     public static async Task<DatabaseInitResult> InitializeDatabaseAsync(
         IProgress<DatabaseProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
-        return await Task.Run(async () =>
+        try
         {
-            try
+            var total = DatabaseNames.Length;
+            var d42DatabaseFailed = false;
+            var d42DatabaseError = (string?)null;
+
+            for (var i = 0; i < total; i++)
             {
-                Report(progress, 0, "Connecting to SQL Server...");
+                var dbName = DatabaseNames[i];
+                var percent = (int)((i + 1) * 100.0 / total);
+                Report(progress, (int)(i * 100.0 / total), "Connecting to " + dbName + "...");
                 cancellationToken.ThrowIfCancellationRequested();
 
-                var total = SurferDatabases.Length;
-                var failed = new System.Collections.Generic.List<string>();
-
-                for (var i = 0; i < SurferDatabases.Length; i++)
+                try
                 {
-                    var (dbName, displayName) = SurferDatabases[i];
-                    var pct = (int)((i + 1) * 100.0 / total);
-
-                    Report(progress, pct, $"Connecting to {dbName} ({displayName})...");
-                    cancellationToken.ThrowIfCancellationRequested();
-
-                    try
+                    var connectionString = BuildConnectionString(dbName);
+                    await using (var connection = new SqlConnection(connectionString))
                     {
-                        var connectionString = BuildConnectionString(dbName);
-                        await using (var connection = new SqlConnection(connectionString))
+                        await connection.OpenAsync(cancellationToken);
+                        if (connection.State != ConnectionState.Open)
                         {
-                            await connection.OpenAsync(cancellationToken);
-                            if (connection.State != ConnectionState.Open)
+                            Report(progress, percent, dbName + ": failed to open.");
+                            if (dbName == D42DatabaseName)
                             {
-                                failed.Add($"{dbName}");
-                                Report(progress, pct, $"{dbName}: failed to open.");
-                                continue;
+                                d42DatabaseFailed = true;
+                                d42DatabaseError = dbName + ": failed to open.";
                             }
-                            await using (var cmd = new SqlCommand("SELECT 1", connection))
-                            {
-                                await cmd.ExecuteScalarAsync(cancellationToken);
-                            }
+                            continue;
                         }
-                        Report(progress, pct, $"{dbName} ({displayName}): OK");
+                        await using (var cmd = new SqlCommand("SELECT 1", connection))
+                        {
+                            await cmd.ExecuteScalarAsync(cancellationToken);
+                        }
                     }
-                    catch (SqlException ex)
+                    Report(progress, percent, dbName + " connected.");
+                }
+                catch (SqlException ex)
+                {
+                    Report(progress, percent, dbName + ": Error - " + ex.Message);
+                    if (dbName == D42DatabaseName)
                     {
-                        failed.Add($"{dbName}: {ex.Message}");
-                        Report(progress, pct, $"{dbName}: Error - {ex.Message}");
-                    }
-                    catch (Exception ex)
-                    {
-                        failed.Add($"{dbName}: {ex.Message}");
-                        Report(progress, pct, $"{dbName}: Error - {ex.Message}");
+                        d42DatabaseFailed = true;
+                        d42DatabaseError = ex.Message;
                     }
                 }
+                catch (Exception ex)
+                {
+                    Report(progress, percent, dbName + ": Error - " + ex.Message);
+                    if (dbName == D42DatabaseName)
+                    {
+                        d42DatabaseFailed = true;
+                        d42DatabaseError = ex.Message;
+                    }
+                }
+            }
 
-                Report(progress, 100, failed.Count == 0
-                    ? "All 6 databases connected."
-                    : $"{total - failed.Count}/{total} databases OK. Failed: {string.Join("; ", failed)}");
-
-                return new DatabaseInitResult(
-                    failed.Count == 0,
-                    failed.Count == 0 ? null : string.Join("; ", failed));
-            }
-            catch (OperationCanceledException)
-            {
-                return new DatabaseInitResult(false, "Cancelled.");
-            }
-            catch (SqlException ex)
-            {
-                Report(progress, 100, "Error: " + ex.Message);
-                return new DatabaseInitResult(false, ex.Message);
-            }
-            catch (Exception ex)
-            {
-                Report(progress, 100, "Error: " + ex.Message);
-                return new DatabaseInitResult(false, ex.Message);
-            }
-        }, cancellationToken);
+            Report(progress, 100, d42DatabaseFailed ? "d42Database failed; other DBs checked." : "All databases checked.");
+            if (d42DatabaseFailed)
+                return new DatabaseInitResult(false, d42DatabaseError ?? "d42Database failed.");
+            return new DatabaseInitResult(true, null);
+        }
+        catch (OperationCanceledException)
+        {
+            Report(progress, 100, "Cancelled.");
+            return new DatabaseInitResult(false, "Cancelled.");
+        }
+        catch (SqlException ex)
+        {
+            Report(progress, 100, "Error: " + ex.Message);
+            return new DatabaseInitResult(false, ex.Message);
+        }
+        catch (Exception ex)
+        {
+            Report(progress, 100, "Error: " + ex.Message);
+            return new DatabaseInitResult(false, ex.Message);
+        }
     }
 
     private static void Report(IProgress<DatabaseProgress>? progress, int percent, string message)
