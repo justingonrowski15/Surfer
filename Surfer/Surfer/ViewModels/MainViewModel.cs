@@ -224,6 +224,37 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Reload Jingles category list and jingle list.</summary>
+    [RelayCommand]
+    private async Task ReloadJinglesAsync()
+    {
+        await LoadJingleCategoriesAsync();
+        if (SelectedJingleCategory != null)
+            await LoadJinglesForCategoryAsync(SelectedJingleCategory.Id);
+    }
+
+    /// <summary>Set Jingle sort field (title/length/modify). When same field, toggles direction.</summary>
+    [RelayCommand]
+    private void SetJingleSortField(string? field)
+    {
+        if (string.IsNullOrEmpty(field)) return;
+        var norm = field.Trim();
+        if (string.Equals(SelectedJingleSortField, norm, StringComparison.OrdinalIgnoreCase))
+            JingleSortAscending = !JingleSortAscending;
+        else
+        {
+            SelectedJingleSortField = norm;
+            JingleSortAscending = true;
+        }
+    }
+
+    /// <summary>Toggle Jingle sort direction.</summary>
+    [RelayCommand]
+    private void ToggleJingleSortDirection()
+    {
+        JingleSortAscending = !JingleSortAscending;
+    }
+
     /// <summary>Load categories and songs from d42Database. Call when main window is shown.</summary>
     public async Task LoadDataAsync()
     {
@@ -297,19 +328,142 @@ public partial class MainViewModel : ViewModelBase
 
     public bool ShowSongsContent => SelectedTab == "Songs";
     public bool ShowWavsContent => SelectedTab == "Wavs";
+    public bool ShowJinglesContent => SelectedTab == "Jingles";
 
     partial void OnSelectedTabChanged(string value)
     {
         OnPropertyChanged(nameof(ShowSongsContent));
         OnPropertyChanged(nameof(ShowWavsContent));
+        OnPropertyChanged(nameof(ShowJinglesContent));
         if (value == "Wavs")
             _ = LoadWavFoldersAsync();
+        if (value == "Jingles")
+            _ = LoadJingleCategoriesAsync();
     }
 
     partial void OnSelectedWavFolderChanged(WavFolderItem? value)
     {
         _ = LoadWavFilesForFolderAsync(value?.FullPath);
     }
+
+    partial void OnSelectedJingleCategoryChanged(JingleCategoryItem? value)
+    {
+        _ = LoadJinglesForCategoryAsync(value?.Id);
+    }
+
+    private async Task LoadJingleCategoriesAsync()
+    {
+        JingleCategories.Clear();
+        SelectedJingleCategory = null;
+        Jingles.Clear();
+        SelectedJingle = null;
+        JinglesLoadError = null;
+        var (categories, err) = await D42DataService.LoadJingleCategoriesAsync();
+        if (err != null)
+        {
+            JinglesLoadError = err;
+            NotifyJinglesVisibility();
+            return;
+        }
+        foreach (var c in categories)
+            JingleCategories.Add(c);
+        SelectedJingleCategory = JingleCategories.Count > 0 ? JingleCategories[0] : null;
+        NotifyJinglesVisibility();
+    }
+
+    private async Task LoadJinglesForCategoryAsync(long? categoryId)
+    {
+        Jingles.Clear();
+        SelectedJingle = null;
+        JinglesLoadError = null;
+        IsJinglesLoading = true;
+        NotifyJinglesVisibility();
+        try
+        {
+            var (jingles, err) = await D42DataService.LoadJinglesAsync(categoryId);
+            if (err != null)
+            {
+                JinglesLoadError = err;
+                JingleListTitle = "0 items";
+                return;
+            }
+            foreach (var j in jingles)
+                Jingles.Add(j);
+            ApplyJingleSort();
+            if (Jingles.Count > 0)
+                SelectedJingle = Jingles[0];
+            var label = SelectedJingleCategory?.Name ?? "Total";
+            var count = Jingles.Count;
+            JingleListTitle = count == 1 ? $"{label} (1 item)" : $"{label} ({count} items)";
+        }
+        finally
+        {
+            IsJinglesLoading = false;
+            NotifyJinglesVisibility();
+        }
+    }
+
+    private void NotifyJinglesVisibility()
+    {
+        OnPropertyChanged(nameof(ShowJinglesCategoryList));
+        OnPropertyChanged(nameof(ShowJinglesCategoryError));
+        OnPropertyChanged(nameof(ShowJinglesListContent));
+        OnPropertyChanged(nameof(ShowJinglesErrorContent));
+    }
+
+    partial void OnSelectedJingleSortFieldChanged(string value) => ApplyJingleSort();
+    partial void OnJingleSortAscendingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(JingleSortDirectionIcon));
+        OnPropertyChanged(nameof(JingleSortDirectionToolTip));
+        ApplyJingleSort();
+    }
+
+    private void ApplyJingleSort()
+    {
+        if (Jingles.Count == 0) return;
+        var field = SelectedJingleSortField ?? "title";
+        var asc = JingleSortAscending;
+        var list = Jingles.ToList();
+        list.Sort((a, b) =>
+        {
+            int c = 0;
+            switch (field.ToLowerInvariant())
+            {
+                case "title": c = string.Compare(a.Title, b.Title, StringComparison.OrdinalIgnoreCase); break;
+                case "length": c = a.LengthMs.CompareTo(b.LengthMs); break;
+                case "modify": c = string.Compare(a.LastModified, b.LastModified, StringComparison.OrdinalIgnoreCase); break;
+                default: c = string.Compare(a.Title, b.Title, StringComparison.OrdinalIgnoreCase); break;
+            }
+            return asc ? c : -c;
+        });
+        var selected = SelectedJingle;
+        Jingles.Clear();
+        foreach (var j in list)
+            Jingles.Add(j);
+        SelectedJingle = selected;
+    }
+
+    partial void OnSelectedJingleChanged(JingleItem? value)
+    {
+        if (value == null)
+        {
+            DetailJingleTitle = "";
+            DetailJingleLength = "";
+            DetailJingleDurationLong = "";
+            DetailJingleModified = "";
+            DetailJingleIntro = "";
+            return;
+        }
+        DetailJingleTitle = value.Title;
+        DetailJingleLength = value.Length;
+        DetailJingleDurationLong = FormatDurationLong(value.LengthMs);
+        DetailJingleModified = value.LastModified;
+        DetailJingleIntro = value.Intro;
+    }
+
+    partial void OnJinglesLoadErrorChanged(string? value) => NotifyJinglesVisibility();
+    partial void OnIsJinglesLoadingChanged(bool value) => NotifyJinglesVisibility();
 
     private async Task LoadWavFoldersAsync()
     {
@@ -450,6 +604,31 @@ public partial class MainViewModel : ViewModelBase
 
     partial void OnWavsLoadErrorChanged(string? value) => NotifyWavsVisibility();
     partial void OnIsWavsLoadingChanged(bool value) => NotifyWavsVisibility();
+
+    // ----- Jingles tab state -----
+    public ObservableCollection<JingleCategoryItem> JingleCategories { get; } = new();
+    [ObservableProperty] private JingleCategoryItem? _selectedJingleCategory;
+    public ObservableCollection<JingleItem> Jingles { get; } = new();
+    [ObservableProperty] private JingleItem? _selectedJingle;
+    [ObservableProperty] private string _jingleListTitle = string.Empty;
+    [ObservableProperty] private bool _isJinglesLoading;
+    [ObservableProperty] private string? _jinglesLoadError;
+    [ObservableProperty] private string _detailJingleTitle = string.Empty;
+    [ObservableProperty] private string _detailJingleLength = string.Empty;
+    [ObservableProperty] private string _detailJingleDurationLong = string.Empty;
+    [ObservableProperty] private string _detailJingleModified = string.Empty;
+    [ObservableProperty] private string _detailJingleIntro = string.Empty;
+
+    public bool ShowJinglesCategoryList => string.IsNullOrEmpty(JinglesLoadError);
+    public bool ShowJinglesCategoryError => !string.IsNullOrEmpty(JinglesLoadError);
+    public bool ShowJinglesListContent => !IsJinglesLoading && string.IsNullOrEmpty(JinglesLoadError);
+    public bool ShowJinglesErrorContent => !IsJinglesLoading && !string.IsNullOrEmpty(JinglesLoadError);
+
+    public IReadOnlyList<string> JingleSortOptions { get; } = new[] { "title", "length", "modify" };
+    [ObservableProperty] private string _selectedJingleSortField = "title";
+    [ObservableProperty] private bool _jingleSortAscending = true;
+    public string JingleSortDirectionIcon => JingleSortAscending ? "▲" : "▼";
+    public string JingleSortDirectionToolTip => JingleSortAscending ? "Ascending (click for descending)" : "Descending (click for ascending)";
 
     partial void OnSelectedCategoryItemChanged(CategoryItem? value)
     {
@@ -613,6 +792,44 @@ public class WavFolderItem
     {
         Name = name ?? "";
         FullPath = fullPath ?? "";
+    }
+}
+
+/// <summary>Left-panel jingle category (Id = null for "Total", else group id).</summary>
+public class JingleCategoryItem
+{
+    public long? Id { get; }
+    public string Name { get; }
+
+    public JingleCategoryItem(long? id, string name)
+    {
+        Id = id;
+        Name = name ?? "";
+    }
+}
+
+/// <summary>Center-panel item for Jingles tab.</summary>
+public class JingleItem
+{
+    public long Id { get; }
+    public string Title { get; }
+    public string Length { get; }
+    public long LengthMs { get; }
+    public string LastModified { get; }
+    public string Intro { get; }
+
+    public string LengthAndModifiedLine => string.IsNullOrWhiteSpace(LastModified)
+        ? Length
+        : $"{Length}  Last modified: {LastModified}";
+
+    public JingleItem(long id, string title, string length, long lengthMs, string lastModified, string intro)
+    {
+        Id = id;
+        Title = title ?? "";
+        Length = length ?? "--:--";
+        LengthMs = lengthMs;
+        LastModified = lastModified ?? "";
+        Intro = intro ?? "00";
     }
 }
 

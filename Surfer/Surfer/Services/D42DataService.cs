@@ -130,6 +130,133 @@ public static class D42DataService
     }
 
     /// <summary>
+    /// Load jingle categories for left panel: "Total" plus groups from tblMDSignalGroups or distinct md_00_JingleGroup from dt42Jingle.
+    /// Returns (list, null) on success or (empty list, errorMessage) on failure.
+    /// </summary>
+    public static async Task<(IReadOnlyList<JingleCategoryItem> Categories, string? ErrorMessage)> LoadJingleCategoriesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var list = new List<JingleCategoryItem>();
+        try
+        {
+            await using var connection = new SqlConnection(ConnectionString);
+            await connection.OpenAsync(cancellationToken);
+
+            var jingleTable = await TableExistsAsync(connection, "dt42Jingle", cancellationToken)
+                ? "dt42Jingle"
+                : (await TableExistsAsync(connection, "t42Jingle", cancellationToken) ? "t42Jingle" : null);
+            if (jingleTable == null)
+                return (list, "Table dt42Jingle/t42Jingle not found in d42Database.");
+
+            list.Add(new JingleCategoryItem(null, "Total"));
+
+            var hasSignalGroups = await TableExistsAsync(connection, "tblMDSignalGroups", cancellationToken);
+            if (hasSignalGroups && ColumnExists(connection, "tblMDSignalGroups", "ID") && ColumnExists(connection, "tblMDSignalGroups", "title"))
+            {
+                const string sql = "SELECT ID, title FROM tblMDSignalGroups ORDER BY title";
+                await using var cmd = new SqlCommand(sql, connection);
+                await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+                var idOrd = reader.GetOrdinal("ID");
+                var titleOrd = reader.GetOrdinal("title");
+                while (await reader.ReadAsync(cancellationToken))
+                {
+                    var id = GetInt64(reader, idOrd);
+                    var title = GetString(reader, titleOrd);
+                    if (string.IsNullOrWhiteSpace(title)) continue;
+                    list.Add(new JingleCategoryItem(id, title));
+                }
+                return (list, null);
+            }
+
+            var hasGroupCol = ColumnExists(connection, jingleTable, "md_00_JingleGroup");
+            if (hasGroupCol)
+            {
+                var sqlDistinct = $"SELECT DISTINCT md_00_JingleGroup FROM [{jingleTable}] WHERE md_00_JingleGroup IS NOT NULL ORDER BY md_00_JingleGroup";
+                await using var cmd2 = new SqlCommand(sqlDistinct, connection);
+                await using var reader2 = await cmd2.ExecuteReaderAsync(cancellationToken);
+                var ord = reader2.GetOrdinal("md_00_JingleGroup");
+                while (await reader2.ReadAsync(cancellationToken))
+                {
+                    var gid = GetInt64(reader2, ord);
+                    if (gid == 0) continue;
+                    list.Add(new JingleCategoryItem(gid, "Group " + gid));
+                }
+            }
+            return (list, null);
+        }
+        catch (Exception ex)
+        {
+            return (list, ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Load jingles for list panel: id, title, length, lastModified, intro. Optional filter by category (group id).
+    /// </summary>
+    public static async Task<(IReadOnlyList<JingleItem> Jingles, string? ErrorMessage)> LoadJinglesAsync(
+        long? categoryId = null,
+        CancellationToken cancellationToken = default)
+    {
+        var list = new List<JingleItem>();
+        try
+        {
+            await using var connection = new SqlConnection(ConnectionString);
+            await connection.OpenAsync(cancellationToken);
+
+            string tableName = "dt42Jingle";
+            var exists = await TableExistsAsync(connection, tableName, cancellationToken);
+            if (!exists)
+            {
+                tableName = "t42Jingle";
+                exists = await TableExistsAsync(connection, tableName, cancellationToken);
+            }
+            if (!exists)
+                return (list, "Table dt42Jingle/t42Jingle not found in d42Database.");
+
+            var keyCol = ColumnExists(connection, tableName, "dataID") ? "dataID" : "ID";
+            var hasModDate = ColumnExists(connection, tableName, "md_03_RecordModifyDate");
+            var hasIntro = ColumnExists(connection, tableName, "md_07_Intro1");
+            var hasGroup = ColumnExists(connection, tableName, "md_00_JingleGroup");
+            var modSelect = hasModDate ? "s.md_03_RecordModifyDate, " : "CAST(NULL AS DATETIME) AS md_03_RecordModifyDate, ";
+            var introSelect = hasIntro ? "s.md_07_Intro1" : "CAST(NULL AS NVARCHAR(50)) AS md_07_Intro1";
+
+            var sql = $@"SELECT s.[{keyCol}], s.md_00_Title, s.md_00_MSLength, {modSelect} {introSelect}
+                FROM [{tableName}] s";
+            if (categoryId.HasValue && hasGroup)
+                sql += " WHERE s.md_00_JingleGroup = @categoryId";
+            sql += " ORDER BY s.md_00_Title";
+
+            await using var cmd = new SqlCommand(sql, connection);
+            if (categoryId.HasValue && hasGroup)
+                cmd.Parameters.AddWithValue("@categoryId", categoryId.Value);
+
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            var idOrd = reader.GetOrdinal(keyCol);
+            var titleOrd = reader.GetOrdinal("md_00_Title");
+            var lenOrd = reader.GetOrdinal("md_00_MSLength");
+            var modDateOrd = reader.GetOrdinal("md_03_RecordModifyDate");
+            var introOrd = reader.GetOrdinal("md_07_Intro1");
+
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                var id = GetInt64(reader, idOrd);
+                var title = GetString(reader, titleOrd);
+                var lengthMs = GetInt64(reader, lenOrd);
+                var lengthStr = lengthMs > 0 ? FormatMs(lengthMs) : "--:--";
+                var lastModified = FormatRecordModifyDate(reader, modDateOrd);
+                var intro = GetString(reader, introOrd);
+                if (string.IsNullOrWhiteSpace(intro)) intro = "00";
+                list.Add(new JingleItem(id, title, lengthStr, lengthMs, lastModified, intro));
+            }
+            return (list, null);
+        }
+        catch (Exception ex)
+        {
+            return (list, ex.Message);
+        }
+    }
+
+    /// <summary>
     /// Load detail for right panel only (one song by id). Returns null on error.
     /// </summary>
     public static async Task<SongDetailDto?> LoadSongDetailAsync(long songId, CancellationToken cancellationToken = default)
