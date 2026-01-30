@@ -8,6 +8,8 @@
 
     <Application.Resources>
         <conv:StringEqualsConverter x:Key="StringEqualsConverter"/>
+        <conv:TabToBrushConverter x:Key="TabToBrushConverter"/>
+        <conv:TabToForegroundConverter x:Key="TabToForegroundConverter"/>
     </Application.Resources>
 
     <Application.DataTemplates>

@@ -32,8 +32,14 @@
       <Border Grid.Row="0" Background="#252526" Padding="8,4" BorderBrush="#3f3f46" BorderThickness="0,0,0,1">
         <Grid RowDefinitions="Auto" ColumnDefinitions="Auto,*,Auto">
           <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Spacing="4">
-            <Button Content="Songs" Background="#d4a017" Foreground="#252526" Padding="16,8" FontSize="12"/>
-            <Button Content="Wavs" Background="#3f3f46" Foreground="#d4d4d4" Padding="16,8" FontSize="12"/>
+            <Button Content="Songs" Command="{Binding SelectTabCommand}" CommandParameter="Songs"
+                    Background="{Binding SelectedTab, Converter={StaticResource TabToBrushConverter}, ConverterParameter=Songs}"
+                    Foreground="{Binding SelectedTab, Converter={StaticResource TabToForegroundConverter}, ConverterParameter=Songs}"
+                    Padding="16,8" FontSize="12"/>
+            <Button Content="Wavs" Command="{Binding SelectTabCommand}" CommandParameter="Wavs"
+                    Background="{Binding SelectedTab, Converter={StaticResource TabToBrushConverter}, ConverterParameter=Wavs}"
+                    Foreground="{Binding SelectedTab, Converter={StaticResource TabToForegroundConverter}, ConverterParameter=Wavs}"
+                    Padding="16,8" FontSize="12"/>
             <Button Content="Jingles" Background="#3f3f46" Foreground="#d4d4d4" Padding="16,8" FontSize="12"/>
             <Button Content="CLX" Background="#3f3f46" Foreground="#d4d4d4" Padding="16,8" FontSize="12"/>
             <Button Content="Voice" Background="#3f3f46" Foreground="#d4d4d4" Padding="16,8" FontSize="12"/>
@@ -52,178 +58,299 @@
 
       <!-- Main content: Left sidebar | Center list | Right details -->
       <Grid Grid.Row="1" Grid.Column="0" ColumnDefinitions="220,*,280">
-      <!-- Left: Category panel -->
-      <Border Grid.Column="0" Background="#252526" BorderBrush="#3f3f46" BorderThickness="0,0,1,0" Padding="8">
-        <StackPanel>
-          <TextBlock Text="Category" Foreground="White" FontSize="12" Margin="0,0,0,8"/>
-          <ListBox ItemsSource="{Binding Categories}"
-                   SelectedItem="{Binding SelectedCategoryItem}"
-                   IsVisible="{Binding ShowCategoriesList}"
-                   Background="Transparent"
-                   BorderThickness="0">
-            <ListBox.ItemTemplate>
-              <DataTemplate>
-                <StackPanel Orientation="Horizontal" Spacing="6" Margin="4,2">
-                  <TextBlock Text="📁" Foreground="#d4d4d4" FontSize="14" VerticalAlignment="Center"/>
-                  <TextBlock Text="{Binding Name}" Foreground="#d4d4d4" FontSize="12" VerticalAlignment="Center"/>
-                </StackPanel>
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-          <StackPanel IsVisible="{Binding ShowCategoriesError}" Spacing="8" Margin="0,4,0,0">
-            <TextBlock Text="{Binding CategoriesLoadError}"
-                       Foreground="#f14c4c"
-                       FontSize="12"
-                       TextWrapping="Wrap"/>
-            <Button Content="Reload"
-                    Command="{Binding ReloadDataCommand}"
-                    Background="#d4a017"
-                    Foreground="#252526"
-                    Padding="12,6"
-                    FontSize="12"/>
+      <!-- Left: Category (Songs) or Folders (Wavs) -->
+      <Grid Grid.Column="0">
+        <!-- Songs: Category panel -->
+        <Border IsVisible="{Binding ShowSongsContent}" Background="#252526" BorderBrush="#3f3f46" BorderThickness="0,0,1,0" Padding="8">
+          <StackPanel>
+            <TextBlock Text="Category" Foreground="White" FontSize="12" Margin="0,0,0,8"/>
+            <ListBox ItemsSource="{Binding Categories}"
+                     SelectedItem="{Binding SelectedCategoryItem}"
+                     IsVisible="{Binding ShowCategoriesList}"
+                     Background="Transparent"
+                     BorderThickness="0">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel Orientation="Horizontal" Spacing="6" Margin="4,2">
+                    <TextBlock Text="📁" Foreground="#d4d4d4" FontSize="14" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Name}" Foreground="#d4d4d4" FontSize="12" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <StackPanel IsVisible="{Binding ShowCategoriesError}" Spacing="8" Margin="0,4,0,0">
+              <TextBlock Text="{Binding CategoriesLoadError}"
+                         Foreground="#f14c4c"
+                         FontSize="12"
+                         TextWrapping="Wrap"/>
+              <Button Content="Reload"
+                      Command="{Binding ReloadDataCommand}"
+                      Background="#d4a017"
+                      Foreground="#252526"
+                      Padding="12,6"
+                      FontSize="12"/>
+            </StackPanel>
           </StackPanel>
-        </StackPanel>
-      </Border>
+        </Border>
+        <!-- Wavs: Folder panel -->
+        <Border IsVisible="{Binding ShowWavsContent}" Background="#252526" BorderBrush="#3f3f46" BorderThickness="0,0,1,0" Padding="8">
+          <StackPanel>
+            <TextBlock Text="Folders" Foreground="White" FontSize="12" Margin="0,0,0,8"/>
+            <ListBox ItemsSource="{Binding WavFolders}"
+                     SelectedItem="{Binding SelectedWavFolder}"
+                     IsVisible="{Binding ShowWavsFolderList}"
+                     Background="Transparent"
+                     BorderThickness="0">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel Orientation="Horizontal" Spacing="6" Margin="4,2">
+                    <TextBlock Text="📁" Foreground="#d4d4d4" FontSize="14" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Name}" Foreground="#d4d4d4" FontSize="12" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <StackPanel IsVisible="{Binding ShowWavsFolderError}" Spacing="8" Margin="0,4,0,0">
+              <TextBlock Text="{Binding WavsLoadError}"
+                         Foreground="#f14c4c"
+                         FontSize="12"
+                         TextWrapping="Wrap"/>
+              <Button Content="Reload"
+                      Command="{Binding ReloadWavsCommand}"
+                      Background="#d4a017"
+                      Foreground="#252526"
+                      Padding="12,6"
+                      FontSize="12"/>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </Grid>
 
-      <!-- Center: Song list -->
-      <Border Grid.Column="1" Background="#1e1e1e" Padding="8">
-        <Grid RowDefinitions="Auto,*">
-          <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
-            <TextBlock Grid.Column="0" Text="{Binding ListTitle}" Foreground="White" FontSize="12" VerticalAlignment="Center"/>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-              <TextBlock Text="Order" Foreground="#d4d4d4" FontSize="12" VerticalAlignment="Center"/>
-              <ComboBox ItemsSource="{Binding SortOptions}"
-                        SelectedItem="{Binding SelectedSortField}"
-                        Width="120"
-                        Background="#3f3f46"
-                        Foreground="White"
-                        FontSize="11"/>
-              <Button Command="{Binding ToggleSortDirectionCommand}"
-                      Background="#3f3f46" Foreground="#d4d4d4" Padding="6,4"
-                      Content="{Binding SortDirectionIcon}" FontSize="12"
-                      ToolTip.Tip="{Binding SortDirectionToolTip}"/>
+      <!-- Center: Song list (Songs) or Wav list (Wavs) -->
+      <Grid Grid.Column="1">
+        <!-- Songs: Song list -->
+        <Border IsVisible="{Binding ShowSongsContent}" Background="#1e1e1e" Padding="8">
+          <Grid RowDefinitions="Auto,*">
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+              <TextBlock Grid.Column="0" Text="{Binding ListTitle}" Foreground="White" FontSize="12" VerticalAlignment="Center"/>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock Text="Order" Foreground="#d4d4d4" FontSize="12" VerticalAlignment="Center"/>
+                <ComboBox ItemsSource="{Binding SortOptions}"
+                          SelectedItem="{Binding SelectedSortField}"
+                          Width="120"
+                          Background="#3f3f46"
+                          Foreground="White"
+                          FontSize="11"/>
+                <Button Command="{Binding ToggleSortDirectionCommand}"
+                        Background="#3f3f46" Foreground="#d4d4d4" Padding="6,4"
+                        Content="{Binding SortDirectionIcon}" FontSize="12"
+                        ToolTip.Tip="{Binding SortDirectionToolTip}"/>
+              </StackPanel>
+            </Grid>
+            <StackPanel Grid.Row="1"
+                       IsVisible="{Binding IsSongsLoading}"
+                       VerticalAlignment="Center"
+                       HorizontalAlignment="Center"
+                       Spacing="12">
+              <ProgressBar IsIndeterminate="True"
+                           Width="200"
+                           Height="8"/>
+              <TextBlock Text="Loading..."
+                         Foreground="#d4d4d4"
+                         FontSize="12"
+                         HorizontalAlignment="Center"/>
+            </StackPanel>
+            <ListBox Grid.Row="1"
+                     ItemsSource="{Binding Songs}"
+                     SelectedItem="{Binding SelectedSong}"
+                     IsVisible="{Binding ShowSongsListContent}"
+                     Background="#1e1e1e"
+                     BorderThickness="0"
+                     Padding="0">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <Border Padding="8,6" Margin="0,0,0,2" Background="Transparent">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
+                      <TextBlock Grid.Column="0" Text="♪" FontSize="18" Foreground="#d4d4d4" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2" Margin="0,0,12,0">
+                        <TextBlock Text="{Binding PerformerTitleLine}" Foreground="#d4d4d4" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding LengthAndModifiedLine}" Foreground="#808080" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                      </StackPanel>
+                      <TextBlock Grid.Column="2" Text="{Binding Intro}" Foreground="#d4d4d4" FontSize="12" VerticalAlignment="Center" MinWidth="40" Margin="0,0,12,0"/>
+                      <StackPanel Grid.Column="3" VerticalAlignment="Center" Orientation="Horizontal" Spacing="4" Margin="0,0,12,0">
+                        <TextBlock Text="Status" Foreground="#808080" FontSize="11" VerticalAlignment="Center"/>
+                        <TextBlock Text=":" Foreground="#808080" FontSize="11" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding Valid}" Foreground="#d4d4d4" FontSize="11" VerticalAlignment="Center"/>
+                      </StackPanel>
+                      <Button Grid.Column="4" Content="I HAVE" Background="#3f3f46" Foreground="#d4d4d4" Padding="10,6" FontSize="11" VerticalAlignment="Center"/>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <StackPanel Grid.Row="1"
+                       IsVisible="{Binding ShowSongsErrorContent}"
+                       Spacing="8"
+                       VerticalAlignment="Top"
+                       Margin="0,4,0,0">
+              <TextBlock Text="{Binding SongsLoadError}"
+                         Foreground="#f14c4c"
+                         FontSize="12"
+                         TextWrapping="Wrap"/>
+              <Button Content="Reload"
+                      Command="{Binding ReloadDataCommand}"
+                      Background="#d4a017"
+                      Foreground="#252526"
+                      Padding="12,6"
+                      FontSize="12"/>
             </StackPanel>
           </Grid>
-          <!-- Loading indicator while song list query runs -->
-          <StackPanel Grid.Row="1"
-                     IsVisible="{Binding IsSongsLoading}"
-                     VerticalAlignment="Center"
-                     HorizontalAlignment="Center"
-                     Spacing="12">
-            <ProgressBar IsIndeterminate="True"
-                         Width="200"
-                         Height="8"/>
-            <TextBlock Text="Loading..."
-                       Foreground="#d4d4d4"
-                       FontSize="12"
-                       HorizontalAlignment="Center"/>
-          </StackPanel>
-          <ListBox Grid.Row="1"
-                   ItemsSource="{Binding Songs}"
-                   SelectedItem="{Binding SelectedSong}"
-                   IsVisible="{Binding ShowSongsListContent}"
-                   Background="#1e1e1e"
-                   BorderThickness="0"
-                   Padding="0">
-            <ListBox.ItemTemplate>
-              <DataTemplate>
-                <Border Padding="8,6" Margin="0,0,0,2" Background="Transparent">
-                  <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
-                    <!-- Col 1: Music icon -->
-                    <TextBlock Grid.Column="0" Text="♪" FontSize="18" Foreground="#d4d4d4" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                    <!-- Col 2: Two rows — performer - title; length + Last modified -->
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2" Margin="0,0,12,0">
-                      <TextBlock Text="{Binding PerformerTitleLine}" Foreground="#d4d4d4" FontSize="12" TextTrimming="CharacterEllipsis"/>
-                      <TextBlock Text="{Binding LengthAndModifiedLine}" Foreground="#808080" FontSize="11" TextTrimming="CharacterEllipsis"/>
-                    </StackPanel>
-                    <!-- Col 3: Intro -->
-                    <TextBlock Grid.Column="2" Text="{Binding Intro}" Foreground="#d4d4d4" FontSize="12" VerticalAlignment="Center" MinWidth="40" Margin="0,0,12,0"/>
-                    <!-- Col 4: Status (text): Valid -->
-                    <StackPanel Grid.Column="3" VerticalAlignment="Center" Orientation="Horizontal" Spacing="4" Margin="0,0,12,0">
-                      <TextBlock Text="Status" Foreground="#808080" FontSize="11" VerticalAlignment="Center"/>
-                      <TextBlock Text=":" Foreground="#808080" FontSize="11" VerticalAlignment="Center"/>
-                      <TextBlock Text="{Binding Valid}" Foreground="#d4d4d4" FontSize="11" VerticalAlignment="Center"/>
-                    </StackPanel>
-                    <!-- Col 5: I HAVE button -->
-                    <Button Grid.Column="4" Content="I HAVE" Background="#3f3f46" Foreground="#d4d4d4" Padding="10,6" FontSize="11" VerticalAlignment="Center"/>
-                  </Grid>
+        </Border>
+        <!-- Wavs: Wav list (reference: title/length/modify headers, only today) -->
+        <Border IsVisible="{Binding ShowWavsContent}" Background="#1e1e1e" Padding="8">
+          <Grid RowDefinitions="Auto,Auto,*">
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,4">
+              <TextBlock Grid.Column="0" Text="{Binding WavListTitle}" Foreground="White" FontSize="12" VerticalAlignment="Center"/>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                <Button Command="{Binding SetWavSortFieldCommand}" CommandParameter="title"
+                        Background="#3f3f46" Foreground="#d4d4d4" Padding="6,4" FontSize="11"
+                        Content="title ▾"/>
+                <Button Command="{Binding SetWavSortFieldCommand}" CommandParameter="length"
+                        Background="#3f3f46" Foreground="#d4d4d4" Padding="6,4" FontSize="11"
+                        Content="length ▾"/>
+                <Button Command="{Binding SetWavSortFieldCommand}" CommandParameter="modify"
+                        Background="#3f3f46" Foreground="#d4d4d4" Padding="6,4" FontSize="11"
+                        Content="modify ▾"/>
+                <Button Command="{Binding ToggleWavSortDirectionCommand}"
+                        Background="#3f3f46" Foreground="#d4d4d4" Padding="6,4"
+                        Content="{Binding WavSortDirectionIcon}" FontSize="12"
+                        ToolTip.Tip="{Binding WavSortDirectionToolTip}"/>
+              </StackPanel>
+            </Grid>
+            <CheckBox Grid.Row="1" IsChecked="{Binding WavOnlyToday}" Content="only today"
+                      Foreground="#d4d4d4" FontSize="11" Margin="0,0,0,8"/>
+            <StackPanel Grid.Row="2"
+                       IsVisible="{Binding IsWavsLoading}"
+                       VerticalAlignment="Center"
+                       HorizontalAlignment="Center"
+                       Spacing="12">
+              <ProgressBar IsIndeterminate="True"
+                           Width="200"
+                           Height="8"/>
+              <TextBlock Text="Loading..."
+                         Foreground="#d4d4d4"
+                         FontSize="12"
+                         HorizontalAlignment="Center"/>
+            </StackPanel>
+            <ListBox Grid.Row="2"
+                     ItemsSource="{Binding WavItems}"
+                     SelectedItem="{Binding SelectedWavItem}"
+                     IsVisible="{Binding ShowWavsListContent}"
+                     Background="#1e1e1e"
+                     BorderThickness="0"
+                     Padding="0">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <Border Padding="8,6" Margin="0,0,0,2" Background="Transparent">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                      <TextBlock Grid.Column="0" Text="♪" FontSize="18" Foreground="#d4d4d4" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2" Margin="0,0,12,0">
+                        <TextBlock Text="{Binding FileName}" Foreground="#d4d4d4" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding LengthAndModifiedLine}" Foreground="#808080" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                      </StackPanel>
+                      <TextBlock Grid.Column="2" Text="{Binding Length}" Foreground="#d4d4d4" FontSize="12" VerticalAlignment="Center" MinWidth="40" Margin="0,0,12,0"/>
+                      <TextBlock Grid.Column="3" Text="{Binding AudioFormat}" Foreground="#808080" FontSize="11" VerticalAlignment="Center"/>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <StackPanel Grid.Row="2"
+                       IsVisible="{Binding ShowWavsErrorContent}"
+                       Spacing="8"
+                       VerticalAlignment="Top"
+                       Margin="0,4,0,0">
+              <TextBlock Text="{Binding WavsLoadError}"
+                         Foreground="#f14c4c"
+                         FontSize="12"
+                         TextWrapping="Wrap"/>
+              <Button Content="Reload"
+                      Command="{Binding ReloadWavsCommand}"
+                      Background="#d4a017"
+                      Foreground="#252526"
+                      Padding="12,6"
+                      FontSize="12"/>
+            </StackPanel>
+          </Grid>
+        </Border>
+      </Grid>
+
+      <!-- Right: Song details (Songs) or Wav details (Wavs) -->
+      <Grid Grid.Column="2">
+        <!-- Songs: Details panel -->
+        <Border IsVisible="{Binding ShowSongsContent}" Background="#252526" BorderBrush="#3f3f46" BorderThickness="1,0,0,0" Padding="12">
+          <Grid RowDefinitions="Auto,*,Auto">
+            <StackPanel Grid.Row="0" Margin="0,0,0,10">
+              <TextBlock Text="{Binding DetailPerformer}" Foreground="White" FontSize="13" Margin="0,0,0,6"/>
+              <Grid ColumnDefinitions="*,Auto">
+                <Border Grid.Column="0" Background="#3f3f46" Padding="6" Margin="0,0,8,0">
+                  <TextBlock Text="{Binding DetailTitle}" Foreground="White" FontSize="11" TextTrimming="CharacterEllipsis"/>
                 </Border>
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-          <StackPanel Grid.Row="1"
-                     IsVisible="{Binding ShowSongsErrorContent}"
-                     Spacing="8"
-                     VerticalAlignment="Top"
-                     Margin="0,4,0,0">
-            <TextBlock Text="{Binding SongsLoadError}"
-                       Foreground="#f14c4c"
-                       FontSize="12"
-                       TextWrapping="Wrap"/>
-            <Button Content="Reload"
-                    Command="{Binding ReloadDataCommand}"
-                    Background="#d4a017"
-                    Foreground="#252526"
-                    Padding="12,6"
-                    FontSize="12"/>
-          </StackPanel>
-        </Grid>
-      </Border>
-
-      <!-- Right: Details panel (like old app — artist/title/year header, properties + activity log, bottom buttons) -->
-      <Border Grid.Column="2" Background="#252526" BorderBrush="#3f3f46" BorderThickness="1,0,0,0" Padding="12">
-        <Grid RowDefinitions="Auto,*,Auto">
-          <!-- Top header: Artist name, then Title + Year (read-only display) -->
-          <StackPanel Grid.Row="0" Margin="0,0,0,10">
-            <TextBlock Text="{Binding DetailPerformer}" Foreground="White" FontSize="13" Margin="0,0,0,6"/>
-            <Grid ColumnDefinitions="*,Auto">
-              <Border Grid.Column="0" Background="#3f3f46" Padding="6" Margin="0,0,8,0">
-                <TextBlock Text="{Binding DetailTitle}" Foreground="White" FontSize="11" TextTrimming="CharacterEllipsis"/>
-              </Border>
-              <Border Grid.Column="1" Background="#3f3f46" Padding="6" MinWidth="60">
-                <TextBlock Text="{Binding DetailYear}" Foreground="White" FontSize="11"/>
-              </Border>
-            </Grid>
-          </StackPanel>
-
-          <!-- Main: song properties (label + value); value column takes rest width -->
-          <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,0,0,8">
-          <Grid ColumnDefinitions="*" HorizontalAlignment="Stretch">
-            <Grid Grid.Column="0" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" HorizontalAlignment="Stretch" MinWidth="0">
-              <TextBlock Grid.Row="0" Grid.Column="0" Text="Version" Foreground="#d4d4d4" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,4"/>
-              <Border Grid.Row="0" Grid.Column="1" Background="#3f3f46" Padding="6" Margin="0,0,0,4" HorizontalAlignment="Stretch" MinWidth="0"><TextBlock Text="{Binding DetailVersion}" Foreground="White" FontSize="11" TextTrimming="CharacterEllipsis"/></Border>
-              <TextBlock Grid.Row="1" Grid.Column="0" Text="Short info" Foreground="#d4d4d4" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,4"/>
-              <Border Grid.Row="1" Grid.Column="1" Background="#3f3f46" Padding="6" Margin="0,0,0,4" HorizontalAlignment="Stretch" MinWidth="0"><TextBlock Text="{Binding DetailShortInfo}" Foreground="White" FontSize="11" TextTrimming="CharacterEllipsis"/></Border>
-              <TextBlock Grid.Row="2" Grid.Column="0" Text="Author" Foreground="#d4d4d4" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,4"/>
-              <Border Grid.Row="2" Grid.Column="1" Background="#3f3f46" Padding="6" Margin="0,0,0,4" HorizontalAlignment="Stretch" MinWidth="0"><TextBlock Text="{Binding DetailAuthor}" Foreground="White" FontSize="11" TextTrimming="CharacterEllipsis"/></Border>
-              <TextBlock Grid.Row="3" Grid.Column="0" Text="Publisher" Foreground="#d4d4d4" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,4"/>
-              <Border Grid.Row="3" Grid.Column="1" Background="#3f3f46" Padding="6" Margin="0,0,0,4" HorizontalAlignment="Stretch" MinWidth="0"><TextBlock Text="{Binding DetailPublisher}" Foreground="White" FontSize="11" TextTrimming="CharacterEllipsis"/></Border>
-              <TextBlock Grid.Row="4" Grid.Column="0" Text="Category" Foreground="#d4d4d4" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,4"/>
-              <Border Grid.Row="4" Grid.Column="1" Background="#3f3f46" Padding="6" Margin="0,0,0,4" HorizontalAlignment="Stretch" MinWidth="0"><TextBlock Text="{Binding DetailCategory}" Foreground="White" FontSize="11" TextTrimming="CharacterEllipsis"/></Border>
-              <TextBlock Grid.Row="5" Grid.Column="0" Text="Style" Foreground="#d4d4d4" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,4"/>
-              <Border Grid.Row="5" Grid.Column="1" Background="#3f3f46" Padding="6" Margin="0,0,0,4" HorizontalAlignment="Stretch" MinWidth="0"><TextBlock Text="{Binding DetailStyle}" Foreground="White" FontSize="11" TextTrimming="CharacterEllipsis"/></Border>
-              <TextBlock Grid.Row="6" Grid.Column="0" Text="Tempo" Foreground="#d4d4d4" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,4"/>
-              <Border Grid.Row="6" Grid.Column="1" Background="#3f3f46" Padding="6" Margin="0,0,0,4" HorizontalAlignment="Stretch" MinWidth="0"><TextBlock Text="{Binding DetailTempo}" Foreground="White" FontSize="11" TextTrimming="CharacterEllipsis"/></Border>
-              <TextBlock Grid.Row="7" Grid.Column="0" Text="Language" Foreground="#d4d4d4" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,4"/>
-              <Border Grid.Row="7" Grid.Column="1" Background="#3f3f46" Padding="6" Margin="0,0,0,4" HorizontalAlignment="Stretch" MinWidth="0"><TextBlock Text="{Binding DetailLanguage}" Foreground="White" FontSize="11" TextTrimming="CharacterEllipsis"/></Border>
-            </Grid>
+                <Border Grid.Column="1" Background="#3f3f46" Padding="6" MinWidth="60">
+                  <TextBlock Text="{Binding DetailYear}" Foreground="White" FontSize="11"/>
+                </Border>
+              </Grid>
+            </StackPanel>
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,0,0,8">
+              <Grid ColumnDefinitions="*" HorizontalAlignment="Stretch">
+                <Grid Grid.Column="0" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" HorizontalAlignment="Stretch" MinWidth="0">
+                  <TextBlock Grid.Row="0" Grid.Column="0" Text="Version" Foreground="#d4d4d4" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,4"/>
+                  <Border Grid.Row="0" Grid.Column="1" Background="#3f3f46" Padding="6" Margin="0,0,0,4" HorizontalAlignment="Stretch" MinWidth="0"><TextBlock Text="{Binding DetailVersion}" Foreground="White" FontSize="11" TextTrimming="CharacterEllipsis"/></Border>
+                  <TextBlock Grid.Row="1" Grid.Column="0" Text="Short info" Foreground="#d4d4d4" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,4"/>
+                  <Border Grid.Row="1" Grid.Column="1" Background="#3f3f46" Padding="6" Margin="0,0,0,4" HorizontalAlignment="Stretch" MinWidth="0"><TextBlock Text="{Binding DetailShortInfo}" Foreground="White" FontSize="11" TextTrimming="CharacterEllipsis"/></Border>
+                  <TextBlock Grid.Row="2" Grid.Column="0" Text="Author" Foreground="#d4d4d4" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,4"/>
+                  <Border Grid.Row="2" Grid.Column="1" Background="#3f3f46" Padding="6" Margin="0,0,0,4" HorizontalAlignment="Stretch" MinWidth="0"><TextBlock Text="{Binding DetailAuthor}" Foreground="White" FontSize="11" TextTrimming="CharacterEllipsis"/></Border>
+                  <TextBlock Grid.Row="3" Grid.Column="0" Text="Publisher" Foreground="#d4d4d4" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,4"/>
+                  <Border Grid.Row="3" Grid.Column="1" Background="#3f3f46" Padding="6" Margin="0,0,0,4" HorizontalAlignment="Stretch" MinWidth="0"><TextBlock Text="{Binding DetailPublisher}" Foreground="White" FontSize="11" TextTrimming="CharacterEllipsis"/></Border>
+                  <TextBlock Grid.Row="4" Grid.Column="0" Text="Category" Foreground="#d4d4d4" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,4"/>
+                  <Border Grid.Row="4" Grid.Column="1" Background="#3f3f46" Padding="6" Margin="0,0,0,4" HorizontalAlignment="Stretch" MinWidth="0"><TextBlock Text="{Binding DetailCategory}" Foreground="White" FontSize="11" TextTrimming="CharacterEllipsis"/></Border>
+                  <TextBlock Grid.Row="5" Grid.Column="0" Text="Style" Foreground="#d4d4d4" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,4"/>
+                  <Border Grid.Row="5" Grid.Column="1" Background="#3f3f46" Padding="6" Margin="0,0,0,4" HorizontalAlignment="Stretch" MinWidth="0"><TextBlock Text="{Binding DetailStyle}" Foreground="White" FontSize="11" TextTrimming="CharacterEllipsis"/></Border>
+                  <TextBlock Grid.Row="6" Grid.Column="0" Text="Tempo" Foreground="#d4d4d4" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,4"/>
+                  <Border Grid.Row="6" Grid.Column="1" Background="#3f3f46" Padding="6" Margin="0,0,0,4" HorizontalAlignment="Stretch" MinWidth="0"><TextBlock Text="{Binding DetailTempo}" Foreground="White" FontSize="11" TextTrimming="CharacterEllipsis"/></Border>
+                  <TextBlock Grid.Row="7" Grid.Column="0" Text="Language" Foreground="#d4d4d4" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,4"/>
+                  <Border Grid.Row="7" Grid.Column="1" Background="#3f3f46" Padding="6" Margin="0,0,0,4" HorizontalAlignment="Stretch" MinWidth="0"><TextBlock Text="{Binding DetailLanguage}" Foreground="White" FontSize="11" TextTrimming="CharacterEllipsis"/></Border>
+                </Grid>
+              </Grid>
+            </ScrollViewer>
+            <StackPanel Grid.Row="2" Spacing="8">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Content="Performer" Background="#d4a017" Foreground="#252526" Padding="10,6" FontSize="11"/>
+                <Button Content="Song" Background="#3f3f46" Foreground="#d4d4d4" Padding="10,6" FontSize="11"/>
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Content="Teaser" Background="#3f3f46" Foreground="#d4d4d4" Padding="10,6" FontSize="11"/>
+                <Button Content="Cue" Background="#3f3f46" Foreground="#d4d4d4" Padding="10,6" FontSize="11"/>
+                <Button Content="MAM" Background="#3f3f46" Foreground="#d4d4d4" Padding="10,6" FontSize="11" HorizontalAlignment="Right"/>
+              </StackPanel>
+            </StackPanel>
           </Grid>
-          </ScrollViewer>
-
-          <!-- Bottom: Performer, Song, Teaser, Cue, MAM -->
-          <StackPanel Grid.Row="2" Spacing="8">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <Button Content="Performer" Background="#d4a017" Foreground="#252526" Padding="10,6" FontSize="11"/>
-              <Button Content="Song" Background="#3f3f46" Foreground="#d4d4d4" Padding="10,6" FontSize="11"/>
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <Button Content="Teaser" Background="#3f3f46" Foreground="#d4d4d4" Padding="10,6" FontSize="11"/>
-              <Button Content="Cue" Background="#3f3f46" Foreground="#d4d4d4" Padding="10,6" FontSize="11"/>
-              <Button Content="MAM" Background="#3f3f46" Foreground="#d4d4d4" Padding="10,6" FontSize="11" HorizontalAlignment="Right"/>
-            </StackPanel>
-          </StackPanel>
-        </Grid>
-      </Border>
+        </Border>
+        <!-- Wavs: Wav details (reference: path + duration as "00 hour 00 minutes 03 seconds") -->
+        <Border IsVisible="{Binding ShowWavsContent}" Background="#252526" BorderBrush="#3f3f46" BorderThickness="1,0,0,0" Padding="12">
+          <Grid RowDefinitions="Auto,*">
+            <TextBlock Grid.Row="0" Text="Wav details" Foreground="White" FontSize="13" Margin="0,0,0,10"/>
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+              <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" HorizontalAlignment="Stretch" MinWidth="0">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Path" Foreground="#d4d4d4" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,4"/>
+                <Border Grid.Row="0" Grid.Column="1" Background="#3f3f46" Padding="6" Margin="0,0,0,4" HorizontalAlignment="Stretch" MinWidth="0"><TextBlock Text="{Binding DetailWavPath}" Foreground="White" FontSize="11" TextTrimming="CharacterEllipsis" TextWrapping="Wrap"/></Border>
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Duration" Foreground="#d4d4d4" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,4"/>
+                <Border Grid.Row="1" Grid.Column="1" Background="#3f3f46" Padding="6" Margin="0,0,0,4" HorizontalAlignment="Stretch" MinWidth="0"><TextBlock Text="{Binding DetailWavDurationLong}" Foreground="White" FontSize="11"/></Border>
+              </Grid>
+            </ScrollViewer>
+          </Grid>
+        </Border>
+      </Grid>
     </Grid>
   </Grid>
   </Grid>

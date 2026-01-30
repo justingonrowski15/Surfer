@@ -132,6 +132,31 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     private string _detailRecordTimestamp = string.Empty;
 
+    // ----- Wavs tab state -----
+    public ObservableCollection<WavFolderItem> WavFolders { get; } = new();
+    [ObservableProperty] private WavFolderItem? _selectedWavFolder;
+    public ObservableCollection<WavItem> WavItems { get; } = new();
+    [ObservableProperty] private WavItem? _selectedWavItem;
+    [ObservableProperty] private string _wavListTitle = string.Empty;
+    [ObservableProperty] private bool _isWavsLoading;
+    [ObservableProperty] private string? _wavsLoadError;
+    [ObservableProperty] private string _detailWavPath = string.Empty;
+    [ObservableProperty] private string _detailWavLength = string.Empty;
+    [ObservableProperty] private string _detailWavDurationLong = string.Empty;
+    [ObservableProperty] private string _detailWavModified = string.Empty;
+    [ObservableProperty] private bool _wavOnlyToday;
+
+    public bool ShowWavsFolderList => string.IsNullOrEmpty(WavsLoadError);
+    public bool ShowWavsFolderError => !string.IsNullOrEmpty(WavsLoadError);
+    public bool ShowWavsListContent => !IsWavsLoading && string.IsNullOrEmpty(WavsLoadError);
+    public bool ShowWavsErrorContent => !IsWavsLoading && !string.IsNullOrEmpty(WavsLoadError);
+
+    public IReadOnlyList<string> WavSortOptions { get; } = new[] { "Name", "Length", "Modify", "Path" };
+    [ObservableProperty] private string _selectedWavSortField = "Name";
+    [ObservableProperty] private bool _wavSortAscending = true;
+    public string WavSortDirectionIcon => WavSortAscending ? "▲" : "▼";
+    public string WavSortDirectionToolTip => WavSortAscending ? "Ascending (click for descending)" : "Descending (click for ascending)";
+
     public MainViewModel()
     {
         // No sample data; data is loaded from d42Database in LoadDataAsync().
@@ -157,6 +182,46 @@ public partial class MainViewModel : ViewModelBase
     private void ToggleSortDirection()
     {
         SortAscending = !SortAscending;
+    }
+
+    /// <summary>Set the active tab (Songs, Wavs, etc.).</summary>
+    [RelayCommand]
+    private void SelectTab(string? tab)
+    {
+        if (string.IsNullOrEmpty(tab)) return;
+        SelectedTab = tab;
+    }
+
+    /// <summary>Reload Wavs folder list and file list. Shown when Wavs load fails.</summary>
+    [RelayCommand]
+    private async Task ReloadWavsAsync()
+    {
+        await LoadWavFoldersAsync();
+        if (SelectedWavFolder != null)
+            await LoadWavFilesForFolderAsync(SelectedWavFolder.FullPath);
+    }
+
+    /// <summary>Toggle Wav sort direction and re-sort the wav list.</summary>
+    [RelayCommand]
+    private void ToggleWavSortDirection()
+    {
+        WavSortAscending = !WavSortAscending;
+    }
+
+    /// <summary>Set Wav sort field (title/length/modify). When same field, toggles direction.</summary>
+    [RelayCommand]
+    private void SetWavSortField(string? field)
+    {
+        if (string.IsNullOrEmpty(field)) return;
+        var norm = field.Trim();
+        var map = norm.Equals("title", StringComparison.OrdinalIgnoreCase) ? "Name" : norm;
+        if (string.Equals(SelectedWavSortField, map, StringComparison.OrdinalIgnoreCase))
+            WavSortAscending = !WavSortAscending;
+        else
+        {
+            SelectedWavSortField = map;
+            WavSortAscending = true;
+        }
     }
 
     /// <summary>Load categories and songs from d42Database. Call when main window is shown.</summary>
@@ -229,6 +294,162 @@ public partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowSongsListContent));
         OnPropertyChanged(nameof(ShowSongsErrorContent));
     }
+
+    public bool ShowSongsContent => SelectedTab == "Songs";
+    public bool ShowWavsContent => SelectedTab == "Wavs";
+
+    partial void OnSelectedTabChanged(string value)
+    {
+        OnPropertyChanged(nameof(ShowSongsContent));
+        OnPropertyChanged(nameof(ShowWavsContent));
+        if (value == "Wavs")
+            _ = LoadWavFoldersAsync();
+    }
+
+    partial void OnSelectedWavFolderChanged(WavFolderItem? value)
+    {
+        _ = LoadWavFilesForFolderAsync(value?.FullPath);
+    }
+
+    private async Task LoadWavFoldersAsync()
+    {
+        WavFolders.Clear();
+        SelectedWavFolder = null;
+        WavItems.Clear();
+        SelectedWavItem = null;
+        WavsLoadError = null;
+        var (folders, err) = await WavDataService.LoadFoldersAsync();
+        if (err != null)
+        {
+            WavsLoadError = err;
+            NotifyWavsVisibility();
+            return;
+        }
+        foreach (var f in folders)
+            WavFolders.Add(f);
+        SelectedWavFolder = WavFolders.Count > 0 ? WavFolders[0] : null;
+        NotifyWavsVisibility();
+    }
+
+    private async Task LoadWavFilesForFolderAsync(string? folderPath)
+    {
+        WavItems.Clear();
+        SelectedWavItem = null;
+        WavsLoadError = null;
+        IsWavsLoading = true;
+        NotifyWavsVisibility();
+        try
+        {
+            var (items, err) = await WavDataService.LoadWavFilesAsync(folderPath);
+            if (err != null)
+            {
+                WavsLoadError = err;
+                WavListTitle = "0 items";
+                return;
+            }
+            var list = items.AsEnumerable();
+            if (WavOnlyToday)
+            {
+                var today = DateTime.Today;
+                list = list.Where(w =>
+                {
+                    if (string.IsNullOrWhiteSpace(w.LastModified)) return false;
+                    if (DateTime.TryParse(w.LastModified, out var dt))
+                        return dt.Date == today;
+                    return false;
+                });
+            }
+            foreach (var w in list)
+                WavItems.Add(w);
+            ApplyWavSort();
+            if (WavItems.Count > 0)
+                SelectedWavItem = WavItems[0];
+            var label = string.IsNullOrWhiteSpace(folderPath) ? "All wavs" : System.IO.Path.GetFileName(folderPath.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar)) ?? "Folder";
+            var count = WavItems.Count;
+            WavListTitle = count == 1 ? $"{label} (1 item)" : $"{label} ({count} items)";
+        }
+        finally
+        {
+            IsWavsLoading = false;
+            NotifyWavsVisibility();
+        }
+    }
+
+    private void NotifyWavsVisibility()
+    {
+        OnPropertyChanged(nameof(ShowWavsFolderList));
+        OnPropertyChanged(nameof(ShowWavsFolderError));
+        OnPropertyChanged(nameof(ShowWavsListContent));
+        OnPropertyChanged(nameof(ShowWavsErrorContent));
+    }
+
+    partial void OnSelectedWavSortFieldChanged(string value) => ApplyWavSort();
+    partial void OnWavSortAscendingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(WavSortDirectionIcon));
+        OnPropertyChanged(nameof(WavSortDirectionToolTip));
+        ApplyWavSort();
+    }
+
+    private void ApplyWavSort()
+    {
+        if (WavItems.Count == 0) return;
+        var field = SelectedWavSortField ?? "Name";
+        var asc = WavSortAscending;
+        var list = WavItems.ToList();
+        list.Sort((a, b) =>
+        {
+            int c = 0;
+            switch (field)
+            {
+                case "Name": c = string.Compare(a.FileName, b.FileName, StringComparison.OrdinalIgnoreCase); break;
+                case "Length": c = a.LengthMs.CompareTo(b.LengthMs); break;
+                case "Modify": c = string.Compare(a.LastModified, b.LastModified, StringComparison.OrdinalIgnoreCase); break;
+                case "Path": c = string.Compare(a.FullPath, b.FullPath, StringComparison.OrdinalIgnoreCase); break;
+                default: c = string.Compare(a.FileName, b.FileName, StringComparison.OrdinalIgnoreCase); break;
+            }
+            return asc ? c : -c;
+        });
+        var selected = SelectedWavItem;
+        WavItems.Clear();
+        foreach (var w in list)
+            WavItems.Add(w);
+        SelectedWavItem = selected;
+    }
+
+    partial void OnSelectedWavItemChanged(WavItem? value)
+    {
+        if (value == null)
+        {
+            DetailWavPath = "";
+            DetailWavLength = "";
+            DetailWavDurationLong = "";
+            DetailWavModified = "";
+            return;
+        }
+        DetailWavPath = value.FullPath;
+        DetailWavLength = value.Length;
+        DetailWavDurationLong = FormatDurationLong(value.LengthMs);
+        DetailWavModified = value.LastModified;
+    }
+
+    private static string FormatDurationLong(long ms)
+    {
+        if (ms <= 0) return "00 hour 00 minutes 00 seconds";
+        var totalSec = ms / 1000;
+        var hours = totalSec / 3600;
+        var minutes = (totalSec % 3600) / 60;
+        var seconds = totalSec % 60;
+        return $"{hours:D2} hour {minutes:D2} minutes {seconds:D2} seconds";
+    }
+
+    partial void OnWavOnlyTodayChanged(bool value)
+    {
+        _ = LoadWavFilesForFolderAsync(SelectedWavFolder?.FullPath);
+    }
+
+    partial void OnWavsLoadErrorChanged(string? value) => NotifyWavsVisibility();
+    partial void OnIsWavsLoadingChanged(bool value) => NotifyWavsVisibility();
 
     partial void OnSelectedCategoryItemChanged(CategoryItem? value)
     {
@@ -379,5 +600,43 @@ public class SongItem
         Teaser = teaser ?? "";
         Bpm = bpm ?? "";
         Valid = "Valid";
+    }
+}
+
+/// <summary>Left-panel folder for Wavs tab (display name + full path).</summary>
+public class WavFolderItem
+{
+    public string Name { get; }
+    public string FullPath { get; }
+
+    public WavFolderItem(string name, string fullPath)
+    {
+        Name = name ?? "";
+        FullPath = fullPath ?? "";
+    }
+}
+
+/// <summary>Center-panel item for Wavs tab: one .wav file.</summary>
+public class WavItem
+{
+    public string FileName { get; }
+    public string FullPath { get; }
+    public string Length { get; }
+    public long LengthMs { get; }
+    public string LastModified { get; }
+    public string AudioFormat { get; }
+
+    public string LengthAndModifiedLine => string.IsNullOrWhiteSpace(LastModified)
+        ? Length
+        : $"{Length}  Last modified: {LastModified}";
+
+    public WavItem(string fileName, string fullPath, string length, long lengthMs, string lastModified, string audioFormat = "")
+    {
+        FileName = fileName ?? "";
+        FullPath = fullPath ?? "";
+        Length = length ?? "--:--";
+        LengthMs = lengthMs;
+        LastModified = lastModified ?? "";
+        AudioFormat = audioFormat ?? "";
     }
 }
