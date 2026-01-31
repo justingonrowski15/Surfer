@@ -52,7 +52,10 @@
                     Background="{Binding SelectedTab, Converter={StaticResource TabToBrushConverter}, ConverterParameter=Voice}"
                     Foreground="{Binding SelectedTab, Converter={StaticResource TabToForegroundConverter}, ConverterParameter=Voice}"
                     Padding="16,8" FontSize="12"/>
-            <Button Content="Info" Background="#3f3f46" Foreground="#d4d4d4" Padding="16,8" FontSize="12"/>
+            <Button Content="Info" Command="{Binding SelectTabCommand}" CommandParameter="Info"
+                    Background="{Binding SelectedTab, Converter={StaticResource TabToBrushConverter}, ConverterParameter=Info}"
+                    Foreground="{Binding SelectedTab, Converter={StaticResource TabToForegroundConverter}, ConverterParameter=Info}"
+                    Padding="16,8" FontSize="12"/>
           </StackPanel>
           <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="16,0">
             <Button Content="ⓘ" Background="#3f3f46" Foreground="#d4d4d4" Padding="8,4"/>
@@ -227,6 +230,29 @@
                       Padding="12,6"
                       FontSize="12"/>
             </StackPanel>
+          </StackPanel>
+        </Border>
+        <!-- Info: Info options (Playlist info, Empty buffer, SwitchOut command, Internet stream) -->
+        <Border IsVisible="{Binding ShowInfoContent}" Background="#252526" BorderBrush="#3f3f46" BorderThickness="0,0,1,0" Padding="8">
+          <StackPanel>
+            <Border Width="48" Height="48" Background="#1e1e1e" BorderBrush="#007acc" BorderThickness="1" Margin="0,0,0,12">
+              <Grid>
+                <Rectangle Width="4" HorizontalAlignment="Center" VerticalAlignment="Stretch" Fill="#007acc" Margin="0,8"/>
+              </Grid>
+            </Border>
+            <ListBox ItemsSource="{Binding InfoItems}"
+                     SelectedItem="{Binding SelectedInfoItem}"
+                     Background="Transparent"
+                     BorderThickness="0">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel Orientation="Horizontal" Spacing="8" Margin="4,6">
+                    <Ellipse Width="12" Height="12" Fill="#3f3f46" Stroke="#808080" StrokeThickness="1"/>
+                    <TextBlock Text="{Binding Name}" Foreground="#d4d4d4" FontSize="12" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
           </StackPanel>
         </Border>
       </Grid>
@@ -733,6 +759,50 @@
               </Grid>
             </ScrollViewer>
           </Grid>
+        </Border>
+        <!-- Info: Info details (Title, length, then Text / Stream / SwitchOut) -->
+        <Border IsVisible="{Binding ShowInfoContent}" Background="#252526" BorderBrush="#3f3f46" BorderThickness="1,0,0,0" Padding="12">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="12">
+              <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto">
+                <TextBlock Grid.Column="0" Text="Title" Foreground="#d4d4d4" FontSize="12" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <TextBox Grid.Column="1" Text="{Binding InfoTitle}" Background="#3f3f46" Foreground="White" Padding="8,6" FontSize="12" Margin="0,0,12,0"/>
+                <TextBlock Grid.Column="2" Text="length" Foreground="#d4d4d4" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <Border Grid.Column="3" Background="#3f3f46" Padding="8,6" MinWidth="60">
+                  <TextBlock Text="{Binding InfoLength}" Foreground="White" FontSize="12"/>
+                </Border>
+              </Grid>
+              <!-- Playlist info / Empty buffer: Text area + character count -->
+              <StackPanel IsVisible="{Binding ShowInfoTextPanel}" Spacing="4">
+                <TextBlock Text="Text" Foreground="#d4d4d4" FontSize="12"/>
+                <TextBox Text="{Binding InfoText}" Background="#3f3f46" Foreground="White" Padding="8,8" FontSize="12"
+                         AcceptsReturn="True" TextWrapping="Wrap" MinHeight="120" MaxLength="200"/>
+                <TextBlock Text="{Binding InfoTextCharCount}" Foreground="#808080" FontSize="11"/>
+              </StackPanel>
+              <!-- Internet stream: Stream URL -->
+              <StackPanel IsVisible="{Binding ShowInfoStreamPanel}" Spacing="4">
+                <TextBlock Text="Stream" Foreground="#d4d4d4" FontSize="12"/>
+                <TextBox Text="{Binding InfoStream}" Background="#3f3f46" Foreground="White" Padding="8,6" FontSize="12" Watermark="http://..."/>
+              </StackPanel>
+              <!-- SwitchOut command: options list -->
+              <StackPanel IsVisible="{Binding ShowInfoSwitchOutPanel}" Spacing="8">
+                <TextBlock Text="SwitchOut" Foreground="White" FontSize="13"/>
+                <ListBox ItemsSource="{Binding InfoSwitchOutOptions}"
+                         SelectedItem="{Binding SelectedInfoSwitchOutOption}"
+                         Background="Transparent"
+                         BorderThickness="0">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate>
+                      <StackPanel Orientation="Horizontal" Spacing="8" Margin="4,4">
+                        <Ellipse Width="12" Height="12" Fill="#3f3f46" Stroke="#808080" StrokeThickness="1"/>
+                        <TextBlock Text="{Binding}" Foreground="#d4d4d4" FontSize="12" VerticalAlignment="Center"/>
+                      </StackPanel>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </StackPanel>
+            </StackPanel>
+          </ScrollViewer>
         </Border>
       </Grid>
     </Grid>

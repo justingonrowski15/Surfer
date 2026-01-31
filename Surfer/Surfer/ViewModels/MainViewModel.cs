@@ -159,7 +159,16 @@ public partial class MainViewModel : ViewModelBase
 
     public MainViewModel()
     {
-        // No sample data; data is loaded from d42Database in LoadDataAsync().
+        InfoItems.Add(new InfoItem("PlaylistInfo", "Playlist info"));
+        InfoItems.Add(new InfoItem("EmptyBuffer", "Empty buffer"));
+        InfoItems.Add(new InfoItem("SwitchOutCommand", "SwitchOut command"));
+        InfoItems.Add(new InfoItem("InternetStream", "Internet stream"));
+    }
+
+    private void SelectFirstInfoItemIfNone()
+    {
+        if (SelectedInfoItem == null && InfoItems.Count > 0)
+            SelectedInfoItem = InfoItems[0];
     }
 
     /// <summary>Reconnect and reload data from d42Database. Shown as Reload button when load fails.</summary>
@@ -331,6 +340,7 @@ public partial class MainViewModel : ViewModelBase
     public bool ShowJinglesContent => SelectedTab == "Jingles";
     public bool ShowCLXContent => SelectedTab == "CLX";
     public bool ShowVoiceContent => SelectedTab == "Voice";
+    public bool ShowInfoContent => SelectedTab == "Info";
 
     partial void OnSelectedTabChanged(string value)
     {
@@ -339,6 +349,7 @@ public partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowJinglesContent));
         OnPropertyChanged(nameof(ShowCLXContent));
         OnPropertyChanged(nameof(ShowVoiceContent));
+        OnPropertyChanged(nameof(ShowInfoContent));
         if (value == "Wavs")
             _ = LoadWavFoldersAsync();
         if (value == "Jingles")
@@ -347,6 +358,8 @@ public partial class MainViewModel : ViewModelBase
             _ = LoadCLXCategoriesAsync();
         if (value == "Voice")
             _ = LoadVoiceCategoriesAsync();
+        if (value == "Info")
+            SelectFirstInfoItemIfNone();
     }
 
     partial void OnSelectedWavFolderChanged(WavFolderItem? value)
@@ -369,6 +382,35 @@ public partial class MainViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(DetailVoiceHeader));
         _ = LoadVoiceItemsForCategoryAsync(value?.Id);
+    }
+
+    partial void OnSelectedInfoItemChanged(InfoItem? value)
+    {
+        if (value == null)
+        {
+            InfoTitle = "";
+            InfoLength = "00:00";
+            InfoText = "";
+            InfoStream = "";
+            SelectedInfoSwitchOutOption = "";
+        }
+        else
+        {
+            InfoTitle = value.Name;
+            InfoLength = "00:00";
+            if (value.Key == "InternetStream")
+                InfoStream = "http://stream.42netmedia.com:8000";
+            if (value.Key == "SwitchOutCommand")
+                SelectedInfoSwitchOutOption = InfoSwitchOutOptions[0];
+        }
+        OnPropertyChanged(nameof(ShowInfoTextPanel));
+        OnPropertyChanged(nameof(ShowInfoStreamPanel));
+        OnPropertyChanged(nameof(ShowInfoSwitchOutPanel));
+    }
+
+    partial void OnInfoTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(InfoTextCharCount));
     }
 
     private async Task LoadJingleCategoriesAsync()
@@ -981,6 +1023,33 @@ public partial class MainViewModel : ViewModelBase
     public string VoiceSortDirectionIcon => VoiceSortAscending ? "▲" : "▼";
     public string VoiceSortDirectionToolTip => VoiceSortAscending ? "Ascending (click for descending)" : "Descending (click for ascending)";
 
+    // ----- Info tab state -----
+    public ObservableCollection<InfoItem> InfoItems { get; } = new();
+    [ObservableProperty] private InfoItem? _selectedInfoItem;
+
+    [ObservableProperty] private string _infoTitle = string.Empty;
+    [ObservableProperty] private string _infoLength = "00:00";
+    [ObservableProperty] private string _infoText = string.Empty;
+    [ObservableProperty] private string _infoStream = string.Empty;
+    [ObservableProperty] private string _selectedInfoSwitchOutOption = string.Empty;
+
+    public const int InfoTextMaxLength = 200;
+    public string InfoTextCharCount => $"{(_infoText?.Length ?? 0)}/{InfoTextMaxLength}character";
+
+    public bool ShowInfoTextPanel => SelectedInfoItem?.Key == "PlaylistInfo" || SelectedInfoItem?.Key == "EmptyBuffer";
+    public bool ShowInfoStreamPanel => SelectedInfoItem?.Key == "InternetStream";
+    public bool ShowInfoSwitchOutPanel => SelectedInfoItem?.Key == "SwitchOutCommand";
+
+    public IReadOnlyList<string> InfoSwitchOutOptions { get; } = new[]
+    {
+        "Wall slave start (WA1)",
+        "Wall slave end (WA0)",
+        "Fix start local window start (SP1)",
+        "Fix start local window end (SP0)",
+        "Serial RDS local window start (RD1)",
+        "Serial RDS local window end (RD0)"
+    };
+
     partial void OnSelectedCategoryItemChanged(CategoryItem? value)
     {
         SelectedCategory = value?.Name ?? string.Empty;
@@ -1232,6 +1301,19 @@ public class VoiceItem
         LastModified = lastModified ?? "";
         AudioFormat = audioFormat ?? "";
         State = state ?? "Valid";
+    }
+}
+
+/// <summary>Left-panel option for Info tab (Playlist info, Empty buffer, SwitchOut command, Internet stream).</summary>
+public class InfoItem
+{
+    public string Key { get; }
+    public string Name { get; }
+
+    public InfoItem(string key, string name)
+    {
+        Key = key ?? "";
+        Name = name ?? "";
     }
 }
 
