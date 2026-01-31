@@ -3,9 +3,12 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Surfer.Services;
+using Surfer.Views;
 
 namespace Surfer.ViewModels;
 
@@ -191,6 +194,19 @@ public partial class MainViewModel : ViewModelBase
     private void ToggleSortDirection()
     {
         SortAscending = !SortAscending;
+    }
+
+    /// <summary>Open metadata editor dialog for the given item (SongItem, JingleItem, CLXItem, or VoiceItem).</summary>
+    [RelayCommand]
+    private async Task OpenMetadataEditorAsync(object? item)
+    {
+        if (item == null) return;
+        var owner = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+        var dialog = new MetadataEditorWindow(item)
+        {
+            WindowStartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner
+        };
+        await dialog.ShowDialog(owner!);
     }
 
     /// <summary>Set the active tab (Songs, Wavs, etc.).</summary>
