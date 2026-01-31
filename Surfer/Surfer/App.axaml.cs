@@ -128,20 +128,27 @@ public partial class App : Application
 
             try
             {
-                var result = await Task.Run(async () => await DatabaseService.InitializeDatabaseAsync(progress));
+                const int dbPhaseEnd = 25;
+                var result = await Task.Run(async () => await DatabaseService.InitializeDatabaseAsync(progress, default, 0, dbPhaseEnd));
 
-                Dispatcher.UIThread.Post(() =>
+                if (!result.Success)
                 {
-                    if (!result.Success)
+                    await Dispatcher.UIThread.InvokeAsync(() =>
                     {
                         splash.Close();
                         ShowDatabaseFailedAndShutdown(desktop, result.ErrorMessage ?? "Failed to connect to d42Database.");
-                        return;
-                    }
-                    // Set and show main window FIRST, then close splash — so app always has a main window
+                    });
+                    return;
+                }
+
+                var mainVm = new MainViewModel();
+                await mainVm.PreloadAllDataAsync(progress, progressStart: dbPhaseEnd);
+
+                await Dispatcher.UIThread.InvokeAsync(() =>
+                {
                     var mainWindow = new MainWindow
                     {
-                        DataContext = new MainViewModel()
+                        DataContext = mainVm
                     };
                     desktop.MainWindow = mainWindow;
                     mainWindow.Show();

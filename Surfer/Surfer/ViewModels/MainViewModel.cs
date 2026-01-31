@@ -77,6 +77,9 @@ public partial class MainViewModel : ViewModelBase
     public ObservableCollection<CategoryItem> Categories { get; } = new();
     public ObservableCollection<SongItem> Songs { get; } = new();
 
+    /// <summary>Cache of preloaded song details (songId -> detail). Used when switching to a preloaded first song.</summary>
+    private readonly Dictionary<long, SongDetailDto> _songDetailCache = new();
+
     /// <summary>Order dropdown options: Performer, Title, Length, Modify, Intro, Loop, Teaser, Bpm.</summary>
     public IReadOnlyList<string> SortOptions { get; } = new[] { "Performer", "Title", "Length", "Modify", "Intro", "Loop", "Teaser", "Bpm" };
 
@@ -310,8 +313,115 @@ public partial class MainViewModel : ViewModelBase
         await LoadSongsForCategoryAsync(SelectedCategoryItem?.Name);
     }
 
+    /// <summary>Preload categories, songs, jingles, CLX, and voice during progress screen so first page shows instantly.</summary>
+    /// <param name="progressStart">Start of progress range (0-100). Preload phase fills progressStart to 100.</param>
+    public async Task PreloadAllDataAsync(IProgress<DatabaseProgress>? progress, int progressStart = 25)
+    {
+        var range = 100 - progressStart;
+        void Report(int step, int totalSteps, string message)
+        {
+            var percent = progressStart + (int)(range * step / (double)totalSteps);
+            progress?.Report(new DatabaseProgress(percent, message));
+        }
+
+        const int totalSteps = 6;
+        Report(0, totalSteps, "Loading categories...");
+        var (categories, catError) = await D42DataService.LoadCategoriesAsync();
+        if (catError != null)
+        {
+            CategoriesLoadError = "failed db connect for getting categories";
+            SongsLoadError = "failed db connect for getting song list";
+            Report(totalSteps, totalSteps, "Load failed - " + catError);
+            return;
+        }
+        Categories.Add(new CategoryItem("All song", false));
+        foreach (var c in categories)
+        {
+            if (!string.Equals(c.Name, "All song", StringComparison.OrdinalIgnoreCase))
+                Categories.Add(c);
+        }
+        SelectedCategoryItem = Categories.Count > 0 ? Categories[0] : null;
+        SelectedCategory = SelectedCategoryItem?.Name ?? string.Empty;
+
+        Report(1, totalSteps, "Loading songs...");
+        await LoadSongsForCategoryAsync(SelectedCategoryItem?.Name, setSelectedSong: false);
+
+        if (Songs.Count > 0)
+        {
+            Report(2, totalSteps, "Loading first song details...");
+            var firstDetail = await D42DataService.LoadSongDetailAsync(Songs[0].Id);
+            if (firstDetail != null)
+                _songDetailCache[Songs[0].Id] = firstDetail;
+            SelectedSong = Songs[0];
+        }
+        else
+            Report(2, totalSteps, "Loading first song details...");
+
+        Report(3, totalSteps, "Loading jingles...");
+        await PreloadJinglesAsync();
+
+        Report(4, totalSteps, "Loading CLX...");
+        await PreloadCLXAsync();
+
+        Report(5, totalSteps, "Loading voice...");
+        await PreloadVoiceAsync();
+
+        Report(totalSteps, totalSteps, "Ready.");
+    }
+
+    private async Task PreloadJinglesAsync()
+    {
+        var (categories, err) = await D42DataService.LoadJingleCategoriesAsync();
+        if (err != null)
+        {
+            JinglesLoadError = err;
+            NotifyJinglesVisibility();
+            return;
+        }
+        foreach (var c in categories)
+            JingleCategories.Add(c);
+        SelectedJingleCategory = JingleCategories.Count > 0 ? JingleCategories[0] : null;
+        if (SelectedJingleCategory != null)
+            await LoadJinglesForCategoryAsync(SelectedJingleCategory.Id);
+        NotifyJinglesVisibility();
+    }
+
+    private async Task PreloadCLXAsync()
+    {
+        var (categories, err) = await D42DataService.LoadCLXCategoriesAsync();
+        if (err != null)
+        {
+            ClxLoadError = err;
+            NotifyCLXVisibility();
+            return;
+        }
+        foreach (var c in categories)
+            CLXCategories.Add(c);
+        SelectedCLXCategory = CLXCategories.Count > 0 ? CLXCategories[0] : null;
+        if (SelectedCLXCategory != null)
+            await LoadCLXItemsForCategoryAsync((long?)SelectedCLXCategory.Id);
+        NotifyCLXVisibility();
+    }
+
+    private async Task PreloadVoiceAsync()
+    {
+        var (categories, err) = await D42DataService.LoadVoiceCategoriesAsync();
+        if (err != null)
+        {
+            VoiceLoadError = err;
+            NotifyVoiceVisibility();
+            return;
+        }
+        foreach (var c in categories)
+            VoiceCategories.Add(c);
+        SelectedVoiceCategory = VoiceCategories.Count > 0 ? VoiceCategories[0] : null;
+        if (SelectedVoiceCategory != null)
+            await LoadVoiceItemsForCategoryAsync((long?)SelectedVoiceCategory.Id);
+        NotifyVoiceVisibility();
+    }
+
     /// <summary>Load song list from t42Song filtered by category (cat.title). Called when category selection changes.</summary>
-    private async Task LoadSongsForCategoryAsync(string? categoryName)
+    private async Task LoadSongsForCategoryAsync(string? categoryName, bool setSelectedSong = true)
     {
         Songs.Clear();
         SelectedSong = null;
@@ -333,7 +443,7 @@ public partial class MainViewModel : ViewModelBase
             foreach (var s in songs)
                 Songs.Add(s);
             ApplySort();
-            if (Songs.Count > 0)
+            if (setSelectedSong && Songs.Count > 0)
                 SelectedSong = Songs[0];
             var label = string.IsNullOrWhiteSpace(filter) || filter == "All song" ? "All song" : filter;
             ListTitle = $"All radios / {label} ({Songs.Count} items)";
@@ -368,11 +478,11 @@ public partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowInfoContent));
         if (value == "Wavs")
             _ = LoadWavFoldersAsync();
-        if (value == "Jingles")
+        if (value == "Jingles" && JingleCategories.Count == 0)
             _ = LoadJingleCategoriesAsync();
-        if (value == "CLX")
+        if (value == "CLX" && CLXCategories.Count == 0)
             _ = LoadCLXCategoriesAsync();
-        if (value == "Voice")
+        if (value == "Voice" && VoiceCategories.Count == 0)
             _ = LoadVoiceCategoriesAsync();
         if (value == "Info")
             SelectFirstInfoItemIfNone();
@@ -1154,8 +1264,18 @@ public partial class MainViewModel : ViewModelBase
 
     private async Task LoadDetailForSongAsync(long songId)
     {
+        if (_songDetailCache.TryGetValue(songId, out var cachedDetail))
+        {
+            ApplySongDetail(cachedDetail);
+            return;
+        }
         var detail = await D42DataService.LoadSongDetailAsync(songId);
         if (detail == null) return;
+        ApplySongDetail(detail);
+    }
+
+    private void ApplySongDetail(SongDetailDto detail)
+    {
         DetailYear = detail.Year;
         DetailVersion = detail.Version;
         DetailShortInfo = detail.ShortInfo;

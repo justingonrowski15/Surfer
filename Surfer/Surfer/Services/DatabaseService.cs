@@ -46,21 +46,28 @@ public static class DatabaseService
 
     public const string D42DatabaseName = "d42Database";
 
+    /// <param name="progressStart">Start of progress range (0-100). Use with progressEnd to merge with other phases.</param>
+    /// <param name="progressEnd">End of progress range (0-100). DB phase fills this range.</param>
     public static async Task<DatabaseInitResult> InitializeDatabaseAsync(
         IProgress<DatabaseProgress>? progress = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        int progressStart = 0,
+        int progressEnd = 100)
     {
         try
         {
             var total = DatabaseNames.Length;
             var d42DatabaseFailed = false;
             var d42DatabaseError = (string?)null;
+            var range = progressEnd - progressStart;
 
             for (var i = 0; i < total; i++)
             {
                 var dbName = DatabaseNames[i];
-                var percent = (int)((i + 1) * 100.0 / total);
-                Report(progress, (int)(i * 100.0 / total), "Connecting to " + dbName + "...");
+                var internalPercent = (int)((i + 1) * 100.0 / total);
+                var percent = progressStart + (int)(range * (i * 100.0 / total) / 100);
+                var percentDone = progressStart + (int)(range * internalPercent / 100);
+                Report(progress, percent, "Connecting to " + dbName + "...");
                 cancellationToken.ThrowIfCancellationRequested();
 
                 try
@@ -71,7 +78,7 @@ public static class DatabaseService
                         await connection.OpenAsync(cancellationToken);
                         if (connection.State != ConnectionState.Open)
                         {
-                            Report(progress, percent, dbName + ": failed to open.");
+                            Report(progress, percentDone, dbName + ": failed to open.");
                             if (dbName == D42DatabaseName)
                             {
                                 d42DatabaseFailed = true;
@@ -84,11 +91,11 @@ public static class DatabaseService
                             await cmd.ExecuteScalarAsync(cancellationToken);
                         }
                     }
-                    Report(progress, percent, dbName + " connected.");
+                    Report(progress, percentDone, dbName + " connected.");
                 }
                 catch (SqlException ex)
                 {
-                    Report(progress, percent, dbName + ": Error - " + ex.Message);
+                    Report(progress, percentDone, dbName + ": Error - " + ex.Message);
                     if (dbName == D42DatabaseName)
                     {
                         d42DatabaseFailed = true;
@@ -97,7 +104,7 @@ public static class DatabaseService
                 }
                 catch (Exception ex)
                 {
-                    Report(progress, percent, dbName + ": Error - " + ex.Message);
+                    Report(progress, percentDone, dbName + ": Error - " + ex.Message);
                     if (dbName == D42DatabaseName)
                     {
                         d42DatabaseFailed = true;
@@ -106,24 +113,24 @@ public static class DatabaseService
                 }
             }
 
-            Report(progress, 100, d42DatabaseFailed ? "d42Database failed; other DBs checked." : "All databases checked.");
+            Report(progress, progressEnd, d42DatabaseFailed ? "d42Database failed; other DBs checked." : "All databases checked.");
             if (d42DatabaseFailed)
                 return new DatabaseInitResult(false, d42DatabaseError ?? "d42Database failed.");
             return new DatabaseInitResult(true, null);
         }
         catch (OperationCanceledException)
         {
-            Report(progress, 100, "Cancelled.");
+            Report(progress, progressEnd, "Cancelled.");
             return new DatabaseInitResult(false, "Cancelled.");
         }
         catch (SqlException ex)
         {
-            Report(progress, 100, "Error: " + ex.Message);
+            Report(progress, progressEnd, "Error: " + ex.Message);
             return new DatabaseInitResult(false, ex.Message);
         }
         catch (Exception ex)
         {
-            Report(progress, 100, "Error: " + ex.Message);
+            Report(progress, progressEnd, "Error: " + ex.Message);
             return new DatabaseInitResult(false, ex.Message);
         }
     }

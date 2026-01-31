@@ -15,7 +15,7 @@ public partial class MainWindow : Window
     private async void OnOpened(object? sender, EventArgs e)
     {
         Opened -= OnOpened;
-        if (DataContext is MainViewModel vm)
+        if (DataContext is MainViewModel vm && vm.Categories.Count == 0)
             await vm.LoadDataAsync();
     }
 }
