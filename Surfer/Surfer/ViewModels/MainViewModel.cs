@@ -330,6 +330,7 @@ public partial class MainViewModel : ViewModelBase
     public bool ShowWavsContent => SelectedTab == "Wavs";
     public bool ShowJinglesContent => SelectedTab == "Jingles";
     public bool ShowCLXContent => SelectedTab == "CLX";
+    public bool ShowVoiceContent => SelectedTab == "Voice";
 
     partial void OnSelectedTabChanged(string value)
     {
@@ -337,12 +338,15 @@ public partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowWavsContent));
         OnPropertyChanged(nameof(ShowJinglesContent));
         OnPropertyChanged(nameof(ShowCLXContent));
+        OnPropertyChanged(nameof(ShowVoiceContent));
         if (value == "Wavs")
             _ = LoadWavFoldersAsync();
         if (value == "Jingles")
             _ = LoadJingleCategoriesAsync();
         if (value == "CLX")
             _ = LoadCLXCategoriesAsync();
+        if (value == "Voice")
+            _ = LoadVoiceCategoriesAsync();
     }
 
     partial void OnSelectedWavFolderChanged(WavFolderItem? value)
@@ -359,6 +363,12 @@ public partial class MainViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(DetailCLXHeader));
         _ = LoadCLXItemsForCategoryAsync(value?.Id);
+    }
+
+    partial void OnSelectedVoiceCategoryChanged(VoiceCategoryItem? value)
+    {
+        OnPropertyChanged(nameof(DetailVoiceHeader));
+        _ = LoadVoiceItemsForCategoryAsync(value?.Id);
     }
 
     private async Task LoadJingleCategoriesAsync()
@@ -609,6 +619,152 @@ public partial class MainViewModel : ViewModelBase
 
     partial void OnIsCLXLoadingChanged(bool value) => NotifyCLXVisibility();
 
+    [RelayCommand]
+    private async Task ReloadVoiceAsync()
+    {
+        await LoadVoiceCategoriesAsync();
+        if (SelectedVoiceCategory != null)
+            await LoadVoiceItemsForCategoryAsync((long?)SelectedVoiceCategory.Id);
+    }
+
+    [RelayCommand]
+    private void SetVoiceSortField(string? field)
+    {
+        if (string.IsNullOrEmpty(field)) return;
+        var norm = field.Trim();
+        if (string.Equals(SelectedVoiceSortField, norm, StringComparison.OrdinalIgnoreCase))
+            VoiceSortAscending = !VoiceSortAscending;
+        else
+        {
+            SelectedVoiceSortField = norm;
+            VoiceSortAscending = true;
+        }
+        OnPropertyChanged(nameof(VoiceSortDirectionIcon));
+        OnPropertyChanged(nameof(VoiceSortDirectionToolTip));
+        ApplyVoiceSort();
+    }
+
+    [RelayCommand]
+    private void ToggleVoiceSortDirection()
+    {
+        VoiceSortAscending = !VoiceSortAscending;
+        OnPropertyChanged(nameof(VoiceSortDirectionIcon));
+        OnPropertyChanged(nameof(VoiceSortDirectionToolTip));
+        ApplyVoiceSort();
+    }
+
+    private async Task LoadVoiceCategoriesAsync()
+    {
+        VoiceCategories.Clear();
+        SelectedVoiceCategory = null;
+        VoiceItems.Clear();
+        SelectedVoiceItem = null;
+        VoiceLoadError = null;
+        var (categories, err) = await D42DataService.LoadVoiceCategoriesAsync();
+        if (err != null)
+        {
+            VoiceLoadError = err;
+            NotifyVoiceVisibility();
+            return;
+        }
+        foreach (var c in categories)
+            VoiceCategories.Add(c);
+        SelectedVoiceCategory = VoiceCategories.Count > 0 ? VoiceCategories[0] : null;
+        NotifyVoiceVisibility();
+    }
+
+    private async Task LoadVoiceItemsForCategoryAsync(long? categoryId)
+    {
+        VoiceItems.Clear();
+        SelectedVoiceItem = null;
+        VoiceLoadError = null;
+        IsVoiceLoading = true;
+        NotifyVoiceVisibility();
+        try
+        {
+            var (items, err) = await D42DataService.LoadVoiceItemsAsync(categoryId);
+            if (err != null)
+            {
+                VoiceLoadError = err;
+                VoiceListTitle = "0 items";
+                return;
+            }
+            var list = items.AsEnumerable();
+            if (VoiceOnlyToday)
+            {
+                var today = DateTime.Today;
+                list = list.Where(v =>
+                {
+                    if (string.IsNullOrWhiteSpace(v.LastModified)) return false;
+                    if (DateTime.TryParse(v.LastModified.Replace('.', '-'), out var dt))
+                        return dt.Date == today;
+                    return false;
+                });
+            }
+            if (VoiceLast1000)
+                list = list.Take(1000);
+            foreach (var item in list)
+                VoiceItems.Add(item);
+            ApplyVoiceSort();
+            if (VoiceItems.Count > 0)
+                SelectedVoiceItem = VoiceItems[0];
+            var label = SelectedVoiceCategory?.Name ?? "Total";
+            var count = VoiceItems.Count;
+            VoiceListTitle = count == 1 ? $"{label} (1 item)" : $"{label} ({count} items)";
+        }
+        finally
+        {
+            IsVoiceLoading = false;
+            NotifyVoiceVisibility();
+        }
+    }
+
+    private void NotifyVoiceVisibility()
+    {
+        OnPropertyChanged(nameof(ShowVoiceCategoryList));
+        OnPropertyChanged(nameof(ShowVoiceCategoryError));
+        OnPropertyChanged(nameof(ShowVoiceListContent));
+        OnPropertyChanged(nameof(ShowVoiceErrorContent));
+    }
+
+    partial void OnSelectedVoiceSortFieldChanged(string value) => ApplyVoiceSort();
+
+    private void ApplyVoiceSort()
+    {
+        if (VoiceItems.Count == 0) return;
+        var field = SelectedVoiceSortField ?? "title";
+        var asc = VoiceSortAscending;
+        var list = VoiceItems.ToList();
+        list.Sort((a, b) =>
+        {
+            int c = field switch
+            {
+                "title" => string.Compare(a.Title, b.Title, StringComparison.OrdinalIgnoreCase),
+                "length" => a.LengthMs.CompareTo(b.LengthMs),
+                "modify" => string.Compare(a.LastModified, b.LastModified, StringComparison.OrdinalIgnoreCase),
+                _ => string.Compare(a.Title, b.Title, StringComparison.OrdinalIgnoreCase)
+            };
+            return asc ? c : -c;
+        });
+        var selected = SelectedVoiceItem;
+        VoiceItems.Clear();
+        foreach (var x in list)
+            VoiceItems.Add(x);
+        SelectedVoiceItem = selected;
+    }
+
+    partial void OnSelectedVoiceItemChanged(VoiceItem? value)
+    {
+        if (value == null)
+        {
+            DetailVoiceTitle = "";
+            DetailVoiceDurationLong = "";
+            return;
+        }
+        DetailVoiceTitle = value.Title;
+        DetailVoiceDurationLong = FormatDurationLong(value.LengthMs);
+    }
+
     private async Task LoadWavFoldersAsync()
     {
         WavFolders.Clear();
@@ -798,6 +954,32 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] private bool _clxSortAscending = true;
     public string CLXSortDirectionIcon => ClxSortAscending ? "▲" : "▼";
     public string CLXSortDirectionToolTip => ClxSortAscending ? "Ascending (click for descending)" : "Descending (click for ascending)";
+
+    // ----- Voice tab state -----
+    public ObservableCollection<VoiceCategoryItem> VoiceCategories { get; } = new();
+    [ObservableProperty] private VoiceCategoryItem? _selectedVoiceCategory;
+    public ObservableCollection<VoiceItem> VoiceItems { get; } = new();
+    [ObservableProperty] private VoiceItem? _selectedVoiceItem;
+    [ObservableProperty] private string _voiceListTitle = string.Empty;
+    [ObservableProperty] private bool _isVoiceLoading;
+    [ObservableProperty] private string? _voiceLoadError;
+    [ObservableProperty] private bool _voiceOnlyToday;
+    [ObservableProperty] private bool _voiceLast1000;
+    [ObservableProperty] private string _detailVoiceTitle = string.Empty;
+    [ObservableProperty] private string _detailVoiceDurationLong = string.Empty;
+
+    public string DetailVoiceHeader => SelectedVoiceCategory?.Name ?? "All voices";
+
+    public bool ShowVoiceCategoryList => string.IsNullOrEmpty(VoiceLoadError);
+    public bool ShowVoiceCategoryError => !string.IsNullOrEmpty(VoiceLoadError);
+    public bool ShowVoiceListContent => !IsVoiceLoading && string.IsNullOrEmpty(VoiceLoadError);
+    public bool ShowVoiceErrorContent => !IsVoiceLoading && !string.IsNullOrEmpty(VoiceLoadError);
+
+    public IReadOnlyList<string> VoiceSortOptions { get; } = new[] { "title", "length", "modify" };
+    [ObservableProperty] private string _selectedVoiceSortField = "title";
+    [ObservableProperty] private bool _voiceSortAscending = true;
+    public string VoiceSortDirectionIcon => VoiceSortAscending ? "▲" : "▼";
+    public string VoiceSortDirectionToolTip => VoiceSortAscending ? "Ascending (click for descending)" : "Descending (click for ascending)";
 
     partial void OnSelectedCategoryItemChanged(CategoryItem? value)
     {
@@ -1010,6 +1192,46 @@ public class CLXItem
         Length = length ?? "--:--";
         LengthMs = lengthMs;
         LastModified = lastModified ?? "";
+    }
+}
+
+/// <summary>Left-panel Voice category (All stations, All voices, or signal group id).</summary>
+public class VoiceCategoryItem
+{
+    public long Id { get; }
+    public string Name { get; }
+
+    public VoiceCategoryItem(long id, string name)
+    {
+        Id = id;
+        Name = name ?? "";
+    }
+}
+
+/// <summary>Center-panel item for Voice tab.</summary>
+public class VoiceItem
+{
+    public long Id { get; }
+    public string Title { get; }
+    public string Length { get; }
+    public long LengthMs { get; }
+    public string LastModified { get; }
+    public string AudioFormat { get; }
+    public string State { get; }
+
+    public string LengthAndModifiedLine => string.IsNullOrWhiteSpace(LastModified)
+        ? Length
+        : $"{Length}  Last modified: {LastModified}";
+
+    public VoiceItem(long id, string title, string length, long lengthMs, string lastModified, string audioFormat = "", string state = "Valid")
+    {
+        Id = id;
+        Title = title ?? "";
+        Length = length ?? "--:--";
+        LengthMs = lengthMs;
+        LastModified = lastModified ?? "";
+        AudioFormat = audioFormat ?? "";
+        State = state ?? "Valid";
     }
 }
 

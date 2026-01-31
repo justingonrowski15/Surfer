@@ -48,7 +48,10 @@
                     Background="{Binding SelectedTab, Converter={StaticResource TabToBrushConverter}, ConverterParameter=CLX}"
                     Foreground="{Binding SelectedTab, Converter={StaticResource TabToForegroundConverter}, ConverterParameter=CLX}"
                     Padding="16,8" FontSize="12"/>
-            <Button Content="Voice" Background="#3f3f46" Foreground="#d4d4d4" Padding="16,8" FontSize="12"/>
+            <Button Content="Voice" Command="{Binding SelectTabCommand}" CommandParameter="Voice"
+                    Background="{Binding SelectedTab, Converter={StaticResource TabToBrushConverter}, ConverterParameter=Voice}"
+                    Foreground="{Binding SelectedTab, Converter={StaticResource TabToForegroundConverter}, ConverterParameter=Voice}"
+                    Padding="16,8" FontSize="12"/>
             <Button Content="Info" Background="#3f3f46" Foreground="#d4d4d4" Padding="16,8" FontSize="12"/>
           </StackPanel>
           <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="16,0">
@@ -194,9 +197,41 @@
             </StackPanel>
           </StackPanel>
         </Border>
+        <!-- Voice: Voice category panel -->
+        <Border IsVisible="{Binding ShowVoiceContent}" Background="#252526" BorderBrush="#3f3f46" BorderThickness="0,0,1,0" Padding="8">
+          <StackPanel>
+            <TextBlock Text="Voice category" Foreground="White" FontSize="12" Margin="0,0,0,8"/>
+            <ListBox ItemsSource="{Binding VoiceCategories}"
+                     SelectedItem="{Binding SelectedVoiceCategory}"
+                     IsVisible="{Binding ShowVoiceCategoryList}"
+                     Background="Transparent"
+                     BorderThickness="0">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel Orientation="Horizontal" Spacing="6" Margin="4,2">
+                    <TextBlock Text="📁" Foreground="#d4d4d4" FontSize="14" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding Name}" Foreground="#d4d4d4" FontSize="12" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <StackPanel IsVisible="{Binding ShowVoiceCategoryError}" Spacing="8" Margin="0,4,0,0">
+              <TextBlock Text="{Binding VoiceLoadError}"
+                         Foreground="#f14c4c"
+                         FontSize="12"
+                         TextWrapping="Wrap"/>
+              <Button Content="Reload"
+                      Command="{Binding ReloadVoiceCommand}"
+                      Background="#d4a017"
+                      Foreground="#252526"
+                      Padding="12,6"
+                      FontSize="12"/>
+            </StackPanel>
+          </StackPanel>
+        </Border>
       </Grid>
 
-      <!-- Center: Song list (Songs), Wav list (Wavs), Jingle list (Jingles), or CLX list -->
+      <!-- Center: Song list (Songs), Wav list (Wavs), Jingle list (Jingles), CLX list, or Voice list -->
       <Grid Grid.Column="1">
         <!-- Songs: Song list -->
         <Border IsVisible="{Binding ShowSongsContent}" Background="#1e1e1e" Padding="8">
@@ -507,9 +542,87 @@
             </StackPanel>
           </Grid>
         </Border>
+        <!-- Voice: Voice list (only today, last 1000, title/length/modify, audio format, state, MAM) -->
+        <Border IsVisible="{Binding ShowVoiceContent}" Background="#1e1e1e" Padding="8">
+          <Grid RowDefinitions="Auto,Auto,*">
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+              <TextBlock Grid.Column="0" Text="{Binding VoiceListTitle}" Foreground="White" FontSize="12" VerticalAlignment="Center"/>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                <Button Command="{Binding SetVoiceSortFieldCommand}" CommandParameter="title"
+                        Background="#3f3f46" Foreground="#d4d4d4" Padding="6,4" FontSize="11"
+                        Content="title ▾"/>
+                <Button Command="{Binding SetVoiceSortFieldCommand}" CommandParameter="length"
+                        Background="#3f3f46" Foreground="#d4d4d4" Padding="6,4" FontSize="11"
+                        Content="length ▾"/>
+                <Button Command="{Binding SetVoiceSortFieldCommand}" CommandParameter="modify"
+                        Background="#3f3f46" Foreground="#d4d4d4" Padding="6,4" FontSize="11"
+                        Content="modify ▾"/>
+                <Button Command="{Binding ToggleVoiceSortDirectionCommand}"
+                        Background="#3f3f46" Foreground="#d4d4d4" Padding="6,4"
+                        Content="{Binding VoiceSortDirectionIcon}" FontSize="12"
+                        ToolTip.Tip="{Binding VoiceSortDirectionToolTip}"/>
+              </StackPanel>
+            </Grid>
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="16" Margin="0,0,0,8">
+              <CheckBox IsChecked="{Binding VoiceOnlyToday}" Content="only today"
+                        Foreground="#d4d4d4" FontSize="11"/>
+              <CheckBox IsChecked="{Binding VoiceLast1000}" Content="last 1000"
+                        Foreground="#d4d4d4" FontSize="11"/>
+            </StackPanel>
+            <StackPanel Grid.Row="2"
+                       IsVisible="{Binding IsVoiceLoading}"
+                       VerticalAlignment="Center"
+                       HorizontalAlignment="Center"
+                       Spacing="12">
+              <ProgressBar IsIndeterminate="True" Width="200" Height="8"/>
+              <TextBlock Text="Loading..." Foreground="#d4d4d4" FontSize="12" HorizontalAlignment="Center"/>
+            </StackPanel>
+            <ListBox Grid.Row="2"
+                     ItemsSource="{Binding VoiceItems}"
+                     SelectedItem="{Binding SelectedVoiceItem}"
+                     IsVisible="{Binding ShowVoiceListContent}"
+                     Background="#1e1e1e"
+                     BorderThickness="0"
+                     Padding="0">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <Border Padding="8,6" Margin="0,0,0,2" Background="Transparent">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto">
+                      <TextBlock Grid.Column="0" Text="♪" FontSize="18" Foreground="#d4d4d4" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2" Margin="0,0,12,0">
+                        <TextBlock Text="{Binding Title}" Foreground="#d4d4d4" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding LengthAndModifiedLine}" Foreground="#808080" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                      </StackPanel>
+                      <TextBlock Grid.Column="2" Text="{Binding Length}" Foreground="#d4d4d4" FontSize="12" VerticalAlignment="Center" MinWidth="40" Margin="0,0,12,0"/>
+                      <TextBlock Grid.Column="3" Text="{Binding AudioFormat}" Foreground="#808080" FontSize="11" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                      <TextBlock Grid.Column="4" Text="{Binding State}" Foreground="#808080" FontSize="11" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                      <Button Grid.Column="5" Content="MAM" Background="#3f3f46" Foreground="#d4d4d4" Padding="10,6" FontSize="11" VerticalAlignment="Center"/>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <StackPanel Grid.Row="2"
+                       IsVisible="{Binding ShowVoiceErrorContent}"
+                       Spacing="8"
+                       VerticalAlignment="Top"
+                       Margin="0,4,0,0">
+              <TextBlock Text="{Binding VoiceLoadError}"
+                         Foreground="#f14c4c"
+                         FontSize="12"
+                         TextWrapping="Wrap"/>
+              <Button Content="Reload"
+                      Command="{Binding ReloadVoiceCommand}"
+                      Background="#d4a017"
+                      Foreground="#252526"
+                      Padding="12,6"
+                      FontSize="12"/>
+            </StackPanel>
+          </Grid>
+        </Border>
       </Grid>
 
-      <!-- Right: Song details (Songs), Wav details (Wavs), Jingle details (Jingles), or CLX details -->
+      <!-- Right: Song details (Songs), Wav details (Wavs), Jingle details (Jingles), CLX details, or Voice details -->
       <Grid Grid.Column="2">
         <!-- Songs: Details panel -->
         <Border IsVisible="{Binding ShowSongsContent}" Background="#252526" BorderBrush="#3f3f46" BorderThickness="1,0,0,0" Padding="12">
@@ -600,6 +713,23 @@
               <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto" HorizontalAlignment="Stretch" MinWidth="0">
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="Duration" Foreground="#d4d4d4" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,4"/>
                 <Border Grid.Row="0" Grid.Column="1" Background="#3f3f46" Padding="6" Margin="0,0,0,4" HorizontalAlignment="Stretch" MinWidth="0"><TextBlock Text="{Binding DetailCLXDurationLong}" Foreground="White" FontSize="11"/></Border>
+              </Grid>
+            </ScrollViewer>
+          </Grid>
+        </Border>
+        <!-- Voice: Voice details (category header + duration + title) -->
+        <Border IsVisible="{Binding ShowVoiceContent}" Background="#252526" BorderBrush="#3f3f46" BorderThickness="1,0,0,0" Padding="12">
+          <Grid RowDefinitions="Auto,*">
+            <TextBlock Grid.Row="0" Text="{Binding DetailVoiceHeader}" Foreground="White" FontSize="13" Margin="0,0,0,10"/>
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+              <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" HorizontalAlignment="Stretch" MinWidth="0">
+                <TextBlock Grid.Row="0" Grid.Column="0" Text="Duration" Foreground="#d4d4d4" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,4"/>
+                <Border Grid.Row="0" Grid.Column="1" Background="#3f3f46" Padding="6" Margin="0,0,0,4" HorizontalAlignment="Stretch" MinWidth="0"><TextBlock Text="{Binding DetailVoiceDurationLong}" Foreground="White" FontSize="11"/></Border>
+                <TextBlock Grid.Row="1" Grid.Column="0" Text="Title" Foreground="#d4d4d4" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,4"/>
+                <Border Grid.Row="1" Grid.Column="1" Background="#3f3f46" Padding="6" Margin="0,0,0,4" HorizontalAlignment="Stretch" MinWidth="0"><TextBlock Text="{Binding DetailVoiceTitle}" Foreground="White" FontSize="11" TextTrimming="CharacterEllipsis" TextWrapping="Wrap"/></Border>
+                <Border Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Padding="0,8,0,0">
+                  <Button Content="cue" Background="#3f3f46" Foreground="#d4d4d4" Padding="10,6" FontSize="11"/>
+                </Border>
               </Grid>
             </ScrollViewer>
           </Grid>

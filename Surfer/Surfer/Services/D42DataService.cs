@@ -365,6 +365,119 @@ public static class D42DataService
         }
     }
 
+    /// <summary>Special category id: All stations. No filter by group.</summary>
+    public const long VoiceCategoryAllStations = -2;
+
+    /// <summary>Special category id: All voices. No filter by group.</summary>
+    public const long VoiceCategoryAllVoices = -1;
+
+    /// <summary>
+    /// Load Voice categories for left panel: "All stations", "All voices", then groups from tblMDSignalGroups.
+    /// Returns (list, null) on success or (empty list, errorMessage) on failure.
+    /// </summary>
+    public static async Task<(IReadOnlyList<VoiceCategoryItem> Categories, string? ErrorMessage)> LoadVoiceCategoriesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var list = new List<VoiceCategoryItem>();
+        try
+        {
+            await using var connection = new SqlConnection(ConnectionString);
+            await connection.OpenAsync(cancellationToken);
+
+            list.Add(new VoiceCategoryItem(VoiceCategoryAllStations, "All stations"));
+            list.Add(new VoiceCategoryItem(VoiceCategoryAllVoices, "All voices"));
+
+            var hasSignalGroups = await TableExistsAsync(connection, "tblMDSignalGroups", cancellationToken);
+            if (hasSignalGroups && ColumnExists(connection, "tblMDSignalGroups", "ID") && ColumnExists(connection, "tblMDSignalGroups", "title"))
+            {
+                const string sql = "SELECT ID, title FROM tblMDSignalGroups ORDER BY title";
+                await using var cmd = new SqlCommand(sql, connection);
+                await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+                var idOrd = reader.GetOrdinal("ID");
+                var titleOrd = reader.GetOrdinal("title");
+                while (await reader.ReadAsync(cancellationToken))
+                {
+                    var id = GetInt64(reader, idOrd);
+                    var title = GetString(reader, titleOrd);
+                    if (string.IsNullOrWhiteSpace(title)) continue;
+                    list.Add(new VoiceCategoryItem(id, title));
+                }
+            }
+            return (list, null);
+        }
+        catch (Exception ex)
+        {
+            return (list, ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Load Voice items from dt42Voice/t42Voice. Filter by category (group) when not All stations/All voices.
+    /// Supports both legacy (Title, MSlength, vGroup, updated) and md_* column names.
+    /// </summary>
+    public static async Task<(IReadOnlyList<VoiceItem> Items, string? ErrorMessage)> LoadVoiceItemsAsync(
+        long? categoryId,
+        CancellationToken cancellationToken = default)
+    {
+        var list = new List<VoiceItem>();
+        try
+        {
+            await using var connection = new SqlConnection(ConnectionString);
+            await connection.OpenAsync(cancellationToken);
+
+            string tableName = "dt42Voice";
+            var exists = await TableExistsAsync(connection, tableName, cancellationToken);
+            if (!exists)
+            {
+                tableName = "t42Voice";
+                exists = await TableExistsAsync(connection, tableName, cancellationToken);
+            }
+            if (!exists)
+                return (list, "Table dt42Voice/t42Voice not found in d42Database.");
+
+            var keyCol = ColumnExists(connection, tableName, "dataID") ? "dataID" : "ID";
+            var titleCol = ColumnExists(connection, tableName, "md_00_Title") ? "md_00_Title" : "Title";
+            var lenCol = ColumnExists(connection, tableName, "md_00_MSLength") ? "md_00_MSLength" : "MSlength";
+            var modCol = ColumnExists(connection, tableName, "md_03_RecordModifyDate") ? "md_03_RecordModifyDate" : (ColumnExists(connection, tableName, "updated") ? "updated" : null);
+            var groupCol = ColumnExists(connection, tableName, "md_00_VoiceGroup") ? "md_00_VoiceGroup" : (ColumnExists(connection, tableName, "vGroup") ? "vGroup" : null);
+
+            var modSelect = modCol != null ? $"s.[{modCol}]" : "CAST(NULL AS DATETIME) AS RecordModifyDate";
+            var modAlias = modCol != null ? modCol : "RecordModifyDate";
+
+            var sql = $@"SELECT s.[{keyCol}], s.[{titleCol}], s.[{lenCol}], {modSelect}
+                FROM [{tableName}] s";
+            var filterByGroup = categoryId.HasValue && categoryId.Value >= 0 && groupCol != null;
+            if (filterByGroup)
+                sql += $" WHERE s.[{groupCol}] = @categoryId";
+            sql += $" ORDER BY s.[{titleCol}]";
+
+            await using var cmd = new SqlCommand(sql, connection);
+            if (filterByGroup)
+                cmd.Parameters.AddWithValue("@categoryId", categoryId!.Value);
+
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            var idOrd = reader.GetOrdinal(keyCol);
+            var titleOrd = reader.GetOrdinal(titleCol);
+            var lenOrd = reader.GetOrdinal(lenCol);
+            var modDateOrd = reader.GetOrdinal(modAlias);
+
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                var id = GetInt64(reader, idOrd);
+                var title = GetString(reader, titleOrd);
+                var lengthMs = GetInt64(reader, lenOrd);
+                var lengthStr = lengthMs > 0 ? FormatMs(lengthMs) : "--:--";
+                var lastModified = FormatRecordModifyDate(reader, modDateOrd);
+                list.Add(new VoiceItem(id, title, lengthStr, lengthMs, lastModified, "44,1 kHz 16 bit Stereo", "Valid"));
+            }
+            return (list, null);
+        }
+        catch (Exception ex)
+        {
+            return (list, ex.Message);
+        }
+    }
+
     /// <summary>
     /// Load detail for right panel only (one song by id). Returns null on error.
     /// </summary>
