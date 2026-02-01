@@ -4,15 +4,18 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using Surfer.Services;
 
 namespace Surfer.Views;
 
 public partial class MetadataEditorWindow : Window
 {
-    public MetadataEditorWindow(object? sourceItem)
+    /// <param name="sourceItem">SongItem, JingleItem, CLXItem, or VoiceItem.</param>
+    /// <param name="cachedSongDetail">When opening MAM for a song, pass preloaded detail from main screen to avoid a second DB call.</param>
+    public MetadataEditorWindow(object? sourceItem, SongDetailDto? cachedSongDetail = null)
     {
         InitializeComponent();
-        DataContext = new ViewModels.MetadataEditorViewModel(sourceItem);
+        DataContext = new ViewModels.MetadataEditorViewModel(sourceItem, cachedSongDetail);
     }
 
     private void OkButton_OnClick(object? sender, RoutedEventArgs e)

@@ -214,13 +214,16 @@ public partial class MainViewModel : ViewModelBase
         SortAscending = !SortAscending;
     }
 
-    /// <summary>Open metadata editor dialog for the given item (SongItem, JingleItem, CLXItem, or VoiceItem).</summary>
+    /// <summary>Open metadata editor dialog for the given item (SongItem, JingleItem, CLXItem, or VoiceItem). Reuses cached song detail when available.</summary>
     [RelayCommand]
     private async Task OpenMetadataEditorAsync(object? item)
     {
         if (item == null) return;
+        SongDetailDto? cachedDetail = null;
+        if (item is SongItem song && _songDetailCache.TryGetValue(song.Id, out var detail))
+            cachedDetail = detail;
         var owner = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
-        var dialog = new MetadataEditorWindow(item)
+        var dialog = new MetadataEditorWindow(item, cachedDetail)
         {
             WindowStartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner
         };

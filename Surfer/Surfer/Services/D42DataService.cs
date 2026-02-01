@@ -15,6 +15,190 @@ public static class D42DataService
 {
     private static string ConnectionString => DatabaseService.BuildConnectionString(DatabaseService.D42DatabaseName);
 
+    #region Schema cache (avoids repeated INFORMATION_SCHEMA queries in LoadSongDetailAsync)
+
+    private static readonly object SchemaLock = new();
+    private static SongDetailSchemaInfo? _songDetailSchema;
+
+    private sealed class SongDetailSchemaInfo
+    {
+        public string TableName { get; }
+        public string KeyCol { get; }
+        public bool HasModDate { get; }
+        public bool HasVersionCol { get; }
+        public bool HasShortInfoCol { get; }
+        public bool HasTempoCol { get; }
+        public bool HasYearCol { get; }
+        public bool HasBpmCol { get; }
+        public bool HasAuthTable { get; }
+        public bool HasPubTable { get; }
+        public bool HasStyleTable { get; }
+        public bool HasLangTable { get; }
+        public bool HasLangShortTitle { get; }
+        public bool HasTempoTable { get; }
+        public bool HasIntro { get; }
+        public bool HasAges { get; }
+        public bool HasMttv { get; }
+        public bool HasOrigin { get; }
+
+        public SongDetailSchemaInfo(string tableName, string keyCol, bool hasModDate, bool hasVersionCol, bool hasShortInfoCol,
+            bool hasTempoCol, bool hasYearCol, bool hasBpmCol, bool hasAuthTable, bool hasPubTable, bool hasStyleTable,
+            bool hasLangTable, bool hasLangShortTitle, bool hasTempoTable, bool hasIntro, bool hasAges, bool hasMttv, bool hasOrigin)
+        {
+            TableName = tableName;
+            KeyCol = keyCol;
+            HasModDate = hasModDate;
+            HasVersionCol = hasVersionCol;
+            HasShortInfoCol = hasShortInfoCol;
+            HasTempoCol = hasTempoCol;
+            HasYearCol = hasYearCol;
+            HasBpmCol = hasBpmCol;
+            HasAuthTable = hasAuthTable;
+            HasPubTable = hasPubTable;
+            HasStyleTable = hasStyleTable;
+            HasLangTable = hasLangTable;
+            HasLangShortTitle = hasLangShortTitle;
+            HasTempoTable = hasTempoTable;
+            HasIntro = hasIntro;
+            HasAges = hasAges;
+            HasMttv = hasMttv;
+            HasOrigin = hasOrigin;
+        }
+    }
+
+    #endregion
+
+    #region Dropdown cache (MAM dropdowns loaded once, reused)
+
+    private static readonly object DropdownLock = new();
+    private static List<string>? _cachedSongCategoryTitles;
+    private static List<string>? _cachedSignalGroupTitles;
+    private static List<string>? _cachedStyleTitles;
+    private static List<string>? _cachedLanguageTitles;
+    private static List<string>? _cachedPerformerTitles;
+    private static List<string>? _cachedAlbumTitles;
+    private static List<string>? _cachedPublisherTitles;
+    private static List<string>? _cachedAuthorTitles;
+
+    /// <summary>Call after saving new lookup data (e.g. new performer) so MAM dropdowns refresh on next open.</summary>
+    public static void InvalidateDropdownCache()
+    {
+        lock (DropdownLock)
+        {
+            _cachedSongCategoryTitles = null;
+            _cachedSignalGroupTitles = null;
+            _cachedStyleTitles = null;
+            _cachedLanguageTitles = null;
+            _cachedPerformerTitles = null;
+            _cachedAlbumTitles = null;
+            _cachedPublisherTitles = null;
+            _cachedAuthorTitles = null;
+        }
+    }
+
+    /// <summary>All dropdown lists for MAM in one call; uses cache and loads in parallel when cold.</summary>
+    public static async Task<MAMDropdownData> LoadAllDropdownDataForMAMAsync(string soundType, CancellationToken ct = default)
+    {
+        var isSong = string.Equals(soundType, "Song", StringComparison.OrdinalIgnoreCase);
+        Task<IReadOnlyList<string>> categoriesTask = isSong
+            ? GetCachedSongCategoryTitlesAsync(ct)
+            : GetCachedSignalGroupTitlesAsync(ct);
+        var styleTask = GetCachedStyleTitlesAsync(ct);
+        var langTask = GetCachedLanguageTitlesAsync(ct);
+        var performerTask = GetCachedPerformerTitlesAsync(ct);
+        var albumTask = GetCachedAlbumTitlesAsync(ct);
+        var publisherTask = GetCachedPublisherTitlesAsync(ct);
+        var authorTask = GetCachedAuthorTitlesAsync(ct);
+
+        await Task.WhenAll(categoriesTask, styleTask, langTask, performerTask, albumTask, publisherTask, authorTask).ConfigureAwait(false);
+
+        return new MAMDropdownData(
+            (await categoriesTask.ConfigureAwait(false)).ToList(),
+            (await styleTask.ConfigureAwait(false)).ToList(),
+            (await langTask.ConfigureAwait(false)).ToList(),
+            (await performerTask.ConfigureAwait(false)).ToList(),
+            (await albumTask.ConfigureAwait(false)).ToList(),
+            (await publisherTask.ConfigureAwait(false)).ToList(),
+            (await authorTask.ConfigureAwait(false)).ToList()
+        );
+    }
+
+    public sealed record MAMDropdownData(
+        IReadOnlyList<string> SongCategoryOrSignalGroupTitles,
+        IReadOnlyList<string> StyleTitles,
+        IReadOnlyList<string> LanguageTitles,
+        IReadOnlyList<string> PerformerTitles,
+        IReadOnlyList<string> AlbumTitles,
+        IReadOnlyList<string> PublisherTitles,
+        IReadOnlyList<string> AuthorTitles
+    );
+
+    private static async Task<IReadOnlyList<string>> GetCachedSongCategoryTitlesAsync(CancellationToken ct)
+    {
+        lock (DropdownLock) { if (_cachedSongCategoryTitles != null) return _cachedSongCategoryTitles; }
+        var list = await LoadSongCategoryTitlesAsync(ct).ConfigureAwait(false);
+        lock (DropdownLock) { _cachedSongCategoryTitles = list.ToList(); }
+        return list;
+    }
+
+    private static async Task<IReadOnlyList<string>> GetCachedSignalGroupTitlesAsync(CancellationToken ct)
+    {
+        lock (DropdownLock) { if (_cachedSignalGroupTitles != null) return _cachedSignalGroupTitles; }
+        var list = await LoadSignalGroupTitlesAsync(ct).ConfigureAwait(false);
+        lock (DropdownLock) { _cachedSignalGroupTitles = list.ToList(); }
+        return list;
+    }
+
+    private static async Task<IReadOnlyList<string>> GetCachedStyleTitlesAsync(CancellationToken ct)
+    {
+        lock (DropdownLock) { if (_cachedStyleTitles != null) return _cachedStyleTitles; }
+        var list = await LoadStyleTitlesAsync(ct).ConfigureAwait(false);
+        lock (DropdownLock) { _cachedStyleTitles = list.ToList(); }
+        return list;
+    }
+
+    private static async Task<IReadOnlyList<string>> GetCachedLanguageTitlesAsync(CancellationToken ct)
+    {
+        lock (DropdownLock) { if (_cachedLanguageTitles != null) return _cachedLanguageTitles; }
+        var list = await LoadLanguageTitlesAsync(ct).ConfigureAwait(false);
+        lock (DropdownLock) { _cachedLanguageTitles = list.ToList(); }
+        return list;
+    }
+
+    private static async Task<IReadOnlyList<string>> GetCachedPerformerTitlesAsync(CancellationToken ct)
+    {
+        lock (DropdownLock) { if (_cachedPerformerTitles != null) return _cachedPerformerTitles; }
+        var list = await LoadPerformerTitlesAsync(ct).ConfigureAwait(false);
+        lock (DropdownLock) { _cachedPerformerTitles = list.ToList(); }
+        return list;
+    }
+
+    private static async Task<IReadOnlyList<string>> GetCachedAlbumTitlesAsync(CancellationToken ct)
+    {
+        lock (DropdownLock) { if (_cachedAlbumTitles != null) return _cachedAlbumTitles; }
+        var list = await LoadAlbumTitlesAsync(ct).ConfigureAwait(false);
+        lock (DropdownLock) { _cachedAlbumTitles = list.ToList(); }
+        return list;
+    }
+
+    private static async Task<IReadOnlyList<string>> GetCachedPublisherTitlesAsync(CancellationToken ct)
+    {
+        lock (DropdownLock) { if (_cachedPublisherTitles != null) return _cachedPublisherTitles; }
+        var list = await LoadPublisherTitlesAsync(ct).ConfigureAwait(false);
+        lock (DropdownLock) { _cachedPublisherTitles = list.ToList(); }
+        return list;
+    }
+
+    private static async Task<IReadOnlyList<string>> GetCachedAuthorTitlesAsync(CancellationToken ct)
+    {
+        lock (DropdownLock) { if (_cachedAuthorTitles != null) return _cachedAuthorTitles; }
+        var list = await LoadAuthorTitlesAsync(ct).ConfigureAwait(false);
+        lock (DropdownLock) { _cachedAuthorTitles = list.ToList(); }
+        return list;
+    }
+
+    #endregion
+
     /// <summary>
     /// Load categories from tblMDSongCategory. Returns (list, null) on success or (empty list, errorMessage) on failure.
     /// </summary>
@@ -480,79 +664,90 @@ public static class D42DataService
     }
 
     /// <summary>
-    /// Load detail for right panel only (one song by id). Returns null on error.
+    /// Load detail for right panel only (one song by id). Returns null on error. Uses cached schema after first call.
     /// </summary>
     public static async Task<SongDetailDto?> LoadSongDetailAsync(long songId, CancellationToken cancellationToken = default)
     {
         try
         {
-            await using var connection = new SqlConnection(ConnectionString);
-            await connection.OpenAsync(cancellationToken);
-
-            string tableName = "t42Song";
-            var exists = await TableExistsAsync(connection, tableName, cancellationToken);
-            if (!exists)
+            SongDetailSchemaInfo? schema = _songDetailSchema;
+            if (schema == null)
             {
-                tableName = "dt42song";
-                exists = await TableExistsAsync(connection, tableName, cancellationToken);
+                await using var connForSchema = new SqlConnection(ConnectionString);
+                await connForSchema.OpenAsync(cancellationToken).ConfigureAwait(false);
+
+                string tableName = "t42Song";
+                var exists = await TableExistsAsync(connForSchema, tableName, cancellationToken).ConfigureAwait(false);
+                if (!exists)
+                {
+                    tableName = "dt42song";
+                    exists = await TableExistsAsync(connForSchema, tableName, cancellationToken).ConfigureAwait(false);
+                }
+                if (!exists)
+                    return null;
+
+                var keyCol = await ColumnExistsAsync(connForSchema, tableName, "dataID", cancellationToken).ConfigureAwait(false) ? "dataID" : "ID";
+                var hasModDate = await ColumnExistsAsync(connForSchema, tableName, "md_03_RecordModifyDate", cancellationToken).ConfigureAwait(false);
+                var hasVersionCol = await ColumnExistsAsync(connForSchema, tableName, "md_00_Version", cancellationToken).ConfigureAwait(false);
+                var hasShortInfoCol = await ColumnExistsAsync(connForSchema, tableName, "md_01_ShortInfo", cancellationToken).ConfigureAwait(false);
+                var hasTempoCol = await ColumnExistsAsync(connForSchema, tableName, "md_07_Tempo", cancellationToken).ConfigureAwait(false);
+                var hasYearCol = await ColumnExistsAsync(connForSchema, tableName, "md_00_Year", cancellationToken).ConfigureAwait(false);
+                var hasBpmCol = await ColumnExistsAsync(connForSchema, tableName, "md_07_Bpm", cancellationToken).ConfigureAwait(false);
+                var hasAuthTable = await TableExistsAsync(connForSchema, "tblMDAuthor", cancellationToken).ConfigureAwait(false);
+                var hasPubTable = await TableExistsAsync(connForSchema, "tblMDPublisher", cancellationToken).ConfigureAwait(false);
+                var hasStyleTable = await TableExistsAsync(connForSchema, "tblMDSongStyle", cancellationToken).ConfigureAwait(false);
+                var hasLangTable = await TableExistsAsync(connForSchema, "tblMDLanguage", cancellationToken).ConfigureAwait(false);
+                var hasLangShortTitle = hasLangTable && await ColumnExistsAsync(connForSchema, "tblMDLanguage", "shortTitle", cancellationToken).ConfigureAwait(false);
+                var hasTempoTable = await TableExistsAsync(connForSchema, "tblMDSongTempo", cancellationToken).ConfigureAwait(false);
+                var hasIntro = await ColumnExistsAsync(connForSchema, tableName, "md_07_Intro1", cancellationToken).ConfigureAwait(false);
+                var hasAges = await ColumnExistsAsync(connForSchema, tableName, "md_00_M_Ages", cancellationToken).ConfigureAwait(false);
+                var hasMttv = await ColumnExistsAsync(connForSchema, tableName, "md_00_M_Mttv", cancellationToken).ConfigureAwait(false);
+                var hasOrigin = await ColumnExistsAsync(connForSchema, tableName, "md_00_M_Origin", cancellationToken).ConfigureAwait(false);
+
+                schema = new SongDetailSchemaInfo(tableName, keyCol, hasModDate, hasVersionCol, hasShortInfoCol, hasTempoCol, hasYearCol, hasBpmCol,
+                    hasAuthTable, hasPubTable, hasStyleTable, hasLangTable, hasLangShortTitle, hasTempoTable, hasIntro, hasAges, hasMttv, hasOrigin);
+                lock (SchemaLock) { _songDetailSchema ??= schema; }
             }
-            if (!exists)
-                return null;
 
-            var keyCol = ColumnExists(connection, tableName, "dataID") ? "dataID" : "ID";
-            var hasModDate = ColumnExists(connection, tableName, "md_03_RecordModifyDate");
-            var hasVersionCol = ColumnExists(connection, tableName, "md_00_Version");
-            var hasShortInfoCol = ColumnExists(connection, tableName, "md_01_ShortInfo");
-            var hasTempoCol = ColumnExists(connection, tableName, "md_07_Tempo");
-            var hasYearCol = ColumnExists(connection, tableName, "md_00_Year");
-            var hasBpmCol = ColumnExists(connection, tableName, "md_07_Bpm");
+            await using var connection = new SqlConnection(ConnectionString);
+            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
 
-            var hasAuthTable = await TableExistsAsync(connection, "tblMDAuthor", cancellationToken);
-            var hasPubTable = await TableExistsAsync(connection, "tblMDPublisher", cancellationToken);
-            var hasStyleTable = await TableExistsAsync(connection, "tblMDSongStyle", cancellationToken);
-            var hasLangTable = await TableExistsAsync(connection, "tblMDLanguage", cancellationToken);
-            var hasLangShortTitle = hasLangTable && ColumnExists(connection, "tblMDLanguage", "shortTitle");
-            var hasTempoTable = await TableExistsAsync(connection, "tblMDSongTempo", cancellationToken);
-            var hasIntro = ColumnExists(connection, tableName, "md_07_Intro1");
-            var hasAges = ColumnExists(connection, tableName, "md_00_M_Ages");
-            var hasMttv = ColumnExists(connection, tableName, "md_00_M_Mttv");
-            var hasOrigin = ColumnExists(connection, tableName, "md_00_M_Origin");
-
-            var modSelect = hasModDate ? "s.md_03_RecordModifyDate" : "CAST(NULL AS DATETIME) AS md_03_RecordModifyDate";
-            var introSelect = hasIntro ? "s.md_07_Intro1" : "CAST(NULL AS BIGINT) AS md_07_Intro1";
-            var agesSelect = hasAges ? "s.md_00_M_Ages" : "CAST(NULL AS INT) AS md_00_M_Ages";
-            var mttvSelect = hasMttv ? "s.md_00_M_Mttv" : "CAST(NULL AS INT) AS md_00_M_Mttv";
-            var originSelect = hasOrigin ? "s.md_00_M_Origin" : "CAST(NULL AS INT) AS md_00_M_Origin";
-            var versionSelect = hasVersionCol ? "s.md_00_Version AS md_00_Version" : "CAST(NULL AS NVARCHAR(100)) AS md_00_Version";
-            var shortInfoSelect = hasShortInfoCol ? "s.md_01_ShortInfo AS md_01_ShortInfo" : "CAST(NULL AS NVARCHAR(500)) AS md_01_ShortInfo";
-            var authSelect = hasAuthTable ? "auth.title AS AuthorTitle" : "CAST(s.md_00_Author1 AS NVARCHAR(200)) AS AuthorTitle";
-            var authJoin = hasAuthTable ? "LEFT JOIN tblMDAuthor auth ON s.md_00_Author1 = auth.ID" : "";
-            var pubSelect = hasPubTable ? "pub.title AS PublisherTitle" : "CAST(s.md_00_Publisher AS NVARCHAR(200)) AS PublisherTitle";
-            var pubJoin = hasPubTable ? "LEFT JOIN tblMDPublisher pub ON s.md_00_Publisher = pub.ID" : "";
-            var styleSelect = hasStyleTable ? "sty.title AS StyleTitle" : "CAST(s.md_07_Style AS NVARCHAR(200)) AS StyleTitle";
-            var styleJoin = hasStyleTable ? "LEFT JOIN tblMDSongStyle sty ON s.md_07_Style = sty.ID" : "";
-            var langSelect = hasLangTable
-                ? (hasLangShortTitle ? "lang.title AS LanguageTitle, lang.shortTitle AS LanguageCode" : "lang.title AS LanguageTitle, CAST(NULL AS NVARCHAR(10)) AS LanguageCode")
+            var s = schema;
+            var modSelect = s.HasModDate ? "s.md_03_RecordModifyDate" : "CAST(NULL AS DATETIME) AS md_03_RecordModifyDate";
+            var introSelect = s.HasIntro ? "s.md_07_Intro1" : "CAST(NULL AS BIGINT) AS md_07_Intro1";
+            var agesSelect = s.HasAges ? "s.md_00_M_Ages" : "CAST(NULL AS INT) AS md_00_M_Ages";
+            var mttvSelect = s.HasMttv ? "s.md_00_M_Mttv" : "CAST(NULL AS INT) AS md_00_M_Mttv";
+            var originSelect = s.HasOrigin ? "s.md_00_M_Origin" : "CAST(NULL AS INT) AS md_00_M_Origin";
+            var versionSelect = s.HasVersionCol ? "s.md_00_Version AS md_00_Version" : "CAST(NULL AS NVARCHAR(100)) AS md_00_Version";
+            var shortInfoSelect = s.HasShortInfoCol ? "s.md_01_ShortInfo AS md_01_ShortInfo" : "CAST(NULL AS NVARCHAR(500)) AS md_01_ShortInfo";
+            var authSelect = s.HasAuthTable ? "auth.title AS AuthorTitle" : "CAST(s.md_00_Author1 AS NVARCHAR(200)) AS AuthorTitle";
+            var authJoin = s.HasAuthTable ? "LEFT JOIN tblMDAuthor auth ON s.md_00_Author1 = auth.ID" : "";
+            var pubSelect = s.HasPubTable ? "pub.title AS PublisherTitle" : "CAST(s.md_00_Publisher AS NVARCHAR(200)) AS PublisherTitle";
+            var pubJoin = s.HasPubTable ? "LEFT JOIN tblMDPublisher pub ON s.md_00_Publisher = pub.ID" : "";
+            var styleSelect = s.HasStyleTable ? "sty.title AS StyleTitle" : "CAST(s.md_07_Style AS NVARCHAR(200)) AS StyleTitle";
+            var styleJoin = s.HasStyleTable ? "LEFT JOIN tblMDSongStyle sty ON s.md_07_Style = sty.ID" : "";
+            var langSelect = s.HasLangTable
+                ? (s.HasLangShortTitle ? "lang.title AS LanguageTitle, lang.shortTitle AS LanguageCode" : "lang.title AS LanguageTitle, CAST(NULL AS NVARCHAR(10)) AS LanguageCode")
                 : "CAST(s.md_00_Language AS NVARCHAR(20)) AS LanguageTitle, CAST(NULL AS NVARCHAR(10)) AS LanguageCode";
-            var langJoin = hasLangTable ? "LEFT JOIN tblMDLanguage lang ON s.md_00_Language = lang.ID" : "";
-            var tempoSelect = (hasTempoTable && hasTempoCol) ? "tempo.title AS TempoTitle" : "CAST(NULL AS NVARCHAR(50)) AS TempoTitle";
-            var tempoJoin = (hasTempoTable && hasTempoCol) ? "LEFT JOIN tblMDSongTempo tempo ON s.md_07_Tempo = tempo.ID" : "";
-            var yearSelect = hasYearCol ? "s.md_00_Year" : "CAST(NULL AS NVARCHAR(20)) AS md_00_Year";
-            var bpmSelect = hasBpmCol ? "s.md_07_Bpm" : "CAST(NULL AS NVARCHAR(20)) AS md_07_Bpm";
+            var langJoin = s.HasLangTable ? "LEFT JOIN tblMDLanguage lang ON s.md_00_Language = lang.ID" : "";
+            var tempoSelect = (s.HasTempoTable && s.HasTempoCol) ? "tempo.title AS TempoTitle" : "CAST(NULL AS NVARCHAR(50)) AS TempoTitle";
+            var tempoJoin = (s.HasTempoTable && s.HasTempoCol) ? "LEFT JOIN tblMDSongTempo tempo ON s.md_07_Tempo = tempo.ID" : "";
+            var yearSelect = s.HasYearCol ? "s.md_00_Year" : "CAST(NULL AS NVARCHAR(20)) AS md_00_Year";
+            var bpmSelect = s.HasBpmCol ? "s.md_07_Bpm" : "CAST(NULL AS NVARCHAR(20)) AS md_07_Bpm";
 
             var sql = $@"SELECT p.title AS PerformerName, s.md_00_Title, {yearSelect}, {versionSelect}, {shortInfoSelect},
                 {authSelect}, {pubSelect}, cat.title AS CategoryName, {styleSelect}, {bpmSelect}, {tempoSelect}, {langSelect}, {modSelect},
                 {introSelect}, {agesSelect}, {mttvSelect}, {originSelect}
-                FROM [{tableName}] s
+                FROM [{s.TableName}] s
                 LEFT JOIN tblMDPerformer p ON s.md_00_Perf1ID = p.ID
                 LEFT JOIN tblMDSongCategory cat ON s.md_07_PrimCat = cat.ID
                 {authJoin} {pubJoin} {styleJoin} {langJoin} {tempoJoin}
-                WHERE s.[{keyCol}] = @id";
+                WHERE s.[{s.KeyCol}] = @id";
 
             await using var cmd = new SqlCommand(sql, connection);
             cmd.Parameters.AddWithValue("@id", songId);
-            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
-            if (!await reader.ReadAsync(cancellationToken))
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
                 return null;
 
             var performer = GetString(reader, reader.GetOrdinal("PerformerName"));
@@ -629,6 +824,20 @@ public static class D42DataService
             cmd.Parameters.AddWithValue("@t", tableName);
             cmd.Parameters.AddWithValue("@c", columnName);
             var o = cmd.ExecuteScalar();
+            return o != null;
+        }
+        catch { return false; }
+    }
+
+    private static async Task<bool> ColumnExistsAsync(SqlConnection connection, string tableName, string columnName, CancellationToken ct)
+    {
+        try
+        {
+            var sql = "SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE LOWER(TABLE_NAME) = LOWER(@t) AND LOWER(COLUMN_NAME) = LOWER(@c)";
+            await using var cmd = new SqlCommand(sql, connection);
+            cmd.Parameters.AddWithValue("@t", tableName);
+            cmd.Parameters.AddWithValue("@c", columnName);
+            var o = await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false);
             return o != null;
         }
         catch { return false; }
