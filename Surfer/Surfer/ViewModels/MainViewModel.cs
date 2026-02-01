@@ -131,6 +131,21 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     private string _detailTempo = string.Empty;
 
+    [ObservableProperty]
+    private string _detailIntro = string.Empty;
+
+    [ObservableProperty]
+    private string _detailAgeRating = string.Empty;
+
+    [ObservableProperty]
+    private string _detailMttv = string.Empty;
+
+    [ObservableProperty]
+    private string _detailOrigin = string.Empty;
+
+    [ObservableProperty]
+    private string _detailDurationLong = string.Empty;
+
     /// <summary>Activity log entries (e.g. last modified timestamps) for the right column.</summary>
     public ObservableCollection<string> DetailLogEntries { get; } = new();
 
@@ -636,13 +651,24 @@ public partial class MainViewModel : ViewModelBase
     {
         if (value == null)
         {
-            DetailJingleTitle = "";
-            DetailJingleLength = "";
-            DetailJingleDurationLong = "";
-            DetailJingleModified = "";
-            DetailJingleIntro = "";
+            ClearDetailFields();
             return;
         }
+        DetailTitle = value.Title;
+        DetailDurationLong = FormatDurationLong(value.LengthMs);
+        DetailRecordTimestamp = value.LastModified;
+        DetailIntro = value.Intro;
+        DetailVersion = "";
+        DetailShortInfo = "";
+        DetailAuthor = "";
+        DetailPublisher = "";
+        DetailCategory = "";
+        DetailStyle = "";
+        DetailTempo = "";
+        DetailLanguage = "";
+        DetailAgeRating = "";
+        DetailMttv = "";
+        DetailOrigin = "";
         DetailJingleTitle = value.Title;
         DetailJingleLength = value.Length;
         DetailJingleDurationLong = FormatDurationLong(value.LengthMs);
@@ -777,12 +803,30 @@ public partial class MainViewModel : ViewModelBase
     {
         if (value == null)
         {
-            DetailCLXTitle = "";
-            DetailCLXDurationLong = "";
+            ClearDetailFields();
             return;
         }
+        DetailTitle = value.Title;
+        DetailDurationLong = FormatDurationLong(value.LengthMs);
+        DetailRecordTimestamp = value.LastModified;
         DetailCLXTitle = value.Title;
         DetailCLXDurationLong = FormatDurationLong(value.LengthMs);
+        DetailCLXOpener = "";
+        DetailCLXBedLoop = "";
+        DetailCLXVish = "";
+        DetailCLXCloser = "";
+        DetailVersion = "";
+        DetailShortInfo = "";
+        DetailAuthor = "";
+        DetailPublisher = "";
+        DetailCategory = "";
+        DetailStyle = "";
+        DetailTempo = "";
+        DetailLanguage = "";
+        DetailIntro = "";
+        DetailAgeRating = "";
+        DetailMttv = "";
+        DetailOrigin = "";
     }
 
     partial void OnIsCLXLoadingChanged(bool value) => NotifyCLXVisibility();
@@ -925,12 +969,26 @@ public partial class MainViewModel : ViewModelBase
     {
         if (value == null)
         {
-            DetailVoiceTitle = "";
-            DetailVoiceDurationLong = "";
+            ClearDetailFields();
             return;
         }
+        DetailTitle = value.Title;
+        DetailDurationLong = FormatDurationLong(value.LengthMs);
+        DetailRecordTimestamp = value.LastModified;
         DetailVoiceTitle = value.Title;
         DetailVoiceDurationLong = FormatDurationLong(value.LengthMs);
+        DetailVersion = "";
+        DetailShortInfo = "";
+        DetailAuthor = "";
+        DetailPublisher = "";
+        DetailCategory = "";
+        DetailStyle = "";
+        DetailTempo = "";
+        DetailLanguage = "";
+        DetailIntro = "";
+        DetailAgeRating = "";
+        DetailMttv = "";
+        DetailOrigin = "";
     }
 
     private async Task LoadWavFoldersAsync()
@@ -1108,6 +1166,10 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] private string? _clxLoadError;
     [ObservableProperty] private string _detailCLXTitle = string.Empty;
     [ObservableProperty] private string _detailCLXDurationLong = string.Empty;
+    [ObservableProperty] private string _detailCLXOpener = string.Empty;
+    [ObservableProperty] private string _detailCLXBedLoop = string.Empty;
+    [ObservableProperty] private string _detailCLXVish = string.Empty;
+    [ObservableProperty] private string _detailCLXCloser = string.Empty;
 
     /// <summary>Right panel header: selected CLX category name or "All CLX".</summary>
     public string DetailCLXHeader => SelectedCLXCategory?.Name ?? "All CLX";
@@ -1238,19 +1300,7 @@ public partial class MainViewModel : ViewModelBase
     {
         if (value == null)
         {
-            DetailPerformer = "";
-            DetailTitle = "";
-            DetailYear = "";
-            DetailVersion = "";
-            DetailShortInfo = "";
-            DetailAuthor = "";
-            DetailPublisher = "";
-            DetailCategory = "";
-            DetailStyle = "";
-            DetailTempo = "";
-            DetailLanguage = "";
-            DetailRecordTimestamp = "";
-            DetailLogEntries.Clear();
+            ClearDetailFields();
             return;
         }
         DetailPerformer = value.Performer;
@@ -1259,7 +1309,43 @@ public partial class MainViewModel : ViewModelBase
         DetailLogEntries.Clear();
         if (!string.IsNullOrWhiteSpace(value.LastModified))
             DetailLogEntries.Add(value.LastModified);
+        DetailDurationLong = "";
         _ = LoadDetailForSongAsync(value.Id);
+    }
+
+    private void ClearDetailFields()
+    {
+        DetailPerformer = "";
+        DetailTitle = "";
+        DetailYear = "";
+        DetailVersion = "";
+        DetailShortInfo = "";
+        DetailAuthor = "";
+        DetailPublisher = "";
+        DetailCategory = "";
+        DetailStyle = "";
+        DetailTempo = "";
+        DetailLanguage = "";
+        DetailIntro = "";
+        DetailAgeRating = "";
+        DetailMttv = "";
+        DetailOrigin = "";
+        DetailDurationLong = "";
+        DetailRecordTimestamp = "";
+        DetailJingleTitle = "";
+        DetailJingleLength = "";
+        DetailJingleDurationLong = "";
+        DetailJingleModified = "";
+        DetailJingleIntro = "";
+        DetailCLXTitle = "";
+        DetailCLXDurationLong = "";
+        DetailCLXOpener = "";
+        DetailCLXBedLoop = "";
+        DetailCLXVish = "";
+        DetailCLXCloser = "";
+        DetailVoiceTitle = "";
+        DetailVoiceDurationLong = "";
+        DetailLogEntries.Clear();
     }
 
     private async Task LoadDetailForSongAsync(long songId)
@@ -1285,6 +1371,10 @@ public partial class MainViewModel : ViewModelBase
         DetailStyle = detail.Style;
         DetailTempo = detail.TempoDisplay;
         DetailLanguage = detail.Language;
+        DetailIntro = detail.Intro;
+        DetailAgeRating = detail.AgeRating;
+        DetailMttv = detail.Mttv;
+        DetailOrigin = detail.Origin;
         DetailRecordTimestamp = detail.LastModified;
     }
 }

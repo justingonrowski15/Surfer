@@ -142,7 +142,15 @@ public partial class App : Application
                 }
 
                 var mainVm = new MainViewModel();
-                await mainVm.PreloadAllDataAsync(progress, progressStart: dbPhaseEnd);
+                if (!loginVm.SkipPreload)
+                    await mainVm.PreloadAllDataAsync(progress, progressStart: dbPhaseEnd);
+                else
+                    await Dispatcher.UIThread.InvokeAsync(() =>
+                    {
+                        splashVm.StatusMessage = "Skipping preload...";
+                        splashVm.ProgressPercent = 100;
+                        splashVm.IsIndeterminate = false;
+                    });
 
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {

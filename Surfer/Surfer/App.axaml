@@ -22,7 +22,7 @@
 
         <!-- ScrollBar: dark theme, slim track and thumb -->
         <Style Selector="ScrollBar">
-            <Setter Property="Background" Value="#252526"/>
+            <Setter Property="Background" Value="#252529"/>
             <Setter Property="Width" Value="10"/>
             <Setter Property="MinWidth" Value="10"/>
             <Setter Property="MinHeight" Value="24"/>
@@ -33,28 +33,28 @@
             <Setter Property="MinWidth" Value="24"/>
         </Style>
         <Style Selector="ScrollBar Thumb">
-            <Setter Property="Background" Value="#3f3f46"/>
+            <Setter Property="Background" Value="#2f2f35"/>
             <Setter Property="CornerRadius" Value="4"/>
             <Setter Property="MinWidth" Value="8"/>
             <Setter Property="MinHeight" Value="24"/>
         </Style>
         <!-- Hover over scroll bar track -->
         <Style Selector="ScrollBar:pointerover">
-            <Setter Property="Background" Value="#2d2d30"/>
+            <Setter Property="Background" Value="#35353c"/>
         </Style>
         <!-- Hover over scrollable area: highlight scroll bar so it's clear you can scroll -->
         <Style Selector="ScrollViewer:pointerover ScrollBar">
-            <Setter Property="Background" Value="#2d2d30"/>
+            <Setter Property="Background" Value="#35353c"/>
         </Style>
         <Style Selector="ScrollViewer:pointerover ScrollBar Thumb">
-            <Setter Property="Background" Value="#454545"/>
+            <Setter Property="Background" Value="#45454d"/>
         </Style>
         <!-- Hover over thumb -->
         <Style Selector="ScrollBar Thumb:pointerover">
-            <Setter Property="Background" Value="#505050"/>
+            <Setter Property="Background" Value="#505058"/>
         </Style>
         <Style Selector="ScrollBar Thumb:pressed">
-            <Setter Property="Background" Value="#606060"/>
+            <Setter Property="Background" Value="#606068"/>
         </Style>
     </Application.Styles>
 </Application>

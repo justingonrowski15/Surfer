@@ -19,6 +19,9 @@ public partial class LoginViewModel : ViewModelBase
     [ObservableProperty]
     private bool _hasError;
 
+    [ObservableProperty]
+    private bool _skipPreload;
+
     public ICommand LoginCommand { get; }
     public ICommand CancelCommand { get; }
 

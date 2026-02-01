@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.SqlClient;
@@ -114,7 +115,7 @@ public static class D42DataService
                 var lengthMs = GetInt64(reader, lenOrd);
                 var lengthStr = lengthMs > 0 ? FormatMs(lengthMs) : "--:--";
                 var lastModified = FormatRecordModifyDate(reader, modDateOrd);
-                var intro = GetString(reader, introOrd);
+                var intro = FormatIntro(GetString(reader, introOrd));
                 var loop = GetString(reader, loopOrd);
                 var teaser = GetString(reader, teaserOrd);
                 var bpm = reader.IsDBNull(bpmOrd) ? "" : reader.GetValue(bpmOrd)?.ToString() ?? "";
@@ -244,8 +245,8 @@ public static class D42DataService
                 var lengthMs = GetInt64(reader, lenOrd);
                 var lengthStr = lengthMs > 0 ? FormatMs(lengthMs) : "--:--";
                 var lastModified = FormatRecordModifyDate(reader, modDateOrd);
-                var intro = GetString(reader, introOrd);
-                if (string.IsNullOrWhiteSpace(intro)) intro = "00";
+                var intro = FormatIntro(GetString(reader, introOrd));
+                if (string.IsNullOrWhiteSpace(intro) || intro == "--") intro = "0:00";
                 list.Add(new JingleItem(id, title, lengthStr, lengthMs, lastModified, intro));
             }
             return (list, null);
@@ -512,8 +513,16 @@ public static class D42DataService
             var hasLangTable = await TableExistsAsync(connection, "tblMDLanguage", cancellationToken);
             var hasLangShortTitle = hasLangTable && ColumnExists(connection, "tblMDLanguage", "shortTitle");
             var hasTempoTable = await TableExistsAsync(connection, "tblMDSongTempo", cancellationToken);
+            var hasIntro = ColumnExists(connection, tableName, "md_07_Intro1");
+            var hasAges = ColumnExists(connection, tableName, "md_00_M_Ages");
+            var hasMttv = ColumnExists(connection, tableName, "md_00_M_Mttv");
+            var hasOrigin = ColumnExists(connection, tableName, "md_00_M_Origin");
 
             var modSelect = hasModDate ? "s.md_03_RecordModifyDate" : "CAST(NULL AS DATETIME) AS md_03_RecordModifyDate";
+            var introSelect = hasIntro ? "s.md_07_Intro1" : "CAST(NULL AS BIGINT) AS md_07_Intro1";
+            var agesSelect = hasAges ? "s.md_00_M_Ages" : "CAST(NULL AS INT) AS md_00_M_Ages";
+            var mttvSelect = hasMttv ? "s.md_00_M_Mttv" : "CAST(NULL AS INT) AS md_00_M_Mttv";
+            var originSelect = hasOrigin ? "s.md_00_M_Origin" : "CAST(NULL AS INT) AS md_00_M_Origin";
             var versionSelect = hasVersionCol ? "s.md_00_Version AS md_00_Version" : "CAST(NULL AS NVARCHAR(100)) AS md_00_Version";
             var shortInfoSelect = hasShortInfoCol ? "s.md_01_ShortInfo AS md_01_ShortInfo" : "CAST(NULL AS NVARCHAR(500)) AS md_01_ShortInfo";
             var authSelect = hasAuthTable ? "auth.title AS AuthorTitle" : "CAST(s.md_00_Author1 AS NVARCHAR(200)) AS AuthorTitle";
@@ -532,7 +541,8 @@ public static class D42DataService
             var bpmSelect = hasBpmCol ? "s.md_07_Bpm" : "CAST(NULL AS NVARCHAR(20)) AS md_07_Bpm";
 
             var sql = $@"SELECT p.title AS PerformerName, s.md_00_Title, {yearSelect}, {versionSelect}, {shortInfoSelect},
-                {authSelect}, {pubSelect}, cat.title AS CategoryName, {styleSelect}, {bpmSelect}, {tempoSelect}, {langSelect}, {modSelect}
+                {authSelect}, {pubSelect}, cat.title AS CategoryName, {styleSelect}, {bpmSelect}, {tempoSelect}, {langSelect}, {modSelect},
+                {introSelect}, {agesSelect}, {mttvSelect}, {originSelect}
                 FROM [{tableName}] s
                 LEFT JOIN tblMDPerformer p ON s.md_00_Perf1ID = p.ID
                 LEFT JOIN tblMDSongCategory cat ON s.md_07_PrimCat = cat.ID
@@ -562,8 +572,18 @@ public static class D42DataService
             var langCode = langCodeOrd >= 0 ? GetString(reader, langCodeOrd) : "";
             var language = string.IsNullOrWhiteSpace(langTitle) ? "" : string.IsNullOrWhiteSpace(langCode) ? langTitle : langTitle + " - " + langCode;
             var lastModified = FormatRecordModifyDate(reader, reader.GetOrdinal("md_03_RecordModifyDate"));
+            var introOrd = reader.GetOrdinal("md_07_Intro1");
+            var intro = reader.IsDBNull(introOrd) ? "--" : FormatIntro(reader.GetValue(introOrd)?.ToString() ?? "");
+            var agesOrd = reader.GetOrdinal("md_00_M_Ages");
+            var ageRating = reader.IsDBNull(agesOrd) ? "" : reader.GetValue(agesOrd)?.ToString() ?? "";
+            var mttvOrd = reader.GetOrdinal("md_00_M_Mttv");
+            var mttvVal = reader.IsDBNull(mttvOrd) ? "" : reader.GetValue(mttvOrd)?.ToString() ?? "";
+            var mttv = mttvVal == "1" ? "Yes" : mttvVal == "0" ? "No" : mttvVal;
+            var originOrd = reader.GetOrdinal("md_00_M_Origin");
+            var originVal = reader.IsDBNull(originOrd) ? "" : reader.GetValue(originOrd)?.ToString() ?? "";
+            var origin = originVal == "1" || string.Equals(originVal, "M", StringComparison.OrdinalIgnoreCase) ? "Magyar" : originVal == "0" || string.Equals(originVal, "K", StringComparison.OrdinalIgnoreCase) ? "Külföldi" : originVal;
 
-            return new SongDetailDto(performer, title, year, version, shortInfo, author, publisher, category, style, tempoDisplay, language, lastModified);
+            return new SongDetailDto(performer, title, year, version, shortInfo, author, publisher, category, style, tempoDisplay, language, lastModified, intro, ageRating, mttv, origin);
         }
         catch
         {
@@ -653,6 +673,127 @@ public static class D42DataService
         sec %= 60;
         return $"{min:D1}:{sec:D2}";
     }
+
+    /// <summary>Load titles for dropdown: song categories (from tblMDSongCategory).</summary>
+    public static async Task<IReadOnlyList<string>> LoadSongCategoryTitlesAsync(CancellationToken ct = default)
+    {
+        var (list, _) = await LoadCategoriesAsync(ct);
+        return list.Select(c => c.Name).ToList();
+    }
+
+    /// <summary>Load titles for dropdown: CLX/Jingle categories (from tblMDSignalGroups).</summary>
+    public static async Task<IReadOnlyList<string>> LoadSignalGroupTitlesAsync(CancellationToken ct = default)
+    {
+        var list = new List<string>();
+        try
+        {
+            await using var conn = new SqlConnection(ConnectionString);
+            await conn.OpenAsync(ct);
+            if (!await TableExistsAsync(conn, "tblMDSignalGroups", ct)) return list;
+            const string sql = "SELECT title FROM tblMDSignalGroups WHERE title IS NOT NULL AND LTRIM(RTRIM(title)) <> '' ORDER BY title";
+            await using var cmd = new SqlCommand(sql, conn);
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            var ord = r.GetOrdinal("title");
+            while (await r.ReadAsync(ct)) list.Add(GetString(r, ord));
+            return list;
+        }
+        catch { return list; }
+    }
+
+    /// <summary>Load titles for dropdown: styles (tblMDSongStyle).</summary>
+    public static async Task<IReadOnlyList<string>> LoadStyleTitlesAsync(CancellationToken ct = default)
+    {
+        return await LoadTitlesFromTableAsync("tblMDSongStyle", "title", ct);
+    }
+
+    /// <summary>Load titles for dropdown: languages (tblMDLanguage, format: title - shortTitle).</summary>
+    public static async Task<IReadOnlyList<string>> LoadLanguageTitlesAsync(CancellationToken ct = default)
+    {
+        var list = new List<string>();
+        try
+        {
+            await using var conn = new SqlConnection(ConnectionString);
+            await conn.OpenAsync(ct);
+            if (!await TableExistsAsync(conn, "tblMDLanguage", ct)) return list;
+            var hasShort = ColumnExists(conn, "tblMDLanguage", "shortTitle");
+            var sel = hasShort ? "title, shortTitle" : "title";
+            var sql = $"SELECT {sel} FROM tblMDLanguage ORDER BY title";
+            await using var cmd = new SqlCommand(sql, conn);
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            var titleOrd = r.GetOrdinal("title");
+            var shortOrd = hasShort ? r.GetOrdinal("shortTitle") : -1;
+            while (await r.ReadAsync(ct))
+            {
+                var t = GetString(r, titleOrd);
+                var s = shortOrd >= 0 ? GetString(r, shortOrd) : "";
+                list.Add(string.IsNullOrWhiteSpace(s) ? t : t + " - " + s);
+            }
+            return list;
+        }
+        catch { return list; }
+    }
+
+    /// <summary>Load titles for dropdown: performers (tblMDPerformer).</summary>
+    public static async Task<IReadOnlyList<string>> LoadPerformerTitlesAsync(CancellationToken ct = default)
+    {
+        return await LoadTitlesFromTableAsync("tblMDPerformer", "title", ct);
+    }
+
+    /// <summary>Load titles for dropdown: publishers (tblMDPublisher).</summary>
+    public static async Task<IReadOnlyList<string>> LoadPublisherTitlesAsync(CancellationToken ct = default)
+    {
+        return await LoadTitlesFromTableAsync("tblMDPublisher", "title", ct);
+    }
+
+    /// <summary>Load titles for dropdown: authors (tblMDAuthor).</summary>
+    public static async Task<IReadOnlyList<string>> LoadAuthorTitlesAsync(CancellationToken ct = default)
+    {
+        return await LoadTitlesFromTableAsync("tblMDAuthor", "title", ct);
+    }
+
+    /// <summary>Load titles for dropdown: albums. Tries tblMDAlbum, tblMDMedia.</summary>
+    public static async Task<IReadOnlyList<string>> LoadAlbumTitlesAsync(CancellationToken ct = default)
+    {
+        foreach (var (tbl, col) in new[] { ("tblMDAlbum", "title"), ("tblMDMedia", "title") })
+        {
+            try
+            {
+                await using var conn = new SqlConnection(ConnectionString);
+                await conn.OpenAsync(ct);
+                if (await TableExistsAsync(conn, tbl, ct))
+                    return await LoadTitlesFromTableAsync(tbl, col, ct);
+            }
+            catch { /* try next */ }
+        }
+        return Array.Empty<string>();
+    }
+
+    private static async Task<IReadOnlyList<string>> LoadTitlesFromTableAsync(string table, string column, CancellationToken ct)
+    {
+        var list = new List<string>();
+        try
+        {
+            await using var conn = new SqlConnection(ConnectionString);
+            await conn.OpenAsync(ct);
+            if (!await TableExistsAsync(conn, table, ct) || !ColumnExists(conn, table, column)) return list;
+            var sql = $"SELECT [{column}] FROM [{table}] WHERE [{column}] IS NOT NULL AND LTRIM(RTRIM([{column}])) <> '' ORDER BY [{column}]";
+            await using var cmd = new SqlCommand(sql, conn);
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            var ord = r.GetOrdinal(column);
+            while (await r.ReadAsync(ct)) list.Add(GetString(r, ord));
+            return list;
+        }
+        catch { return list; }
+    }
+
+    /// <summary>Formats intro: if numeric (ms), converts to min:sec; otherwise returns as-is (e.g. "00" or preformatted).</summary>
+    private static string FormatIntro(string? intro)
+    {
+        if (string.IsNullOrWhiteSpace(intro)) return "--";
+        if (long.TryParse(intro.Trim(), out var ms) && ms >= 0)
+            return FormatMs(ms);
+        return intro.Trim();
+    }
 }
 
 /// <summary>Right-panel detail only. Loaded by LoadSongDetailAsync.</summary>
@@ -670,9 +811,14 @@ public sealed class SongDetailDto
     public string TempoDisplay { get; }
     public string Language { get; }
     public string LastModified { get; }
+    public string Intro { get; }
+    public string AgeRating { get; }
+    public string Mttv { get; }
+    public string Origin { get; }
 
     public SongDetailDto(string performer, string title, string year, string version, string shortInfo,
-        string author, string publisher, string category, string style, string tempoDisplay, string language, string lastModified)
+        string author, string publisher, string category, string style, string tempoDisplay, string language, string lastModified,
+        string intro = "--", string ageRating = "", string mttv = "", string origin = "")
     {
         Performer = performer ?? "";
         Title = title ?? "";
@@ -686,5 +832,9 @@ public sealed class SongDetailDto
         TempoDisplay = tempoDisplay ?? "";
         Language = language ?? "";
         LastModified = lastModified ?? "";
+        Intro = intro ?? "--";
+        AgeRating = ageRating ?? "";
+        Mttv = mttv ?? "";
+        Origin = origin ?? "";
     }
 }

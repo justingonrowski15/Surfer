@@ -3,91 +3,174 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="using:Surfer.ViewModels"
-        mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="650"
+        mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="800"
         x:Class="Surfer.Views.MetadataEditorWindow"
         x:DataType="vm:MetadataEditorViewModel"
-        Width="900" Height="650" MinWidth="700" MinHeight="500"
+        Width="1280" Height="800" MinWidth="1000" MinHeight="650"
         WindowStartupLocation="CenterOwner"
-        Background="#2d2d30"
+        Background="#1c1c1f"
         Title="{Binding ItemTitle}">
-  <Grid RowDefinitions="Auto,Auto,*,Auto" ColumnDefinitions="180,*">
-    <!-- Top bar: Title, ID, Sound type, State, Created, Modified -->
-    <Border Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Background="#252526" Padding="12,8" BorderBrush="#3f3f46" BorderThickness="0,0,0,1">
-      <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*" RowDefinitions="Auto">
-        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-          <Button Content="D" Background="#3f3f46" Foreground="#d4d4d4" Padding="6,4" FontSize="10"/>
-          <Button Content="S" Background="#3f3f46" Foreground="#d4d4d4" Padding="6,4" FontSize="10"/>
-          <Button Content="R" Background="#3f3f46" Foreground="#d4d4d4" Padding="6,4" FontSize="10"/>
-          <Button Content="C" Background="#3f3f46" Foreground="#d4d4d4" Padding="6,4" FontSize="10"/>
-          <Button Content="V" Background="#3f3f46" Foreground="#d4d4d4" Padding="6,4" FontSize="10"/>
+  <Grid RowDefinitions="Auto,*,Auto" ColumnDefinitions="*">
+    <!-- Top bar: D/S/R/C/V, Title, ID, Sound type, State, Created, Modified, Export -->
+    <Border Grid.Row="0" Grid.Column="0" Background="#252529" Padding="10,6" BorderBrush="#3d3d44" BorderThickness="0,0,0,1">
+      <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowDefinitions="Auto">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+          <Button Content="D" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,2" FontSize="10"/>
+          <Button Content="S" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,2" FontSize="10"/>
+          <Button Content="R" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,2" FontSize="10"/>
+          <Button Content="C" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,2" FontSize="10"/>
+          <Button Content="V" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,2" FontSize="10"/>
         </StackPanel>
-        <TextBlock Grid.Column="1" Text="Title" Foreground="#d4d4d4" FontSize="12" VerticalAlignment="Center" Margin="16,0,4,0"/>
-        <TextBlock Grid.Column="2" Text="{Binding ItemTitle}" Foreground="White" FontSize="12" VerticalAlignment="Center"/>
-        <TextBlock Grid.Column="3" Text="{Binding ItemId}" Foreground="#808080" FontSize="11" VerticalAlignment="Center" Margin="16,0,0,0"/>
-        <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="16" HorizontalAlignment="Right">
-          <StackPanel Orientation="Horizontal" Spacing="4">
-            <TextBlock Text="Sound type" Foreground="#d4d4d4" FontSize="11" VerticalAlignment="Center"/>
-            <Border Background="#3f3f46" Padding="8,4" CornerRadius="2">
-              <TextBlock Text="{Binding SoundType}" Foreground="White" FontSize="11"/>
-            </Border>
-          </StackPanel>
-          <StackPanel Orientation="Horizontal" Spacing="4">
-            <TextBlock Text="State" Foreground="#d4d4d4" FontSize="11" VerticalAlignment="Center"/>
-            <Border Width="12" Height="12" Background="#4caf50" CornerRadius="2"/>
-          </StackPanel>
-          <TextBlock Text="{Binding CreatedInfo}" Foreground="#808080" FontSize="10" VerticalAlignment="Center"/>
-          <TextBlock Text="{Binding ModifiedInfo}" Foreground="#808080" FontSize="10" VerticalAlignment="Center"/>
+        <TextBlock Grid.Column="1" Text="Title" Foreground="#d4d4d4" FontSize="11" VerticalAlignment="Center" Margin="10,0,2,0"/>
+        <TextBlock Grid.Column="2" Text="{Binding ItemTitle}" Foreground="#e8e8ec" FontSize="11" VerticalAlignment="Center"/>
+        <TextBlock Grid.Column="3" Text="{Binding ItemId}" Foreground="#6c6c74" FontSize="10" VerticalAlignment="Center" Margin="10,0,0,0"/>
+        <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="12,0,0,0">
+          <TextBlock Text="Sound type" Foreground="#a8a8b2" FontSize="10" VerticalAlignment="Center"/>
+          <Border Background="#35353c" Padding="4,2" CornerRadius="2">
+            <TextBlock Text="{Binding SoundType}" Foreground="#e8e8ec" FontSize="10"/>
+          </Border>
         </StackPanel>
+        <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Margin="8,0,0,0">
+          <TextBlock Text="State" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+          <Border Width="10" Height="10" Background="{Binding StateBrush}" CornerRadius="2"/>
+        </StackPanel>
+        <TextBlock Grid.Column="6" Text="{Binding CreatedInfo}" Foreground="#6c6c74" FontSize="9" VerticalAlignment="Center" Margin="8,0,0,0"/>
+        <TextBlock Grid.Column="7" Text="{Binding ModifiedInfo}" Foreground="#6c6c74" FontSize="9" VerticalAlignment="Center" Margin="4,0,0,0"/>
+        <Button Grid.Column="8" Content="Export" Background="#2f2f35" Foreground="#e8e8ec" Padding="8,4" FontSize="10" HorizontalAlignment="Right"
+                Command="{Binding ExportCommand}"/>
       </Grid>
     </Border>
 
-    <!-- Left navigation -->
-    <Border Grid.Row="1" Grid.RowSpan="2" Grid.Column="0" Background="#252526" BorderBrush="#3f3f46" BorderThickness="0,0,1,0" Padding="8,12">
-      <Grid RowDefinitions="*,Auto">
-        <StackPanel Grid.Row="0" Spacing="4">
-          <Button Content="Basic data" Background="#d4a017" Foreground="#252526" Padding="12,8" FontSize="12" HorizontalAlignment="Stretch"/>
-          <Button Content="Properties" Background="#3f3f46" Foreground="#d4d4d4" Padding="12,8" FontSize="12" HorizontalAlignment="Stretch"/>
-          <Button Content="Content" Background="#3f3f46" Foreground="#d4d4d4" Padding="12,8" FontSize="12" HorizontalAlignment="Stretch"/>
-          <Button Content="SCS" Background="#3f3f46" Foreground="#d4d4d4" Padding="12,8" FontSize="12" HorizontalAlignment="Stretch"/>
-          <Button Content="Production" Background="#3f3f46" Foreground="#d4d4d4" Padding="12,8" FontSize="12" HorizontalAlignment="Stretch"/>
-          <Button Content="On air" Background="#3f3f46" Foreground="#d4d4d4" Padding="12,8" FontSize="12" HorizontalAlignment="Stretch"/>
-          <Button Content="Connection" Background="#3f3f46" Foreground="#d4d4d4" Padding="12,8" FontSize="12" HorizontalAlignment="Stretch"/>
-          <Button Content="Provys" Background="#3f3f46" Foreground="#d4d4d4" Padding="12,8" FontSize="12" HorizontalAlignment="Stretch"/>
-          <Button Content="Categories" Background="#3f3f46" Foreground="#d4d4d4" Padding="12,8" FontSize="12" HorizontalAlignment="Stretch"/>
-          <Button Content="Trash" Background="#3f3f46" Foreground="#d4d4d4" Padding="12,8" FontSize="12" HorizontalAlignment="Stretch"/>
+    <!-- Main content: Left sidebar | Basic data | Performers and authors -->
+    <Grid Grid.Row="1" Grid.Column="0" ColumnDefinitions="Auto,*,12,*" RowDefinitions="Auto" RowSpacing="2" ColumnSpacing="8" Margin="0,8,12,8">
+      <!-- Left sidebar: Basic data, Properties, Content, ... -->
+      <Border Grid.Column="0" Background="#1f1f23" BorderBrush="#3d3d44" BorderThickness="0,0,1,0" Padding="0,8,0,8" Margin="12,0,0,0">
+        <StackPanel Spacing="2" MinWidth="110">
+          <Button Content="Basic data" Background="#5b9bd5" Foreground="#ffffff" Padding="10,8" FontSize="11" HorizontalContentAlignment="Center" HorizontalAlignment="Stretch"/>
+          <Button Content="Properties" Background="#2f2f35" Foreground="#e8e8ec" Padding="10,8" FontSize="11" HorizontalContentAlignment="Center" HorizontalAlignment="Stretch"/>
+          <Button Content="Content" Background="#2f2f35" Foreground="#e8e8ec" Padding="10,8" FontSize="11" HorizontalContentAlignment="Center" HorizontalAlignment="Stretch"/>
+          <Button Content="SCS" Background="#2f2f35" Foreground="#e8e8ec" Padding="10,8" FontSize="11" HorizontalContentAlignment="Center" HorizontalAlignment="Stretch"/>
+          <Button Content="Production" Background="#2f2f35" Foreground="#e8e8ec" Padding="10,8" FontSize="11" HorizontalContentAlignment="Center" HorizontalAlignment="Stretch"/>
+          <Button Content="On air" Background="#2f2f35" Foreground="#e8e8ec" Padding="10,8" FontSize="11" HorizontalContentAlignment="Center" HorizontalAlignment="Stretch"/>
+          <Button Content="Connection" Background="#2f2f35" Foreground="#e8e8ec" Padding="10,8" FontSize="11" HorizontalContentAlignment="Center" HorizontalAlignment="Stretch"/>
+          <Button Content="Provys" Background="#2f2f35" Foreground="#e8e8ec" Padding="10,8" FontSize="11" HorizontalContentAlignment="Center" HorizontalAlignment="Stretch"/>
+          <Button Content="Categories" Background="#2f2f35" Foreground="#e8e8ec" Padding="10,8" FontSize="11" HorizontalContentAlignment="Center" HorizontalAlignment="Stretch"/>
+          <Border Height="32" Background="Transparent" Margin="0,4,0,0"/>
+          <Button Content="Trash" Background="#2f2f35" Foreground="#e8e8ec" Padding="10,8" FontSize="11" HorizontalContentAlignment="Center" HorizontalAlignment="Stretch"/>
         </StackPanel>
-        <StackPanel Grid.Row="1" Spacing="8" Margin="0,16,0,0">
-          <Button Content="New song" Background="#d4a017" Foreground="#252526" Padding="12,8" FontSize="11" HorizontalAlignment="Stretch"/>
-          <Button Content="Change" Background="#d4a017" Foreground="#252526" Padding="12,8" FontSize="11" HorizontalAlignment="Stretch"/>
-          <Button Content="Cancel" Background="#3f3f46" Foreground="#d4d4d4" Padding="12,8" FontSize="11" HorizontalAlignment="Stretch"/>
-          <Button Content="Edit" Background="#d4a017" Foreground="#252526" Padding="12,8" FontSize="11" HorizontalAlignment="Stretch"/>
-          <Button Content="Save" Background="#3f3f46" Foreground="#d4d4d4" Padding="12,8" FontSize="11" HorizontalAlignment="Stretch"/>
-          <Button Content="Delete" Background="#c42b1c" Foreground="White" Padding="12,8" FontSize="11" HorizontalAlignment="Stretch"/>
+      </Border>
+      <!-- Col 1: Basic data -->
+      <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="2" ColumnDefinitions="90,*">
+        <TextBlock Grid.Row="0" Grid.Column="0" Text="Title" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Title}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+        <TextBlock Grid.Row="1" Grid.Column="0" Text="Transl. title" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding TranslTitle}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+        <TextBlock Grid.Row="2" Grid.Column="0" Text="Altern. title" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding AlternTitle}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+        <TextBlock Grid.Row="3" Grid.Column="0" Text="Item title" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding ItemTitleField}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+        <TextBlock Grid.Row="4" Grid.Column="0" Text="Classification" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding ClassificationItems}" SelectedItem="{Binding Classification}" Background="#2f2f35" Padding="4,2" FontSize="10"/>
+        <TextBlock Grid.Row="5" Grid.Column="0" Text="Version" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding Version}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+        <TextBlock Grid.Row="6" Grid.Column="0" Text="Year" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding Year}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+        <TextBlock Grid.Row="7" Grid.Column="0" Text="External ID" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <StackPanel Grid.Row="7" Grid.Column="1" Orientation="Horizontal" Spacing="4">
+          <TextBox Text="{Binding ExternalId}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" Width="100"/>
+          <TextBlock Text="Opus Nr" Foreground="#6c6c74" FontSize="10" VerticalAlignment="Center"/>
+          <TextBox Text="{Binding OpusNr}" Background="#26262a" Foreground="#6c6c74" Padding="4,3" FontSize="10" Width="50" IsReadOnly="True"/>
+        </StackPanel>
+        <TextBlock Grid.Row="8" Grid.Column="0" Text="Radio station" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <ComboBox Grid.Row="8" Grid.Column="1" ItemsSource="{Binding RadioStationItems}" SelectedItem="{Binding RadioStation}" Background="#2f2f35" Padding="4,2" FontSize="10"/>
+        <TextBlock Grid.Row="9" Grid.Column="0" Text="Song category" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <ComboBox Grid.Row="9" Grid.Column="1" ItemsSource="{Binding SongCategoryItems}" SelectedItem="{Binding SongCategory}" Background="#2f2f35" Padding="4,2" FontSize="10"/>
+        <TextBlock Grid.Row="10" Grid.Column="0" Text="Style" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <ComboBox Grid.Row="10" Grid.Column="1" ItemsSource="{Binding StyleItems}" SelectedItem="{Binding Style}" Background="#2f2f35" Padding="4,2" FontSize="10"/>
+        <TextBlock Grid.Row="11" Grid.Column="0" Text="Tempo" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <TextBox Grid.Row="11" Grid.Column="1" Text="{Binding Tempo}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+        <TextBlock Grid.Row="12" Grid.Column="0" Text="Language" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <ComboBox Grid.Row="12" Grid.Column="1" ItemsSource="{Binding LanguageItems}" SelectedItem="{Binding Language}" Background="#2f2f35" Padding="4,2" FontSize="10"/>
+        <TextBlock Grid.Row="13" Grid.Column="0" Text="Origin" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <ComboBox Grid.Row="13" Grid.Column="1" ItemsSource="{Binding OriginItems}" SelectedItem="{Binding Origin}" Background="#2f2f35" Padding="4,2" FontSize="10"/>
+        <TextBlock Grid.Row="14" Grid.Column="0" Text="Ages" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <ComboBox Grid.Row="14" Grid.Column="1" ItemsSource="{Binding AgesItems}" SelectedItem="{Binding Ages}" Background="#2f2f35" Padding="4,2" FontSize="10"/>
+        <TextBlock Grid.Row="15" Grid.Column="0" Text="Mttv 83. §" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <ComboBox Grid.Row="15" Grid.Column="1" ItemsSource="{Binding MttvItems}" SelectedItem="{Binding Mttv}" Background="#2f2f35" Padding="4,2" FontSize="10"/>
+        <TextBlock Grid.Row="16" Grid.Column="0" Text="Own production" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <ComboBox Grid.Row="16" Grid.Column="1" ItemsSource="{Binding OwnProductionItems}" SelectedItem="{Binding OwnProduction}" Background="#2f2f35" Padding="4,2" FontSize="10"/>
+        <TextBlock Grid.Row="17" Grid.Column="0" Text="Public media" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <ComboBox Grid.Row="17" Grid.Column="1" ItemsSource="{Binding PublicMediaItems}" SelectedItem="{Binding PublicMedia}" Background="#2f2f35" Padding="4,2" FontSize="10"/>
+        <TextBlock Grid.Row="18" Grid.Column="0" Text="Length / Format" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <StackPanel Grid.Row="18" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+          <TextBox Text="{Binding Length}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" Width="60"/>
+          <TextBox Text="{Binding Format}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" Width="100"/>
+        </StackPanel>
+        <TextBlock Grid.Row="19" Grid.Column="0" Text="Path" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <StackPanel Grid.Row="19" Grid.Column="1" Orientation="Horizontal" Spacing="4">
+          <TextBox Text="{Binding Path}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" HorizontalAlignment="Stretch"/>
+          <Button Content="Import" Background="#2f2f35" Foreground="#e8e8ec" Padding="6,2" FontSize="10" Click="ImportPath_OnClick"/>
         </StackPanel>
       </Grid>
-    </Border>
 
-    <!-- Main content: Basic data -->
-    <ScrollViewer Grid.Row="1" Grid.RowSpan="2" Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="16,12">
-      <StackPanel Spacing="12">
-        <TextBlock Text="Basic data" Foreground="White" FontSize="14" FontWeight="Bold"/>
-        <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="12">
-          <TextBlock Grid.Row="0" Grid.Column="0" Text="Title" Foreground="#d4d4d4" FontSize="11" VerticalAlignment="Center"/>
-          <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Title}" Background="#3f3f46" Foreground="White" Padding="8,6"/>
-          <TextBlock Grid.Row="1" Grid.Column="0" Text="Performer" Foreground="#d4d4d4" FontSize="11" VerticalAlignment="Center"/>
-          <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Performer}" Background="#3f3f46" Foreground="White" Padding="8,6"/>
-          <TextBlock Grid.Row="2" Grid.Column="0" Text="Length" Foreground="#d4d4d4" FontSize="11" VerticalAlignment="Center"/>
-          <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Length}" Background="#3f3f46" Foreground="White" Padding="8,6"/>
-          <TextBlock Grid.Row="3" Grid.Column="0" Text="Path" Foreground="#d4d4d4" FontSize="11" VerticalAlignment="Center"/>
-          <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Path}" Background="#3f3f46" Foreground="White" Padding="8,6" IsReadOnly="True"/>
-        </Grid>
+      <!-- Col 3: Performers and authors -->
+      <Grid Grid.Column="3" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="2" ColumnDefinitions="100,*">
+        <TextBlock Grid.Row="0" Grid.Column="0" Text="Performer" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding PerformerItems}" SelectedItem="{Binding Performer}" Background="#2f2f35" Padding="4,2" FontSize="10"/>
+        <TextBlock Grid.Row="1" Grid.Column="0" Text="Performer 2" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="4">
+          <ComboBox ItemsSource="{Binding PerformerPrefixItems}" SelectedItem="{Binding Performer2Prefix}" Background="#2f2f35" Padding="4,2" FontSize="10" Width="60"/>
+          <ComboBox ItemsSource="{Binding PerformerItems}" SelectedItem="{Binding Performer2}" Background="#2f2f35" Padding="4,2" FontSize="10" HorizontalAlignment="Stretch"/>
+        </StackPanel>
+        <TextBlock Grid.Row="2" Grid.Column="0" Text="Performer 3" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="4">
+          <ComboBox ItemsSource="{Binding PerformerPrefixItems}" SelectedItem="{Binding Performer3Prefix}" Background="#2f2f35" Padding="4,2" FontSize="10" Width="60"/>
+          <ComboBox ItemsSource="{Binding PerformerItems}" SelectedItem="{Binding Performer3}" Background="#2f2f35" Padding="4,2" FontSize="10" HorizontalAlignment="Stretch"/>
+        </StackPanel>
+        <TextBlock Grid.Row="3" Grid.Column="0" Text="Additional performers" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding AdditionalPerformers}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+        <TextBlock Grid.Row="4" Grid.Column="0" Text="Perform. mode" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding PerformModeItems}" SelectedItem="{Binding PerformMode}" Background="#2f2f35" Padding="4,2" FontSize="10"/>
+        <TextBlock Grid.Row="5" Grid.Column="0" Text="Album" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <ComboBox Grid.Row="5" Grid.Column="1" ItemsSource="{Binding AlbumItems}" SelectedItem="{Binding Album}" Background="#2f2f35" Padding="4,2" FontSize="10"/>
+        <TextBlock Grid.Row="6" Grid.Column="0" Text="Track Nr" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding TrackNr}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+        <TextBlock Grid.Row="7" Grid.Column="0" Text="Publisher" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <ComboBox Grid.Row="7" Grid.Column="1" ItemsSource="{Binding PublisherItems}" SelectedItem="{Binding Publisher}" Background="#2f2f35" Padding="4,2" FontSize="10"/>
+        <TextBlock Grid.Row="8" Grid.Column="0" Text="Author 1" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <ComboBox Grid.Row="8" Grid.Column="1" ItemsSource="{Binding AuthorItems}" SelectedItem="{Binding Author1}" Background="#2f2f35" Padding="4,2" FontSize="10"/>
+        <TextBlock Grid.Row="9" Grid.Column="0" Text="Author 2" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <TextBox Grid.Row="9" Grid.Column="1" Text="{Binding Author2}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+        <TextBlock Grid.Row="10" Grid.Column="0" Text="Author 3" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <TextBox Grid.Row="10" Grid.Column="1" Text="{Binding Author3}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+        <TextBlock Grid.Row="11" Grid.Column="0" Text="Additional authors" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <TextBox Grid.Row="11" Grid.Column="1" Text="{Binding AdditionalAuthors}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+        <TextBlock Grid.Row="12" Grid.Column="0" Text="Author role" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <TextBox Grid.Row="12" Grid.Column="1" Text="{Binding AuthorRole}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+        <TextBlock Grid.Row="13" Grid.Column="0" Text="Short info" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <TextBox Grid.Row="13" Grid.Column="1" Text="{Binding ShortInfo}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+        <TextBlock Grid.Row="14" Grid.Column="0" Text="First / Last day" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <StackPanel Grid.Row="14" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+          <TextBox Text="{Binding FirstDay}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" Width="90"/>
+          <TextBox Text="{Binding LastDay}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" Width="90"/>
+        </StackPanel>
+        <TextBlock Grid.Row="15" Grid.Column="0" Text="Deleted on" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
+        <TextBox Grid.Row="15" Grid.Column="1" Text="{Binding DeletedOn}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+      </Grid>
+    </Grid>
+
+    <!-- Bottom: New song, Change, Cancel, Edit, Save, Delete, OK -->
+    <Border Grid.Row="2" Grid.Column="0" Background="#252529" Padding="12,6" BorderBrush="#3d3d44" BorderThickness="0,1,0,0">
+      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+        <Button Content="New song" Background="#5b9bd5" Foreground="#ffffff" Padding="10,4" FontSize="10" HorizontalAlignment="Right"/>
+        <Button Content="Change" Background="#5b9bd5" Foreground="#ffffff" Padding="10,4" FontSize="10" HorizontalAlignment="Right"/>
+        <Button Content="Cancel" Background="#2f2f35" Foreground="#e8e8ec" Padding="10,4" FontSize="10" HorizontalAlignment="Right"/>
+        <Button Content="Edit" Background="#5b9bd5" Foreground="#ffffff" Padding="10,4" FontSize="10" HorizontalAlignment="Right"/>
+        <Button Content="Save" Background="#2f2f35" Foreground="#e8e8ec" Padding="10,4" FontSize="10" HorizontalAlignment="Right"/>
+        <Button Content="Delete" Background="#d95450" Foreground="#ffffff" Padding="10,4" FontSize="10" HorizontalAlignment="Right"/>
+        <Button Content="OK" Background="#5ab86c" Foreground="#ffffff" Padding="20,4" FontSize="11" HorizontalAlignment="Right"
+                Click="OkButton_OnClick"/>
       </StackPanel>
-    </ScrollViewer>
-
-    <!-- Bottom: OK button -->
-    <Border Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" Background="#252526" Padding="16,8" BorderBrush="#3f3f46" BorderThickness="0,1,0,0">
-      <Button Content="OK" Background="#4caf50" Foreground="White" Padding="24,8" FontSize="12" HorizontalAlignment="Right"
-              Click="OkButton_OnClick"/>
     </Border>
   </Grid>
 </Window>
