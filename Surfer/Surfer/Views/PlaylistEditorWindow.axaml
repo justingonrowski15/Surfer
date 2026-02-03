@@ -7,7 +7,7 @@
         Width="900" Height="600" MinWidth="700" MinHeight="450"
         WindowStartupLocation="CenterOwner"
         Background="#1c1c1f">
-  <Grid RowDefinitions="Auto,Auto,*" Margin="16">
+  <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" Margin="16">
     <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,8">
       <TextBlock Grid.Column="0" Text="{Binding StatusMessage}" Foreground="#a8a8b2" FontSize="12" VerticalAlignment="Center"/>
       <Button Grid.Column="1" Content="Load" Command="{Binding LoadCommand}" Background="#5b9bd5" Foreground="Black" Padding="12,6" Margin="0,0,8,0"/>
@@ -21,7 +21,22 @@
         <TextBox Grid.Column="3" Text="{Binding WhereClause}" Watermark="Where clause / GetPlaylistWhere result" Padding="6,4"/>
       </Grid>
     </Border>
-    <DataGrid Grid.Row="2" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}"
+    <Border Grid.Row="2" Background="#252526" Padding="8,6" CornerRadius="4" Margin="0,0,0,8">
+      <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,*">
+        <TextBlock Grid.Column="0" Text="Filter hour:" Foreground="#a8a8b2" VerticalAlignment="Center" Margin="0,0,8,0"/>
+        <TextBox Grid.Column="1" Text="{Binding FilterHourText}" Width="40" Padding="4,2" Margin="0,0,8,0"/>
+        <Button Grid.Column="2" Content="Filter" Command="{Binding ApplyFilterCommand}" Background="#2f2f35" Foreground="#e8e8ec" Padding="8,4" Margin="0,0,8,0"/>
+        <Button Grid.Column="3" Content="Clear filter" Command="{Binding ClearFilterCommand}" IsEnabled="{Binding IsFilterActive}" Background="#2f2f35" Foreground="#e8e8ec" Padding="8,4" Margin="0,0,12,0"/>
+        <TextBlock Grid.Column="4" Text="Find position:" Foreground="#a8a8b2" VerticalAlignment="Center" Margin="0,0,8,0"/>
+        <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="8">
+          <TextBox Text="{Binding FindHourText}" Width="36" Padding="4,2" Watermark="H"/>
+          <TextBox Text="{Binding FindItemIdText}" Width="50" Padding="4,2" Watermark="ItemId"/>
+          <ComboBox ItemsSource="{Binding FindTypeOptions}" SelectedItem="{Binding FindTypeText}" Width="40" Padding="4,2"/>
+          <Button Content="Find position" Command="{Binding FindPositionCommand}" Background="#2f2f35" Foreground="#e8e8ec" Padding="8,4"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+    <DataGrid Grid.Row="4" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}"
               IsReadOnly="True" Background="#252526" BorderThickness="0"
               CanUserReorderColumns="True" CanUserResizeColumns="True"
               GridLinesVisibility="Horizontal" BorderBrush="#3d3d44">
@@ -30,7 +45,9 @@
         <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="40"/>
         <DataGridTextColumn Header="ItemId" Binding="{Binding ItemId}" Width="60"/>
         <DataGridTextColumn Header="Title" Binding="{Binding Title}" Width="*"/>
+        <DataGridTextColumn Header="Position" Binding="{Binding Position}" Width="80"/>
         <DataGridTextColumn Header="Length" Binding="{Binding Length}" Width="80"/>
+        <DataGridTextColumn Header="SYSTEM" Binding="{Binding SystemFlag}" Width="60"/>
         <DataGridTextColumn Header="Hour" Binding="{Binding Hour}" Width="50"/>
       </DataGrid.Columns>
     </DataGrid>

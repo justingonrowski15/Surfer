@@ -28,6 +28,21 @@ public static class PermissionsService
         return ReadPermission(CurrentUserId, SurferJobId) == 1;
     }
 
+    /// <summary>Core: JobIDs for permission checks (ComUsers_Permissions_Extract).</summary>
+    public const int JobIdPlaylistEditor = 3;
+    public const int JobIdMusicScheduler = 6;
+    public const int JobIdCommercials = 8;
+    public const int JobIdNews = 9;
+    public const int JobIdSimpleCLX = 10;
+    public const int JobIdMAM = 12;
+
+    /// <summary>Whether current user has access to the given job. Admin bypass or Permission=1 allows.</summary>
+    public static bool HasAccessToJob(int jobId)
+    {
+        if (LoginDataGet.IsAdminBypass) return true;
+        return ReadPermission(CurrentUserId, jobId) == 1;
+    }
+
     /// <summary>Read permission for user/job from UserPermissions table. Returns 0 if no access or error.</summary>
     public static int ReadPermission(int userId, int jobId)
     {

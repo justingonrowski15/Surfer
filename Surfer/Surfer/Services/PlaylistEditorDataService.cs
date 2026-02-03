@@ -117,4 +117,22 @@ ORDER BY TABLE_NAME", conn);
             if (rows[i].Hour == whichHour + 1) return i;
         return 0;
     }
+
+    /// <summary>Core: getPositionInTemplate – find row index where Hour=selHour, ItemId=selItem, Type=selFlag (d=song, s=jingle).</summary>
+    public static int GetPositionInTemplate(IReadOnlyList<PlaylistRow> rows, string typeFlag, int selHour, int selItem)
+    {
+        string flag = (typeFlag ?? "d").Trim().ToLowerInvariant();
+        if (flag == "o" || flag == "j") flag = flag == "o" ? "d" : "s";
+        if (flag != "d" && flag != "s") flag = "d";
+        for (int i = 0; i < rows.Count; i++)
+        {
+            var r = rows[i];
+            if (r.Hour != selHour) continue;
+            if (r.ItemId != selItem) continue;
+            string t = (r.Type ?? "d").Trim().ToLowerInvariant();
+            if (t.Length > 0) t = t.Substring(0, 1);
+            if (t == flag) return i;
+        }
+        return -1;
+    }
 }

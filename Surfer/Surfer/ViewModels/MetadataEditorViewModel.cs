@@ -373,16 +373,50 @@ public partial class MetadataEditorViewModel : ViewModelBase
         StatusMessage = string.Empty;
     }
 
-    /// <summary>Core: PerformMetaDataAction("save") – persist song metadata to DB (songs only).</summary>
+    /// <summary>Core: PerformMetaDataAction("save") – persist metadata to DB (Song, Jingle, CLX, Voice) or INSERT new song.</summary>
     [RelayCommand]
     private async Task Save()
     {
-        if (_sourceItem is not SongItem song)
+        if (IsNewEntry && SoundType == "Song")
         {
-            StatusMessage = SoundType == "Song" ? "No item to save." : "Save is only implemented for songs.";
+            var (newId, insertError) = await MAMDataGet.InsertSongForMAMAsync(Title, ShortInfo, Year, Version).ConfigureAwait(false);
+            if (newId > 0)
+            {
+                IsNewEntry = false;
+                IsEditMode = false;
+                ItemId = $"D {newId}";
+                StatusMessage = "Saved (new song).";
+                ModifiedInfo = DateTime.Now.ToString("yyyy.MM.dd HH:mm:ss");
+            }
+            else
+                StatusMessage = insertError ?? "Insert failed.";
             return;
         }
-        var (success, error) = await MAMDataGet.SaveSongForMAMAsync(song.Id, Title, ShortInfo, Year, Version).ConfigureAwait(false);
+        if (_sourceItem == null)
+        {
+            StatusMessage = "No item to save.";
+            return;
+        }
+        bool success = false;
+        string? error = null;
+        switch (_sourceItem)
+        {
+            case SongItem song:
+                (success, error) = await MAMDataGet.SaveSongForMAMAsync(song.Id, Title, ShortInfo, Year, Version).ConfigureAwait(false);
+                break;
+            case JingleItem jingle:
+                (success, error) = await MAMDataGet.SaveJingleOrCLXForMAMAsync(jingle.Id, Title).ConfigureAwait(false);
+                break;
+            case CLXItem clx:
+                (success, error) = await MAMDataGet.SaveJingleOrCLXForMAMAsync(clx.Id, Title).ConfigureAwait(false);
+                break;
+            case VoiceItem voice:
+                (success, error) = await MAMDataGet.SaveVoiceForMAMAsync(voice.Id, Title).ConfigureAwait(false);
+                break;
+            default:
+                StatusMessage = "Save not supported for this item type.";
+                return;
+        }
         if (success)
         {
             IsEditMode = false;
@@ -393,7 +427,7 @@ public partial class MetadataEditorViewModel : ViewModelBase
             StatusMessage = error ?? "Save failed.";
     }
 
-    /// <summary>Core: PerformMetaDataAction("delete") – confirm then hard-delete (songs only).</summary>
+    /// <summary>Core: PerformMetaDataAction("delete") – confirm then hard-delete (Song, Jingle, CLX, Voice).</summary>
     [RelayCommand]
     private void Delete()
     {
@@ -402,21 +436,47 @@ public partial class MetadataEditorViewModel : ViewModelBase
             StatusMessage = "No item to delete.";
             return;
         }
-        if (_sourceItem is not SongItem song)
+        switch (_sourceItem)
         {
-            StatusMessage = "Delete is only implemented for songs.";
-            return;
+            case SongItem song:
+                RequestConfirmDelete?.Invoke("Delete this song?", confirmed => { if (confirmed) _ = DeleteSongConfirmedAsync(song.Id); });
+                break;
+            case JingleItem jingle:
+                RequestConfirmDelete?.Invoke("Delete this jingle?", confirmed => { if (confirmed) _ = DeleteJingleOrCLXConfirmedAsync(jingle.Id); });
+                break;
+            case CLXItem clx:
+                RequestConfirmDelete?.Invoke("Delete this CLX item?", confirmed => { if (confirmed) _ = DeleteJingleOrCLXConfirmedAsync(clx.Id); });
+                break;
+            case VoiceItem voice:
+                RequestConfirmDelete?.Invoke("Delete this voice item?", confirmed => { if (confirmed) _ = DeleteVoiceConfirmedAsync(voice.Id); });
+                break;
+            default:
+                StatusMessage = "Delete not supported for this item type.";
+                break;
         }
-        RequestConfirmDelete?.Invoke("Delete this item?", confirmed =>
-        {
-            if (!confirmed) return;
-            _ = DeleteConfirmedAsync(song.Id);
-        });
     }
 
-    private async Task DeleteConfirmedAsync(long songId)
+    private async Task DeleteSongConfirmedAsync(long songId)
     {
         var (success, error) = await MAMDataGet.DeleteSongForMAMAsync(songId).ConfigureAwait(false);
+        if (success)
+            RequestClose?.Invoke(true);
+        else
+            StatusMessage = error ?? "Delete failed.";
+    }
+
+    private async Task DeleteJingleOrCLXConfirmedAsync(long id)
+    {
+        var (success, error) = await MAMDataGet.DeleteJingleOrCLXForMAMAsync(id).ConfigureAwait(false);
+        if (success)
+            RequestClose?.Invoke(true);
+        else
+            StatusMessage = error ?? "Delete failed.";
+    }
+
+    private async Task DeleteVoiceConfirmedAsync(long id)
+    {
+        var (success, error) = await MAMDataGet.DeleteVoiceForMAMAsync(id).ConfigureAwait(false);
         if (success)
             RequestClose?.Invoke(true);
         else
@@ -457,6 +517,7 @@ public partial class MetadataEditorViewModel : ViewModelBase
             JingleItem => "Jingles",
             CLXItem => "CLX",
             VoiceItem => "Voice",
+            WavItem => "Wav",
             _ => "Song"
         };
         SoundType = soundType;
@@ -493,6 +554,14 @@ public partial class MetadataEditorViewModel : ViewModelBase
                 Title = v.Title;
                 Length = v.Length;
                 ModifiedInfo = v.LastModified;
+                break;
+            case WavItem w:
+                ItemTitle = w.FileName;
+                ItemId = "Wav";
+                Title = w.FileName;
+                Path = w.FullPath;
+                Length = w.Length;
+                ModifiedInfo = w.LastModified;
                 break;
             default:
                 ItemTitle = "Unknown";

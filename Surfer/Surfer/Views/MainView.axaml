@@ -18,37 +18,37 @@
         <TextBlock Grid.Column="0" Text="{Binding StationName}" Foreground="#e8e8ec" FontSize="14" VerticalAlignment="Center"/>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
           <ToggleButton Content="SB" IsChecked="{Binding IsSBChecked}" Background="#5b9bd5" Foreground="Black" Padding="12,4" FontSize="12"/>
-          <Button Content="Fade" Command="{Binding SelectTopButtonCommand}" CommandParameter="FadeEditor"
+          <Button Content="{Binding CaptionTopButtonFade}" Command="{Binding SelectTopButtonCommand}" CommandParameter="FadeEditor"
                     Background="{Binding SelectedTopButton, Converter={StaticResource TabToBrushConverter}, ConverterParameter=FadeEditor}"
                     Foreground="{Binding SelectedTopButton, Converter={StaticResource TabToForegroundConverter}, ConverterParameter=FadeEditor}"
-                    Padding="12,4" FontSize="12" ToolTip.Tip="Fade Editor"/>
-          <Button Content="Rec" Command="{Binding SelectTopButtonCommand}" CommandParameter="VoiceRecorder"
+                    Padding="12,4" FontSize="12" ToolTip.Tip="{Binding CaptionToolsFadeEditor}"/>
+          <Button Content="{Binding CaptionTopButtonRec}" Command="{Binding SelectTopButtonCommand}" CommandParameter="VoiceRecorder"
                     Background="{Binding SelectedTopButton, Converter={StaticResource TabToBrushConverter}, ConverterParameter=VoiceRecorder}"
                     Foreground="{Binding SelectedTopButton, Converter={StaticResource TabToForegroundConverter}, ConverterParameter=VoiceRecorder}"
-                    Padding="12,4" FontSize="12" ToolTip.Tip="Voice recorder"/>
-          <Button Content="Jingle" Command="{Binding SelectTopButtonCommand}" CommandParameter="JinglePalette"
+                    Padding="12,4" FontSize="12" ToolTip.Tip="{Binding CaptionToolsRecEditor}"/>
+          <Button Content="{Binding CaptionTopButtonJingle}" Command="{Binding SelectTopButtonCommand}" CommandParameter="JinglePalette"
                     Background="{Binding SelectedTopButton, Converter={StaticResource TabToBrushConverter}, ConverterParameter=JinglePalette}"
                     Foreground="{Binding SelectedTopButton, Converter={StaticResource TabToForegroundConverter}, ConverterParameter=JinglePalette}"
-                    Padding="12,4" FontSize="12" ToolTip.Tip="Jingle Palette"/>
+                    Padding="12,4" FontSize="12" ToolTip.Tip="{Binding CaptionToolsJinglePalette}"/>
         </StackPanel>
         <Menu Grid.Column="2" Background="Transparent" VerticalAlignment="Center">
-          <MenuItem Header="Tools" Foreground="#e8e8ec">
-            <MenuItem Header="Settings" Command="{Binding OpenSettingsCommand}"/>
-            <MenuItem Header="Playlist Editor" Command="{Binding OpenPlaylistEditorCommand}"/>
-            <MenuItem Header="Fade Editor" Command="{Binding OpenFadeEditorCommand}"/>
-            <MenuItem Header="Cue Editor" Command="{Binding OpenCueEditorCommand}"/>
-            <MenuItem Header="Rec Editor" Command="{Binding OpenRecEditorCommand}"/>
-            <MenuItem Header="Music Scheduler" Command="{Binding OpenMusicSchedulerCommand}"/>
-            <MenuItem Header="MetaData Search" Command="{Binding OpenMetaDataSearchCommand}"/>
-            <MenuItem Header="Grouping" Command="{Binding OpenGroupingCommand}"/>
-            <MenuItem Header="Categorization" Command="{Binding OpenCategorizationCommand}"/>
-            <MenuItem Header="SwitchOut / Copy" Command="{Binding OpenSwitchOutCommand}"/>
-            <MenuItem Header="Commercials" Command="{Binding OpenCommercialsCommand}"/>
-            <MenuItem Header="News" Command="{Binding OpenNewsCommand}"/>
-            <MenuItem Header="Update" Command="{Binding OpenUpdateCommand}"/>
+          <MenuItem Header="{Binding CaptionToolsMenu}" Foreground="#e8e8ec">
+            <MenuItem Header="{Binding CaptionToolsSettings}" Command="{Binding OpenSettingsCommand}" IsEnabled="{Binding CanOpenSettings}"/>
+            <MenuItem Header="{Binding CaptionToolsPlaylistEditor}" Command="{Binding OpenPlaylistEditorCommand}" IsEnabled="{Binding CanOpenPlaylistEditor}"/>
+            <MenuItem Header="{Binding CaptionToolsFadeEditor}" Command="{Binding OpenFadeEditorCommand}" IsEnabled="{Binding CanOpenFadeEditor}"/>
+            <MenuItem Header="{Binding CaptionToolsCueEditor}" Command="{Binding OpenCueEditorCommand}" IsEnabled="{Binding CanOpenCueEditor}"/>
+            <MenuItem Header="{Binding CaptionToolsRecEditor}" Command="{Binding OpenRecEditorCommand}" IsEnabled="{Binding CanOpenRecEditor}"/>
+            <MenuItem Header="{Binding CaptionToolsMusicScheduler}" Command="{Binding OpenMusicSchedulerCommand}" IsEnabled="{Binding CanOpenMusicScheduler}"/>
+            <MenuItem Header="{Binding CaptionToolsMetaDataSearch}" Command="{Binding OpenMetaDataSearchCommand}" IsEnabled="{Binding CanOpenMetaDataSearch}"/>
+            <MenuItem Header="{Binding CaptionToolsGrouping}" Command="{Binding OpenGroupingCommand}" IsEnabled="{Binding CanOpenGrouping}"/>
+            <MenuItem Header="{Binding CaptionToolsCategorization}" Command="{Binding OpenCategorizationCommand}" IsEnabled="{Binding CanOpenCategorization}"/>
+            <MenuItem Header="{Binding CaptionToolsSwitchOut}" Command="{Binding OpenSwitchOutCommand}" IsEnabled="{Binding CanOpenSwitchOut}"/>
+            <MenuItem Header="{Binding CaptionToolsCommercials}" Command="{Binding OpenCommercialsCommand}" IsEnabled="{Binding CanOpenCommercials}"/>
+            <MenuItem Header="{Binding CaptionToolsNews}" Command="{Binding OpenNewsCommand}" IsEnabled="{Binding CanOpenNews}"/>
+            <MenuItem Header="{Binding CaptionToolsUpdate}" Command="{Binding OpenUpdateCommand}" IsEnabled="{Binding CanOpenUpdate}"/>
           </MenuItem>
         </Menu>
-        <Button Grid.Column="3" Content="ON AIR" Background="#c42b1c" Foreground="#e8e8ec" Padding="16,6" FontWeight="Bold"/>
+        <Button Grid.Column="3" Content="{Binding CaptionOnAir}" Background="#c42b1c" Foreground="#e8e8ec" Padding="16,6" FontWeight="Bold"/>
       </Grid>
     </Border>
 
@@ -58,27 +58,27 @@
       <Border Grid.Row="0" Background="#252526" Padding="8,4" BorderBrush="#3d3d44" BorderThickness="0,0,0,1">
         <Grid RowDefinitions="Auto" ColumnDefinitions="Auto,*,Auto">
           <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Spacing="4">
-            <Button Content="Songs" Command="{Binding SelectTabCommand}" CommandParameter="Songs"
+            <Button Content="{Binding CaptionTabSongs}" Command="{Binding SelectTabCommand}" CommandParameter="Songs"
                     Background="{Binding SelectedTab, Converter={StaticResource TabToBrushConverter}, ConverterParameter=Songs}"
                     Foreground="{Binding SelectedTab, Converter={StaticResource TabToForegroundConverter}, ConverterParameter=Songs}"
                     Padding="16,8" FontSize="12"/>
-            <Button Content="Wavs" Command="{Binding SelectTabCommand}" CommandParameter="Wavs"
+            <Button Content="{Binding CaptionTabWavs}" Command="{Binding SelectTabCommand}" CommandParameter="Wavs"
                     Background="{Binding SelectedTab, Converter={StaticResource TabToBrushConverter}, ConverterParameter=Wavs}"
                     Foreground="{Binding SelectedTab, Converter={StaticResource TabToForegroundConverter}, ConverterParameter=Wavs}"
                     Padding="16,8" FontSize="12"/>
-            <Button Content="Jingles" Command="{Binding SelectTabCommand}" CommandParameter="Jingles"
+            <Button Content="{Binding CaptionTabJingles}" Command="{Binding SelectTabCommand}" CommandParameter="Jingles"
                     Background="{Binding SelectedTab, Converter={StaticResource TabToBrushConverter}, ConverterParameter=Jingles}"
                     Foreground="{Binding SelectedTab, Converter={StaticResource TabToForegroundConverter}, ConverterParameter=Jingles}"
                     Padding="16,8" FontSize="12"/>
-            <Button Content="CLX" Command="{Binding SelectTabCommand}" CommandParameter="CLX"
+            <Button Content="{Binding CaptionTabCLX}" Command="{Binding SelectTabCommand}" CommandParameter="CLX"
                     Background="{Binding SelectedTab, Converter={StaticResource TabToBrushConverter}, ConverterParameter=CLX}"
                     Foreground="{Binding SelectedTab, Converter={StaticResource TabToForegroundConverter}, ConverterParameter=CLX}"
                     Padding="16,8" FontSize="12"/>
-            <Button Content="Voice" Command="{Binding SelectTabCommand}" CommandParameter="Voice"
+            <Button Content="{Binding CaptionTabVoice}" Command="{Binding SelectTabCommand}" CommandParameter="Voice"
                     Background="{Binding SelectedTab, Converter={StaticResource TabToBrushConverter}, ConverterParameter=Voice}"
                     Foreground="{Binding SelectedTab, Converter={StaticResource TabToForegroundConverter}, ConverterParameter=Voice}"
                     Padding="16,8" FontSize="12"/>
-            <Button Content="Info" Command="{Binding SelectTabCommand}" CommandParameter="Info"
+            <Button Content="{Binding CaptionTabInfo}" Command="{Binding SelectTabCommand}" CommandParameter="Info"
                     Background="{Binding SelectedTab, Converter={StaticResource TabToBrushConverter}, ConverterParameter=Info}"
                     Foreground="{Binding SelectedTab, Converter={StaticResource TabToForegroundConverter}, ConverterParameter=Info}"
                     Padding="16,8" FontSize="12"/>
@@ -88,8 +88,8 @@
             <Button Content="≡" Background="#2f2f35" Foreground="#a8a8b2" Padding="8,4"/>
             <Button Content="+" Background="#2f2f35" Foreground="#a8a8b2" Padding="8,4"/>
             <Button Content="🗑" Background="#2f2f35" Foreground="#a8a8b2" Padding="8,4"/>
-            <TextBox Text="{Binding SearchText}" Watermark="Search" Width="200" Background="#2f2f35" Foreground="#e8e8ec" Padding="8,6"/>
-            <Button Content="Advanced search" Background="#2f2f35" Foreground="#a8a8b2" Padding="12,6"/>
+            <TextBox Text="{Binding SearchText}" Watermark="{Binding CaptionSearchWatermark}" Width="200" Background="#2f2f35" Foreground="#e8e8ec" Padding="8,6"/>
+            <Button Content="{Binding CaptionAdvancedSearch}" Background="#2f2f35" Foreground="#a8a8b2" Padding="12,6"/>
           </StackPanel>
         </Grid>
       </Border>
@@ -101,7 +101,7 @@
         <!-- Songs: Category panel -->
         <Border IsVisible="{Binding ShowSongsContent}" Background="#252526" BorderBrush="#3d3d44" BorderThickness="0,0,1,0" Padding="8">
           <StackPanel>
-            <TextBlock Text="Category" Foreground="#e8e8ec" FontSize="12" Margin="0,0,0,8"/>
+            <TextBlock Text="{Binding CaptionCategory}" Foreground="#e8e8ec" FontSize="12" Margin="0,0,0,8"/>
             <ListBox ItemsSource="{Binding Categories}"
                      SelectedItem="{Binding SelectedCategoryItem}"
                      IsVisible="{Binding ShowCategoriesList}"
@@ -121,7 +121,7 @@
                          Foreground="#f14c4c"
                          FontSize="12"
                          TextWrapping="Wrap"/>
-              <Button Content="Reload"
+              <Button Content="{Binding CaptionReload}"
                       Command="{Binding ReloadDataCommand}"
                       Background="#5b9bd5"
                       Foreground="#252526"
@@ -153,7 +153,7 @@
                          Foreground="#f14c4c"
                          FontSize="12"
                          TextWrapping="Wrap"/>
-              <Button Content="Reload"
+              <Button Content="{Binding CaptionReload}"
                       Command="{Binding ReloadWavsCommand}"
                       Background="#5b9bd5"
                       Foreground="#252526"
@@ -165,7 +165,7 @@
         <!-- Jingles: Jingle category panel -->
         <Border IsVisible="{Binding ShowJinglesContent}" Background="#252526" BorderBrush="#3d3d44" BorderThickness="0,0,1,0" Padding="8">
           <StackPanel>
-            <TextBlock Text="Jingle category" Foreground="#e8e8ec" FontSize="12" Margin="0,0,0,8"/>
+            <TextBlock Text="{Binding CaptionJingleCategory}" Foreground="#e8e8ec" FontSize="12" Margin="0,0,0,8"/>
             <ListBox ItemsSource="{Binding JingleCategories}"
                      SelectedItem="{Binding SelectedJingleCategory}"
                      IsVisible="{Binding ShowJinglesCategoryList}"
@@ -185,7 +185,7 @@
                          Foreground="#f14c4c"
                          FontSize="12"
                          TextWrapping="Wrap"/>
-              <Button Content="Reload"
+              <Button Content="{Binding CaptionReload}"
                       Command="{Binding ReloadJinglesCommand}"
                       Background="#5b9bd5"
                       Foreground="#252526"
@@ -217,7 +217,7 @@
                          Foreground="#f14c4c"
                          FontSize="12"
                          TextWrapping="Wrap"/>
-              <Button Content="Reload"
+              <Button Content="{Binding CaptionReload}"
                       Command="{Binding ReloadCLXCommand}"
                       Background="#5b9bd5"
                       Foreground="#252526"
@@ -229,7 +229,7 @@
         <!-- Voice: Voice category panel -->
         <Border IsVisible="{Binding ShowVoiceContent}" Background="#252526" BorderBrush="#3d3d44" BorderThickness="0,0,1,0" Padding="8">
           <StackPanel>
-            <TextBlock Text="Voice category" Foreground="#e8e8ec" FontSize="12" Margin="0,0,0,8"/>
+            <TextBlock Text="{Binding CaptionVoiceCategory}" Foreground="#e8e8ec" FontSize="12" Margin="0,0,0,8"/>
             <ListBox ItemsSource="{Binding VoiceCategories}"
                      SelectedItem="{Binding SelectedVoiceCategory}"
                      IsVisible="{Binding ShowVoiceCategoryList}"
@@ -249,7 +249,7 @@
                          Foreground="#f14c4c"
                          FontSize="12"
                          TextWrapping="Wrap"/>
-              <Button Content="Reload"
+              <Button Content="{Binding CaptionReload}"
                       Command="{Binding ReloadVoiceCommand}"
                       Background="#5b9bd5"
                       Foreground="#252526"
@@ -291,7 +291,7 @@
             <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
               <TextBlock Grid.Column="0" Text="{Binding ListTitle}" Foreground="#e8e8ec" FontSize="12" VerticalAlignment="Center"/>
               <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                <TextBlock Text="Order" Foreground="#a8a8b2" FontSize="12" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding CaptionOrder}" Foreground="#a8a8b2" FontSize="12" VerticalAlignment="Center"/>
                 <ComboBox ItemsSource="{Binding SortOptions}"
                           SelectedItem="{Binding SelectedSortField}"
                           Width="120"
@@ -312,7 +312,7 @@
               <ProgressBar IsIndeterminate="True"
                            Width="200"
                            Height="8"/>
-              <TextBlock Text="Loading..."
+              <TextBlock Text="{Binding CaptionLoading}"
                          Foreground="#a8a8b2"
                          FontSize="12"
                          HorizontalAlignment="Center"/>
@@ -335,13 +335,14 @@
                       </StackPanel>
                       <TextBlock Grid.Column="2" Text="{Binding Intro}" Foreground="#a8a8b2" FontSize="12" VerticalAlignment="Center" MinWidth="40" Margin="0,0,12,0"/>
                       <StackPanel Grid.Column="3" VerticalAlignment="Center" Orientation="Horizontal" Spacing="4" Margin="0,0,12,0">
-                        <TextBlock Text="Status" Foreground="#6c6c74" FontSize="11" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).CaptionStatus}" Foreground="#6c6c74" FontSize="11" VerticalAlignment="Center"/>
                         <TextBlock Text=":" Foreground="#6c6c74" FontSize="11" VerticalAlignment="Center"/>
                         <TextBlock Text="{Binding Valid}" Foreground="#a8a8b2" FontSize="11" VerticalAlignment="Center"/>
                       </StackPanel>
-                      <Button Grid.Column="4" Content="MAM" Background="#2f2f35" Foreground="#a8a8b2" Padding="10,6" FontSize="11" VerticalAlignment="Center"
+                      <Button Grid.Column="4" Content="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).CaptionMAM}" Background="#2f2f35" Foreground="#a8a8b2" Padding="10,6" FontSize="11" VerticalAlignment="Center"
                               Command="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).OpenMetadataEditorCommand}"
-                              CommandParameter="{Binding}"/>
+                              CommandParameter="{Binding}"
+                              IsEnabled="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).CanOpenMAM}"/>
                     </Grid>
                   </Border>
                 </DataTemplate>
@@ -356,7 +357,7 @@
                          Foreground="#f14c4c"
                          FontSize="12"
                          TextWrapping="Wrap"/>
-              <Button Content="Reload"
+              <Button Content="{Binding CaptionReload}"
                       Command="{Binding ReloadDataCommand}"
                       Background="#5b9bd5"
                       Foreground="#252526"
@@ -396,7 +397,7 @@
               <ProgressBar IsIndeterminate="True"
                            Width="200"
                            Height="8"/>
-              <TextBlock Text="Loading..."
+              <TextBlock Text="{Binding CaptionLoading}"
                          Foreground="#a8a8b2"
                          FontSize="12"
                          HorizontalAlignment="Center"/>
@@ -433,7 +434,7 @@
                          Foreground="#f14c4c"
                          FontSize="12"
                          TextWrapping="Wrap"/>
-              <Button Content="Reload"
+              <Button Content="{Binding CaptionReload}"
                       Command="{Binding ReloadWavsCommand}"
                       Background="#5b9bd5"
                       Foreground="#252526"
@@ -471,7 +472,7 @@
               <ProgressBar IsIndeterminate="True"
                            Width="200"
                            Height="8"/>
-              <TextBlock Text="Loading..."
+              <TextBlock Text="{Binding CaptionLoading}"
                          Foreground="#a8a8b2"
                          FontSize="12"
                          HorizontalAlignment="Center"/>
@@ -497,9 +498,10 @@
                         <TextBlock Text="intro: " Foreground="#6c6c74" FontSize="11"/>
                         <TextBlock Text="{Binding Intro}" Foreground="#6c6c74" FontSize="11"/>
                       </StackPanel>
-                      <Button Grid.Column="4" Content="MAM" Background="#2f2f35" Foreground="#a8a8b2" Padding="10,6" FontSize="11" VerticalAlignment="Center"
+                      <Button Grid.Column="4" Content="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).CaptionMAM}" Background="#2f2f35" Foreground="#a8a8b2" Padding="10,6" FontSize="11" VerticalAlignment="Center"
                               Command="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).OpenMetadataEditorCommand}"
-                              CommandParameter="{Binding}"/>
+                              CommandParameter="{Binding}"
+                              IsEnabled="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).CanOpenMAM}"/>
                     </Grid>
                   </Border>
                 </DataTemplate>
@@ -514,7 +516,7 @@
                          Foreground="#f14c4c"
                          FontSize="12"
                          TextWrapping="Wrap"/>
-              <Button Content="Reload"
+              <Button Content="{Binding CaptionReload}"
                       Command="{Binding ReloadJinglesCommand}"
                       Background="#5b9bd5"
                       Foreground="#252526"
@@ -552,7 +554,7 @@
               <ProgressBar IsIndeterminate="True"
                            Width="200"
                            Height="8"/>
-              <TextBlock Text="Loading..."
+              <TextBlock Text="{Binding CaptionLoading}"
                          Foreground="#a8a8b2"
                          FontSize="12"
                          HorizontalAlignment="Center"/>
@@ -574,7 +576,7 @@
                         <TextBlock Text="{Binding LengthAndModifiedLine}" Foreground="#6c6c74" FontSize="11" TextTrimming="CharacterEllipsis"/>
                       </StackPanel>
                       <TextBlock Grid.Column="2" Text="{Binding Length}" Foreground="#a8a8b2" FontSize="12" VerticalAlignment="Center" MinWidth="40" Margin="0,0,12,0"/>
-                      <Button Grid.Column="3" Content="MAM" Background="#2f2f35" Foreground="#a8a8b2" Padding="10,6" FontSize="11" VerticalAlignment="Center"
+                      <Button Grid.Column="3" Content="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).CaptionMAM}" Background="#2f2f35" Foreground="#a8a8b2" Padding="10,6" FontSize="11" VerticalAlignment="Center"
                               Command="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).OpenMetadataEditorCommand}"
                               CommandParameter="{Binding}"/>
                     </Grid>
@@ -591,7 +593,7 @@
                          Foreground="#f14c4c"
                          FontSize="12"
                          TextWrapping="Wrap"/>
-              <Button Content="Reload"
+              <Button Content="{Binding CaptionReload}"
                       Command="{Binding ReloadCLXCommand}"
                       Background="#5b9bd5"
                       Foreground="#252526"
@@ -633,7 +635,7 @@
                        HorizontalAlignment="Center"
                        Spacing="12">
               <ProgressBar IsIndeterminate="True" Width="200" Height="8"/>
-              <TextBlock Text="Loading..." Foreground="#a8a8b2" FontSize="12" HorizontalAlignment="Center"/>
+              <TextBlock Text="{Binding CaptionLoading}" Foreground="#a8a8b2" FontSize="12" HorizontalAlignment="Center"/>
             </StackPanel>
             <ListBox Grid.Row="2"
                      ItemsSource="{Binding VoiceItems}"
@@ -654,9 +656,10 @@
                       <TextBlock Grid.Column="2" Text="{Binding Length}" Foreground="#a8a8b2" FontSize="12" VerticalAlignment="Center" MinWidth="40" Margin="0,0,12,0"/>
                       <TextBlock Grid.Column="3" Text="{Binding AudioFormat}" Foreground="#6c6c74" FontSize="11" VerticalAlignment="Center" Margin="0,0,12,0"/>
                       <TextBlock Grid.Column="4" Text="{Binding State}" Foreground="#6c6c74" FontSize="11" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                      <Button Grid.Column="5" Content="MAM" Background="#2f2f35" Foreground="#a8a8b2" Padding="10,6" FontSize="11" VerticalAlignment="Center"
+                      <Button Grid.Column="5" Content="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).CaptionMAM}" Background="#2f2f35" Foreground="#a8a8b2" Padding="10,6" FontSize="11" VerticalAlignment="Center"
                               Command="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).OpenMetadataEditorCommand}"
-                              CommandParameter="{Binding}"/>
+                              CommandParameter="{Binding}"
+                              IsEnabled="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).CanOpenMAM}"/>
                     </Grid>
                   </Border>
                 </DataTemplate>
@@ -671,7 +674,7 @@
                          Foreground="#f14c4c"
                          FontSize="12"
                          TextWrapping="Wrap"/>
-              <Button Content="Reload"
+              <Button Content="{Binding CaptionReload}"
                       Command="{Binding ReloadVoiceCommand}"
                       Background="#5b9bd5"
                       Foreground="#252526"
@@ -736,14 +739,15 @@
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <Button Content="Teaser" Background="#2f2f35" Foreground="#a8a8b2" Padding="10,6" FontSize="11"/>
                 <Button Content="Cue" Background="#2f2f35" Foreground="#a8a8b2" Padding="10,6" FontSize="11"/>
-                <Button Content="MAM" Background="#2f2f35" Foreground="#a8a8b2" Padding="10,6" FontSize="11" HorizontalAlignment="Right"/>
+                <Button Content="{Binding CaptionMAM}" Command="{Binding OpenMetadataEditorCommand}" CommandParameter="{Binding SelectedSong}"
+                        IsEnabled="{Binding CanOpenMAMWithSelectedSong}" Background="#2f2f35" Foreground="#a8a8b2" Padding="10,6" FontSize="11" HorizontalAlignment="Right"/>
               </StackPanel>
             </StackPanel>
           </Grid>
         </Border>
         <!-- Wavs: Wav details (reference: path + duration as "00 hour 00 minutes 03 seconds") -->
         <Border IsVisible="{Binding ShowWavsContent}" Background="#252526" BorderBrush="#3d3d44" BorderThickness="1,0,0,0" Padding="12">
-          <Grid RowDefinitions="Auto,*">
+          <Grid RowDefinitions="Auto,*,Auto">
             <TextBlock Grid.Row="0" Text="Wav details" Foreground="#e8e8ec" FontSize="13" Margin="0,0,0,10"/>
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
               <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" HorizontalAlignment="Stretch" MinWidth="0">
@@ -753,11 +757,15 @@
                 <Border Grid.Row="1" Grid.Column="1" Background="#2f2f35" Padding="6" Margin="0,0,0,4" HorizontalAlignment="Stretch" MinWidth="0"><TextBlock Text="{Binding DetailWavDurationLong}" Foreground="#e8e8ec" FontSize="11"/></Border>
               </Grid>
             </ScrollViewer>
+            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+              <Button Content="{Binding CaptionMAM}" Command="{Binding OpenMetadataEditorCommand}" CommandParameter="{Binding SelectedWavItem}"
+                      IsEnabled="{Binding CanOpenMAMWithSelectedWav}" Background="#2f2f35" Foreground="#a8a8b2" Padding="10,6" FontSize="11" HorizontalAlignment="Right"/>
+            </StackPanel>
           </Grid>
         </Border>
         <!-- Jingles: Jingle details (consistent with Songs) -->
         <Border IsVisible="{Binding ShowJinglesContent}" Background="#252526" BorderBrush="#3d3d44" BorderThickness="1,0,0,0" Padding="12">
-          <Grid RowDefinitions="Auto,*">
+          <Grid RowDefinitions="Auto,*,Auto">
             <TextBlock Grid.Row="0" Text="Jingle details" Foreground="#e8e8ec" FontSize="13" Margin="0,0,0,10"/>
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
               <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" HorizontalAlignment="Stretch" MinWidth="0">
@@ -787,11 +795,15 @@
                 <Border Grid.Row="11" Grid.Column="1" Background="#2f2f35" Padding="6" Margin="0,0,0,4" HorizontalAlignment="Stretch" MinWidth="0"><TextBlock Text="{Binding DetailOrigin}" Foreground="#e8e8ec" FontSize="11"/></Border>
               </Grid>
             </ScrollViewer>
+            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+              <Button Content="{Binding CaptionMAM}" Command="{Binding OpenMetadataEditorCommand}" CommandParameter="{Binding SelectedJingle}"
+                      IsEnabled="{Binding CanOpenMAMWithSelectedJingle}" Background="#2f2f35" Foreground="#a8a8b2" Padding="10,6" FontSize="11" HorizontalAlignment="Right"/>
+            </StackPanel>
           </Grid>
         </Border>
         <!-- CLX: CLX details (consistent + Opener, Bed/loop, Vish, Closer) -->
         <Border IsVisible="{Binding ShowCLXContent}" Background="#252526" BorderBrush="#3d3d44" BorderThickness="1,0,0,0" Padding="12">
-          <Grid RowDefinitions="Auto,*">
+          <Grid RowDefinitions="Auto,*,Auto">
             <TextBlock Grid.Row="0" Text="{Binding DetailCLXHeader}" Foreground="#e8e8ec" FontSize="13" Margin="0,0,0,10"/>
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
               <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" HorizontalAlignment="Stretch" MinWidth="0">
@@ -829,11 +841,15 @@
                 <Border Grid.Row="15" Grid.Column="1" Background="#2f2f35" Padding="6" Margin="0,0,0,4" HorizontalAlignment="Stretch" MinWidth="0"><TextBlock Text="{Binding DetailCLXCloser}" Foreground="#e8e8ec" FontSize="11" TextTrimming="CharacterEllipsis"/></Border>
               </Grid>
             </ScrollViewer>
+            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+              <Button Content="{Binding CaptionMAM}" Command="{Binding OpenMetadataEditorCommand}" CommandParameter="{Binding SelectedCLXItem}"
+                      IsEnabled="{Binding CanOpenMAMWithSelectedCLX}" Background="#2f2f35" Foreground="#a8a8b2" Padding="10,6" FontSize="11" HorizontalAlignment="Right"/>
+            </StackPanel>
           </Grid>
         </Border>
         <!-- Voice: Voice details (consistent with Songs) -->
         <Border IsVisible="{Binding ShowVoiceContent}" Background="#252526" BorderBrush="#3d3d44" BorderThickness="1,0,0,0" Padding="12">
-          <Grid RowDefinitions="Auto,*">
+          <Grid RowDefinitions="Auto,*,Auto">
             <TextBlock Grid.Row="0" Text="{Binding DetailVoiceHeader}" Foreground="#e8e8ec" FontSize="13" Margin="0,0,0,10"/>
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
               <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" HorizontalAlignment="Stretch" MinWidth="0">
@@ -863,6 +879,10 @@
                 <Border Grid.Row="11" Grid.Column="1" Background="#2f2f35" Padding="6" Margin="0,0,0,4" HorizontalAlignment="Stretch" MinWidth="0"><TextBlock Text="{Binding DetailOrigin}" Foreground="#e8e8ec" FontSize="11"/></Border>
               </Grid>
             </ScrollViewer>
+            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+              <Button Content="{Binding CaptionMAM}" Command="{Binding OpenMetadataEditorCommand}" CommandParameter="{Binding SelectedVoiceItem}"
+                      IsEnabled="{Binding CanOpenMAMWithSelectedVoice}" Background="#2f2f35" Foreground="#a8a8b2" Padding="10,6" FontSize="11" HorizontalAlignment="Right"/>
+            </StackPanel>
           </Grid>
         </Border>
         <!-- Info: Info details (Title, length, then Text / Stream / SwitchOut) -->
@@ -920,7 +940,7 @@
         <Border x:Name="BottomPanelResizeGrip" Grid.Row="0" Height="8" Background="Transparent" VerticalAlignment="Top" Margin="-8,0,0,0" Padding="8,0,8,0"/>
         <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,6,0,6">
           <TextBlock Grid.Column="0" Text="{Binding SelectedTopButton}" Foreground="#a8a8b2" FontSize="12" VerticalAlignment="Center"/>
-          <Button Grid.Column="1" Content="✕ Close" Command="{Binding SelectTopButtonCommand}" CommandParameter="" Background="#2f2f35" Foreground="#e8e8ec" Padding="8,4" FontSize="11"/>
+          <Button Grid.Column="1" Content="{Binding CaptionCloseButton}" Command="{Binding SelectTopButtonCommand}" CommandParameter="" Background="#2f2f35" Foreground="#e8e8ec" Padding="8,4" FontSize="11"/>
         </Grid>
         <Border Grid.Row="2" Background="#1c1c1f" CornerRadius="4" Padding="12">
           <StackPanel Spacing="8">

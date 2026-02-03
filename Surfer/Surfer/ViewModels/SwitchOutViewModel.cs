@@ -47,13 +47,25 @@ public partial class SwitchOutViewModel : ViewModelBase
             StatusMessage = "Select a radio first.";
             return;
         }
-        var (ok, err) = SwitchOutDataService.ProcessCopyDispo(SelectedRadio.RadioId, SelectedRadio.ShortTitle, BasePath);
+        var targetPath = !string.IsNullOrWhiteSpace(SelectedRadio.Path) ? SelectedRadio.Path : BasePath;
+        var (ok, err) = SwitchOutDataService.ProcessCopyDispo(SelectedRadio.RadioId, SelectedRadio.ShortTitle, targetPath);
         if (ok)
-            StatusMessage = $"Dispo paths created for {SelectedRadio.Title}.";
+        {
+            SwitchOutDataService.SaveRadioPaths(Radios);
+            StatusMessage = $"Copy/dispo completed for {SelectedRadio.Title}.";
+        }
         else
         {
             LastError = err;
             StatusMessage = "Copy/dispo failed.";
         }
+    }
+
+    /// <summary>Save current grid paths to INI without running copy.</summary>
+    [RelayCommand]
+    private void SavePaths()
+    {
+        SwitchOutDataService.SaveRadioPaths(Radios);
+        StatusMessage = "Paths saved.";
     }
 }

@@ -840,6 +840,53 @@ public static class D42DataService
         }
     }
 
+    /// <summary>Core: new song INSERT – insert row with Title, ShortInfo, Year, Version; returns new id or 0.</summary>
+    public static async Task<(long NewId, string? ErrorMessage)> InsertSongAsync(string title, string shortInfo, string year, string version, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            SongDetailSchemaInfo? schema = _songDetailSchema;
+            if (schema == null)
+            {
+                await using var connForSchema = new SqlConnection(ConnectionString);
+                await connForSchema.OpenAsync(cancellationToken).ConfigureAwait(false);
+                string tableName = "t42Song";
+                var exists = await TableExistsAsync(connForSchema, tableName, cancellationToken).ConfigureAwait(false);
+                if (!exists) { tableName = "dt42song"; exists = await TableExistsAsync(connForSchema, tableName, cancellationToken).ConfigureAwait(false); }
+                if (!exists) return (0, "Song table not found.");
+                var keyCol = await ColumnExistsAsync(connForSchema, tableName, "dataID", cancellationToken).ConfigureAwait(false) ? "dataID" : "ID";
+                var hasVersionCol = await ColumnExistsAsync(connForSchema, tableName, "md_00_Version", cancellationToken).ConfigureAwait(false);
+                var hasShortInfoCol = await ColumnExistsAsync(connForSchema, tableName, "md_01_ShortInfo", cancellationToken).ConfigureAwait(false);
+                var hasYearCol = await ColumnExistsAsync(connForSchema, tableName, "md_00_Year", cancellationToken).ConfigureAwait(false);
+                schema = new SongDetailSchemaInfo(tableName, keyCol, false, hasVersionCol, hasShortInfoCol, false, hasYearCol, false, false, false, false, false, false, false, false, false, false, false);
+                lock (SchemaLock) { _songDetailSchema ??= schema; }
+            }
+            var cols = new List<string> { "md_00_Title" };
+            var vals = new List<string> { "@Title" };
+            if (schema.HasShortInfoCol) { cols.Add("md_01_ShortInfo"); vals.Add("@ShortInfo"); }
+            if (schema.HasYearCol) { cols.Add("md_00_Year"); vals.Add("@Year"); }
+            if (schema.HasVersionCol) { cols.Add("md_00_Version"); vals.Add("@Version"); }
+            var colList = string.Join(", ", cols);
+            var valList = string.Join(", ", vals);
+            var sql = $"INSERT INTO [{schema.TableName}] ({colList}) OUTPUT INSERTED.[{schema.KeyCol}] VALUES ({valList})";
+            await using var connection = new SqlConnection(ConnectionString);
+            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+            await using var cmd = new SqlCommand(sql, connection);
+            cmd.Parameters.AddWithValue("@Title", (object?)title ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@ShortInfo", (object?)shortInfo ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@Year", (object?)year ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@Version", (object?)version ?? DBNull.Value);
+            var result = await cmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+            var newId = result != null && result != DBNull.Value ? Convert.ToInt64(result) : 0L;
+            return (newId, newId > 0 ? null : "Insert did not return id.");
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"D42DataService InsertSong: {ex.Message}");
+            return (0, ex.Message);
+        }
+    }
+
     /// <summary>Core: recordDelete_Songs – hard delete song by id.</summary>
     public static async Task<(bool Success, string? ErrorMessage)> DeleteSongAsync(long songId, CancellationToken cancellationToken = default)
     {
@@ -869,6 +916,102 @@ public static class D42DataService
         catch (Exception ex)
         {
             SoundBrowserErrorLog.ErrorLogWrite("ERR", $"D42DataService DeleteSong: {ex.Message}");
+            return (false, ex.Message);
+        }
+    }
+
+    /// <summary>Core: update jingle/CLX (dt42Jingle/t42Jingle) – title only.</summary>
+    public static async Task<(bool Success, string? ErrorMessage)> UpdateJingleOrCLXDetailAsync(long id, string title, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await using var conn = new SqlConnection(ConnectionString);
+            await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
+            string tableName = await TableExistsAsync(conn, "dt42Jingle", cancellationToken).ConfigureAwait(false) ? "dt42Jingle" : (await TableExistsAsync(conn, "t42Jingle", cancellationToken).ConfigureAwait(false) ? "t42Jingle" : null);
+            if (tableName == null) return (false, "Jingle table not found.");
+            var keyCol = await ColumnExistsAsync(conn, tableName, "dataID", cancellationToken).ConfigureAwait(false) ? "dataID" : "ID";
+            var titleCol = await ColumnExistsAsync(conn, tableName, "md_00_Title", cancellationToken).ConfigureAwait(false) ? "md_00_Title" : "Title";
+            var sql = $"UPDATE [{tableName}] SET [{titleCol}] = @Title WHERE [{keyCol}] = @id";
+            await using var cmd = new SqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("@id", id);
+            cmd.Parameters.AddWithValue("@Title", (object?)title ?? DBNull.Value);
+            await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            return (true, null);
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"D42DataService UpdateJingleOrCLX: {ex.Message}");
+            return (false, ex.Message);
+        }
+    }
+
+    /// <summary>Core: delete jingle/CLX by id (dt42Jingle/t42Jingle).</summary>
+    public static async Task<(bool Success, string? ErrorMessage)> DeleteJingleOrCLXAsync(long id, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await using var conn = new SqlConnection(ConnectionString);
+            await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
+            string tableName = await TableExistsAsync(conn, "dt42Jingle", cancellationToken).ConfigureAwait(false) ? "dt42Jingle" : (await TableExistsAsync(conn, "t42Jingle", cancellationToken).ConfigureAwait(false) ? "t42Jingle" : null);
+            if (tableName == null) return (false, "Jingle table not found.");
+            var keyCol = await ColumnExistsAsync(conn, tableName, "dataID", cancellationToken).ConfigureAwait(false) ? "dataID" : "ID";
+            var sql = $"DELETE FROM [{tableName}] WHERE [{keyCol}] = @id";
+            await using var cmd = new SqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("@id", id);
+            await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            return (true, null);
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"D42DataService DeleteJingleOrCLX: {ex.Message}");
+            return (false, ex.Message);
+        }
+    }
+
+    /// <summary>Core: update voice (dt42Voice/t42Voice) – title only.</summary>
+    public static async Task<(bool Success, string? ErrorMessage)> UpdateVoiceDetailAsync(long id, string title, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await using var conn = new SqlConnection(ConnectionString);
+            await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
+            string tableName = await TableExistsAsync(conn, "dt42Voice", cancellationToken).ConfigureAwait(false) ? "dt42Voice" : (await TableExistsAsync(conn, "t42Voice", cancellationToken).ConfigureAwait(false) ? "t42Voice" : null);
+            if (tableName == null) return (false, "Voice table not found.");
+            var keyCol = await ColumnExistsAsync(conn, tableName, "dataID", cancellationToken).ConfigureAwait(false) ? "dataID" : "ID";
+            var titleCol = await ColumnExistsAsync(conn, tableName, "md_00_Title", cancellationToken).ConfigureAwait(false) ? "md_00_Title" : "Title";
+            var sql = $"UPDATE [{tableName}] SET [{titleCol}] = @Title WHERE [{keyCol}] = @id";
+            await using var cmd = new SqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("@id", id);
+            cmd.Parameters.AddWithValue("@Title", (object?)title ?? DBNull.Value);
+            await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            return (true, null);
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"D42DataService UpdateVoice: {ex.Message}");
+            return (false, ex.Message);
+        }
+    }
+
+    /// <summary>Core: delete voice by id (dt42Voice/t42Voice).</summary>
+    public static async Task<(bool Success, string? ErrorMessage)> DeleteVoiceAsync(long id, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await using var conn = new SqlConnection(ConnectionString);
+            await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
+            string tableName = await TableExistsAsync(conn, "dt42Voice", cancellationToken).ConfigureAwait(false) ? "dt42Voice" : (await TableExistsAsync(conn, "t42Voice", cancellationToken).ConfigureAwait(false) ? "t42Voice" : null);
+            if (tableName == null) return (false, "Voice table not found.");
+            var keyCol = await ColumnExistsAsync(conn, tableName, "dataID", cancellationToken).ConfigureAwait(false) ? "dataID" : "ID";
+            var sql = $"DELETE FROM [{tableName}] WHERE [{keyCol}] = @id";
+            await using var cmd = new SqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("@id", id);
+            await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            return (true, null);
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"D42DataService DeleteVoice: {ex.Message}");
             return (false, ex.Message);
         }
     }

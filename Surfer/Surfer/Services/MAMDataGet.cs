@@ -68,6 +68,21 @@ public static class MAMDataGet
         }
     }
 
+    /// <summary>Core: new song INSERT – insert new song row; returns (newId, null) or (0, error).</summary>
+    public static async Task<(long NewId, string? ErrorMessage)> InsertSongForMAMAsync(string title, string shortInfo, string year, string version, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var (newId, error) = await D42DataService.InsertSongAsync(title ?? "", shortInfo ?? "", year ?? "", version ?? "", cancellationToken).ConfigureAwait(false);
+            return (newId, error);
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"MAM InsertSong: {ex.Message}");
+            return (0, ex.Message);
+        }
+    }
+
     /// <summary>Core: recordDelete_Songs – delete song by id after confirm.</summary>
     public static async Task<(bool Success, string? ErrorMessage)> DeleteSongForMAMAsync(long songId, CancellationToken cancellationToken = default)
     {
@@ -79,6 +94,66 @@ public static class MAMDataGet
         catch (Exception ex)
         {
             SoundBrowserErrorLog.ErrorLogWrite("ERR", $"MAM DeleteSong: {ex.Message}");
+            return (false, ex.Message);
+        }
+    }
+
+    /// <summary>Core: Save jingle/CLX metadata (title).</summary>
+    public static async Task<(bool Success, string? ErrorMessage)> SaveJingleOrCLXForMAMAsync(long id, string title, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var (success, error) = await D42DataService.UpdateJingleOrCLXDetailAsync(id, title ?? "", cancellationToken).ConfigureAwait(false);
+            return (success, error);
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"MAM SaveJingleOrCLX: {ex.Message}");
+            return (false, ex.Message);
+        }
+    }
+
+    /// <summary>Core: Delete jingle/CLX by id.</summary>
+    public static async Task<(bool Success, string? ErrorMessage)> DeleteJingleOrCLXForMAMAsync(long id, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var (success, error) = await D42DataService.DeleteJingleOrCLXAsync(id, cancellationToken).ConfigureAwait(false);
+            return (success, error);
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"MAM DeleteJingleOrCLX: {ex.Message}");
+            return (false, ex.Message);
+        }
+    }
+
+    /// <summary>Core: Save voice metadata (title).</summary>
+    public static async Task<(bool Success, string? ErrorMessage)> SaveVoiceForMAMAsync(long id, string title, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var (success, error) = await D42DataService.UpdateVoiceDetailAsync(id, title ?? "", cancellationToken).ConfigureAwait(false);
+            return (success, error);
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"MAM SaveVoice: {ex.Message}");
+            return (false, ex.Message);
+        }
+    }
+
+    /// <summary>Core: Delete voice by id.</summary>
+    public static async Task<(bool Success, string? ErrorMessage)> DeleteVoiceForMAMAsync(long id, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var (success, error) = await D42DataService.DeleteVoiceAsync(id, cancellationToken).ConfigureAwait(false);
+            return (success, error);
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"MAM DeleteVoice: {ex.Message}");
             return (false, ex.Message);
         }
     }

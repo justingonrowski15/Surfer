@@ -4,33 +4,36 @@
         x:Class="Surfer.Views.SwitchOutWindow"
         x:DataType="vm:SwitchOutViewModel"
         Title="{Binding Title}"
-        Width="800" Height="550" MinWidth="600" MinHeight="400"
+        Width="900" Height="550" MinWidth="650" MinHeight="400"
         WindowStartupLocation="CenterOwner"
         Background="#1c1c1f">
   <Grid RowDefinitions="Auto,Auto,*" Margin="16">
     <TextBlock Grid.Row="0" Text="{Binding StatusMessage}" Foreground="#a8a8b2" FontSize="12" Margin="0,0,0,8"/>
     <Border Grid.Row="1" Background="#252526" Padding="8,6" CornerRadius="4" Margin="0,0,0,8">
       <Grid ColumnDefinitions="Auto,*,Auto">
-        <TextBlock Grid.Column="0" Text="Base path:" Foreground="#a8a8b2" VerticalAlignment="Center" Margin="0,0,8,0"/>
-        <TextBox Grid.Column="1" Text="{Binding BasePath}" Watermark="Optional base path for dispo" Padding="6,4" Margin="0,0,8,0"/>
+        <TextBlock Grid.Column="0" Text="Base path (used when row Path is empty):" Foreground="#a8a8b2" VerticalAlignment="Center" Margin="0,0,8,0"/>
+        <TextBox Grid.Column="1" Text="{Binding BasePath}" Watermark="Optional default base path" Padding="6,4" Margin="0,0,8,0"/>
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
           <Button Content="Load radios" Command="{Binding LoadRadiosCommand}" Background="#2f2f35" Foreground="#e8e8ec" Padding="12,6"/>
+          <Button Content="Save paths" Command="{Binding SavePathsCommand}" Background="#2f2f35" Foreground="#e8e8ec" Padding="12,6"/>
           <Button Content="Run copy/dispo" Command="{Binding RunCopyDispoCommand}" Background="#5b9bd5" Foreground="Black" Padding="12,6"/>
         </StackPanel>
       </Grid>
     </Border>
     <Grid Grid.Row="2" RowDefinitions="Auto,*">
-      <TextBlock Grid.Row="0" Text="Radios" Foreground="#e8e8ec" FontSize="12" Margin="0,0,0,4"/>
-      <ListBox Grid.Row="1" ItemsSource="{Binding Radios}" SelectedItem="{Binding SelectedRadio}" Background="#252526">
-        <ListBox.ItemTemplate>
-          <DataTemplate>
-            <StackPanel>
-              <TextBlock Text="{Binding Title}" Foreground="#e8e8ec"/>
-              <TextBlock Text="{Binding ShortTitle}" Foreground="#8c8c94" FontSize="10"/>
-            </StackPanel>
-          </DataTemplate>
-        </ListBox.ItemTemplate>
-      </ListBox>
+      <TextBlock Grid.Row="0" Text="Radios – edit Path per row; Run copy/dispo uses selected row's Path or Base path." Foreground="#e8e8ec" FontSize="12" Margin="0,0,0,4"/>
+      <DataGrid Grid.Row="1" ItemsSource="{Binding Radios}" SelectedItem="{Binding SelectedRadio}"
+                IsReadOnly="False" Background="#252526" BorderThickness="0"
+                CanUserReorderColumns="True" CanUserResizeColumns="True"
+                GridLinesVisibility="Horizontal" BorderBrush="#3d3d44">
+        <DataGrid.Columns>
+          <DataGridTextColumn Header="ID" Binding="{Binding RadioId}" Width="50" IsReadOnly="True"/>
+          <DataGridTextColumn Header="Title" Binding="{Binding Title}" Width="180" IsReadOnly="True"/>
+          <DataGridTextColumn Header="Short" Binding="{Binding ShortTitle}" Width="80" IsReadOnly="True"/>
+          <DataGridCheckBoxColumn Header="Remote" Binding="{Binding IsRemote}" Width="60"/>
+          <DataGridTextColumn Header="Path (target base)" Binding="{Binding Path}" Width="*"/>
+        </DataGrid.Columns>
+      </DataGrid>
     </Grid>
   </Grid>
 </Window>

@@ -184,6 +184,50 @@ public partial class MainViewModel : ViewModelBase
         // Sound Browser Info tab: Core-style GetInfoItems (SoundBrowserDataGet)
         foreach (var item in SoundBrowserDataGet.GetInfoItems())
             InfoItems.Add(item);
+        I18nService.LanguageChanged += (_, _) => NotifyAllCaptionProperties();
+    }
+
+    private void NotifyAllCaptionProperties()
+    {
+        OnPropertyChanged(nameof(CaptionToolsMenu));
+        OnPropertyChanged(nameof(CaptionToolsSettings));
+        OnPropertyChanged(nameof(CaptionToolsPlaylistEditor));
+        OnPropertyChanged(nameof(CaptionToolsFadeEditor));
+        OnPropertyChanged(nameof(CaptionToolsCueEditor));
+        OnPropertyChanged(nameof(CaptionToolsRecEditor));
+        OnPropertyChanged(nameof(CaptionToolsMusicScheduler));
+        OnPropertyChanged(nameof(CaptionToolsMetaDataSearch));
+        OnPropertyChanged(nameof(CaptionToolsGrouping));
+        OnPropertyChanged(nameof(CaptionToolsCategorization));
+        OnPropertyChanged(nameof(CaptionToolsSwitchOut));
+        OnPropertyChanged(nameof(CaptionToolsCommercials));
+        OnPropertyChanged(nameof(CaptionToolsNews));
+        OnPropertyChanged(nameof(CaptionToolsUpdate));
+        OnPropertyChanged(nameof(CaptionToolsJinglePalette));
+        OnPropertyChanged(nameof(CaptionTabSongs));
+        OnPropertyChanged(nameof(CaptionTabWavs));
+        OnPropertyChanged(nameof(CaptionTabJingles));
+        OnPropertyChanged(nameof(CaptionTabCLX));
+        OnPropertyChanged(nameof(CaptionTabVoice));
+        OnPropertyChanged(nameof(CaptionTabInfo));
+        OnPropertyChanged(nameof(CaptionTopButtonFade));
+        OnPropertyChanged(nameof(CaptionTopButtonRec));
+        OnPropertyChanged(nameof(CaptionTopButtonJingle));
+        OnPropertyChanged(nameof(CaptionSearchWatermark));
+        OnPropertyChanged(nameof(CaptionAdvancedSearch));
+        OnPropertyChanged(nameof(CaptionCategory));
+        OnPropertyChanged(nameof(CaptionFolders));
+        OnPropertyChanged(nameof(CaptionJingleCategory));
+        OnPropertyChanged(nameof(CaptionCLXCategory));
+        OnPropertyChanged(nameof(CaptionVoiceCategory));
+        OnPropertyChanged(nameof(CaptionOrder));
+        OnPropertyChanged(nameof(CaptionReload));
+        OnPropertyChanged(nameof(CaptionStatus));
+        OnPropertyChanged(nameof(CaptionLoading));
+        OnPropertyChanged(nameof(CaptionClose));
+        OnPropertyChanged(nameof(CaptionCloseButton));
+        OnPropertyChanged(nameof(CaptionOnAir));
+        OnPropertyChanged(nameof(CaptionMAM));
     }
 
     private void SelectFirstInfoItemIfNone()
@@ -255,6 +299,71 @@ public partial class MainViewModel : ViewModelBase
         };
         await dialog.ShowDialog(owner!);
     }
+
+    /// <summary>Core: permission-based visibility for Tools menu. Surfer JobID=2; PlaylistEditor=3; MusicScheduler=6; Commercials=8; News=9; MAM=12.</summary>
+    public bool CanOpenSettings => PermissionsService.HasSurferAccess();
+    public bool CanOpenPlaylistEditor => PermissionsService.HasAccessToJob(PermissionsService.JobIdPlaylistEditor);
+    public bool CanOpenFadeEditor => PermissionsService.HasSurferAccess();
+    public bool CanOpenCueEditor => PermissionsService.HasSurferAccess();
+    public bool CanOpenRecEditor => PermissionsService.HasSurferAccess();
+    public bool CanOpenMusicScheduler => PermissionsService.HasAccessToJob(PermissionsService.JobIdMusicScheduler);
+    public bool CanOpenMetaDataSearch => PermissionsService.HasSurferAccess();
+    public bool CanOpenGrouping => PermissionsService.HasSurferAccess();
+    public bool CanOpenCategorization => PermissionsService.HasSurferAccess();
+    public bool CanOpenSwitchOut => PermissionsService.HasSurferAccess();
+    public bool CanOpenCommercials => PermissionsService.HasAccessToJob(PermissionsService.JobIdCommercials);
+    public bool CanOpenNews => PermissionsService.HasAccessToJob(PermissionsService.JobIdNews);
+    public bool CanOpenUpdate => PermissionsService.HasSurferAccess();
+    /// <summary>Whether current user can open MAM (metadata) dialog. Core: JobIdMAM=12.</summary>
+    public bool CanOpenMAM => PermissionsService.HasAccessToJob(PermissionsService.JobIdMAM);
+
+    /// <summary>True when MAM can be opened and the detail panel has a selection (for Edit button in right panel). Enabled when selection exists so user can open MAM.</summary>
+    public bool CanOpenMAMWithSelectedSong => SelectedSong != null;
+    public bool CanOpenMAMWithSelectedJingle => SelectedJingle != null;
+    public bool CanOpenMAMWithSelectedCLX => SelectedCLXItem != null;
+    public bool CanOpenMAMWithSelectedVoice => SelectedVoiceItem != null;
+    public bool CanOpenMAMWithSelectedWav => SelectedWavItem != null;
+
+    // ----- I18n captions for main screen (refresh on LanguageChanged) -----
+    public string CaptionToolsMenu => I18nService.GetCaption("Tools.Menu");
+    public string CaptionToolsSettings => I18nService.GetCaption("Tools.Settings");
+    public string CaptionToolsPlaylistEditor => I18nService.GetCaption("Tools.PlaylistEditor");
+    public string CaptionToolsFadeEditor => I18nService.GetCaption("Tools.FadeEditor");
+    public string CaptionToolsCueEditor => I18nService.GetCaption("Tools.CueEditor");
+    public string CaptionToolsRecEditor => I18nService.GetCaption("Tools.RecEditor");
+    public string CaptionToolsMusicScheduler => I18nService.GetCaption("Tools.MusicScheduler");
+    public string CaptionToolsMetaDataSearch => I18nService.GetCaption("Tools.MetaDataSearch");
+    public string CaptionToolsGrouping => I18nService.GetCaption("Tools.Grouping");
+    public string CaptionToolsCategorization => I18nService.GetCaption("Tools.Categorization");
+    public string CaptionToolsSwitchOut => I18nService.GetCaption("Tools.SwitchOut");
+    public string CaptionToolsCommercials => I18nService.GetCaption("Tools.Commercials");
+    public string CaptionToolsNews => I18nService.GetCaption("Tools.News");
+    public string CaptionToolsUpdate => I18nService.GetCaption("Tools.Update");
+    public string CaptionToolsJinglePalette => I18nService.GetCaption("Tools.JinglePalette");
+    public string CaptionTabSongs => I18nService.GetCaption("Main.Tabs.Songs");
+    public string CaptionTabWavs => I18nService.GetCaption("Main.Tabs.Wavs");
+    public string CaptionTabJingles => I18nService.GetCaption("Main.Tabs.Jingles");
+    public string CaptionTabCLX => I18nService.GetCaption("Main.Tabs.CLX");
+    public string CaptionTabVoice => I18nService.GetCaption("Main.Tabs.Voice");
+    public string CaptionTabInfo => I18nService.GetCaption("Main.Tabs.Info");
+    public string CaptionTopButtonFade => I18nService.GetCaption("Main.TopButton.Fade");
+    public string CaptionTopButtonRec => I18nService.GetCaption("Main.TopButton.Rec");
+    public string CaptionTopButtonJingle => I18nService.GetCaption("Main.TopButton.Jingle");
+    public string CaptionSearchWatermark => I18nService.GetCaption("Main.Search.Watermark");
+    public string CaptionAdvancedSearch => I18nService.GetCaption("Main.AdvancedSearch");
+    public string CaptionCategory => I18nService.GetCaption("Main.Category");
+    public string CaptionFolders => I18nService.GetCaption("Main.Folders");
+    public string CaptionJingleCategory => I18nService.GetCaption("Main.JingleCategory");
+    public string CaptionCLXCategory => I18nService.GetCaption("Main.CLXCategory");
+    public string CaptionVoiceCategory => I18nService.GetCaption("Main.VoiceCategory");
+    public string CaptionOrder => I18nService.GetCaption("Main.Order");
+    public string CaptionReload => I18nService.GetCaption("Main.Reload");
+    public string CaptionStatus => I18nService.GetCaption("Main.Status");
+    public string CaptionLoading => I18nService.GetCaption("Main.Loading");
+    public string CaptionClose => I18nService.GetCaption("Main.Close");
+    public string CaptionCloseButton => I18nService.GetCaption("Main.CloseButton");
+    public string CaptionOnAir => I18nService.GetCaption("Main.OnAir");
+    public string CaptionMAM => I18nService.GetCaption("MAM.Edit"); // MAM button in list uses Edit key for "MAM" context
 
     private static Avalonia.Controls.Window? GetMainWindow()
     {
@@ -807,6 +916,7 @@ public partial class MainViewModel : ViewModelBase
         if (value == null)
         {
             ClearDetailFields();
+            OnPropertyChanged(nameof(CanOpenMAMWithSelectedJingle));
             return;
         }
         DetailTitle = value.Title;
@@ -829,6 +939,7 @@ public partial class MainViewModel : ViewModelBase
         DetailJingleDurationLong = FormatDurationLong(value.LengthMs);
         DetailJingleModified = value.LastModified;
         DetailJingleIntro = value.Intro;
+        OnPropertyChanged(nameof(CanOpenMAMWithSelectedJingle));
     }
 
     partial void OnJinglesLoadErrorChanged(string? value) => NotifyJinglesVisibility();
@@ -984,6 +1095,7 @@ public partial class MainViewModel : ViewModelBase
         DetailAgeRating = "";
         DetailMttv = "";
         DetailOrigin = "";
+        OnPropertyChanged(nameof(CanOpenMAMWithSelectedCLX));
     }
 
     partial void OnIsCLXLoadingChanged(bool value) => NotifyCLXVisibility();
@@ -1129,6 +1241,7 @@ public partial class MainViewModel : ViewModelBase
         if (value == null)
         {
             ClearDetailFields();
+            OnPropertyChanged(nameof(CanOpenMAMWithSelectedVoice));
             return;
         }
         DetailTitle = value.Title;
@@ -1148,6 +1261,7 @@ public partial class MainViewModel : ViewModelBase
         DetailAgeRating = "";
         DetailMttv = "";
         DetailOrigin = "";
+        OnPropertyChanged(nameof(CanOpenMAMWithSelectedVoice));
     }
 
     private async Task LoadWavFoldersAsync()
@@ -1266,12 +1380,14 @@ public partial class MainViewModel : ViewModelBase
             DetailWavLength = "";
             DetailWavDurationLong = "";
             DetailWavModified = "";
+            OnPropertyChanged(nameof(CanOpenMAMWithSelectedWav));
             return;
         }
         DetailWavPath = value.FullPath;
         DetailWavLength = value.Length;
         DetailWavDurationLong = FormatDurationLong(value.LengthMs);
         DetailWavModified = value.LastModified;
+        OnPropertyChanged(nameof(CanOpenMAMWithSelectedWav));
     }
 
     private static string FormatDurationLong(long ms)
@@ -1462,6 +1578,7 @@ public partial class MainViewModel : ViewModelBase
         if (value == null)
         {
             ClearDetailFields();
+            OnPropertyChanged(nameof(CanOpenMAMWithSelectedSong));
             return;
         }
         DetailPerformer = value.Performer;
@@ -1472,6 +1589,7 @@ public partial class MainViewModel : ViewModelBase
             DetailLogEntries.Add(value.LastModified);
         DetailDurationLong = "";
         _ = LoadDetailForSongAsync(value.Id);
+        OnPropertyChanged(nameof(CanOpenMAMWithSelectedSong));
     }
 
     private void ClearDetailFields()
