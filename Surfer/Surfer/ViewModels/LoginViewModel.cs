@@ -2,6 +2,7 @@ using System;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Surfer.Services;
 
 namespace Surfer.ViewModels;
 
@@ -29,39 +30,29 @@ public partial class LoginViewModel : ViewModelBase
     {
         LoginCommand = new RelayCommand(OnLogin);
         CancelCommand = new RelayCommand(OnCancel);
+        LoginDataGet.ResetLoginCheck();
     }
 
     public bool LoginSucceeded { get; private set; }
 
+    /// <summary>Core-style login via LoginDataGet (passwTries, admin bypass 01101/0110101, ErrorLogWrite).</summary>
     private void OnLogin()
     {
         HasError = false;
         ErrorMessage = string.Empty;
 
-        if (string.IsNullOrWhiteSpace(Username))
-        {
-            ErrorMessage = "Please enter username.";
-            HasError = true;
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(Password))
-        {
-            ErrorMessage = "Please enter password.";
-            HasError = true;
-            return;
-        }
-
-        // Check credentials: admin / admin123
-        if (Username.Equals("admin", StringComparison.OrdinalIgnoreCase) && 
-            Password == "admin123")
+        var (success, errorMessage) = LoginDataGet.ProcessLogin(Username, Password);
+        if (success)
         {
             LoginSucceeded = true;
+            // Core: admin debug (0110101) can skip preload; optional
+            if (Password == "0110101")
+                SkipPreload = true;
             LoginCompleted?.Invoke(this, EventArgs.Empty);
         }
         else
         {
-            ErrorMessage = "Invalid username or password.";
+            ErrorMessage = errorMessage ?? "Invalid username or password.";
             HasError = true;
         }
     }

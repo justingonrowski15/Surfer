@@ -1,0 +1,19 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Surfer.Views"
+        x:Class="Surfer.Views.ConfirmDialogWindow"
+        x:DataType="local:ConfirmDialogWindow"
+        Title="{Binding DialogTitle}"
+        Width="360" Height="140" MinWidth="320" MinHeight="120"
+        WindowStartupLocation="CenterOwner"
+        Background="#1c1c1f">
+  <Grid RowDefinitions="*,Auto" Margin="20,16">
+    <TextBlock Grid.Row="0" Text="{Binding Message}" Foreground="#e8e8ec" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"/>
+    <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12" Margin="0,16,0,0">
+      <Button Content="OK" Background="#5ab86c" Foreground="#ffffff" Padding="20,6" FontSize="11"
+              Click="OkButton_OnClick"/>
+      <Button Content="Cancel" Background="#2f2f35" Foreground="#e8e8ec" Padding="20,6" FontSize="11"
+              Click="CancelButton_OnClick"/>
+    </StackPanel>
+  </Grid>
+</Window>

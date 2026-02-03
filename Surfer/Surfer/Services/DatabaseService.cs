@@ -120,16 +120,19 @@ public static class DatabaseService
         }
         catch (OperationCanceledException)
         {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", "DatabaseService InitializeDatabase: Cancelled.");
             Report(progress, progressEnd, "Cancelled.");
             return new DatabaseInitResult(false, "Cancelled.");
         }
         catch (SqlException ex)
         {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"DatabaseService InitializeDatabase: {ex.Message}");
             Report(progress, progressEnd, "Error: " + ex.Message);
             return new DatabaseInitResult(false, ex.Message);
         }
         catch (Exception ex)
         {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"DatabaseService InitializeDatabase: {ex.Message}");
             Report(progress, progressEnd, "Error: " + ex.Message);
             return new DatabaseInitResult(false, ex.Message);
         }

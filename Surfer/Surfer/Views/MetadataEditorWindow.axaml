@@ -632,16 +632,25 @@
 
     <!-- Bottom: New song, Change, Cancel, Edit, Save, Delete, OK -->
     <Border Grid.Row="2" Grid.Column="0" Background="#252529" Padding="12,6" BorderBrush="#3d3d44" BorderThickness="0,1,0,0">
-      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-        <Button Content="New song" Background="#5b9bd5" Foreground="#ffffff" Padding="10,4" FontSize="10" HorizontalAlignment="Right"/>
-        <Button Content="Change" Background="#5b9bd5" Foreground="#ffffff" Padding="10,4" FontSize="10" HorizontalAlignment="Right"/>
-        <Button Content="Cancel" Background="#2f2f35" Foreground="#e8e8ec" Padding="10,4" FontSize="10" HorizontalAlignment="Right"/>
-        <Button Content="Edit" Background="#5b9bd5" Foreground="#ffffff" Padding="10,4" FontSize="10" HorizontalAlignment="Right"/>
-        <Button Content="Save" Background="#2f2f35" Foreground="#e8e8ec" Padding="10,4" FontSize="10" HorizontalAlignment="Right"/>
-        <Button Content="Delete" Background="#d95450" Foreground="#ffffff" Padding="10,4" FontSize="10" HorizontalAlignment="Right"/>
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Grid.Column="0" Text="{Binding StatusMessage}" Foreground="#a8a8b2" FontSize="11" VerticalAlignment="Center"/>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+        <Button Content="New song" Background="#5b9bd5" Foreground="#ffffff" Padding="10,4" FontSize="10" HorizontalAlignment="Right"
+                Command="{Binding NewSongCommand}"/>
+        <Button Content="Change" Background="#5b9bd5" Foreground="#ffffff" Padding="10,4" FontSize="10" HorizontalAlignment="Right"
+                Command="{Binding ChangeCommand}"/>
+        <Button Content="Cancel" Background="#2f2f35" Foreground="#e8e8ec" Padding="10,4" FontSize="10" HorizontalAlignment="Right"
+                Command="{Binding CancelCommand}"/>
+        <Button Content="Edit" Background="#5b9bd5" Foreground="#ffffff" Padding="10,4" FontSize="10" HorizontalAlignment="Right"
+                Command="{Binding EditCommand}"/>
+        <Button Content="Save" Background="#2f2f35" Foreground="#e8e8ec" Padding="10,4" FontSize="10" HorizontalAlignment="Right"
+                Command="{Binding SaveCommand}"/>
+        <Button Content="Delete" Background="#d95450" Foreground="#ffffff" Padding="10,4" FontSize="10" HorizontalAlignment="Right"
+                Command="{Binding DeleteCommand}"/>
         <Button Content="OK" Background="#5ab86c" Foreground="#ffffff" Padding="20,4" FontSize="11" HorizontalAlignment="Right"
-                Click="OkButton_OnClick"/>
-      </StackPanel>
+                Command="{Binding OkCommand}"/>
+        </StackPanel>
+      </Grid>
     </Border>
   </Grid>
 </Window>

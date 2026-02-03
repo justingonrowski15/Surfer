@@ -27,9 +27,10 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     private bool _isSBChecked = true;
 
-    /// <summary>Selected mode in the top button group: "FAD", "REC", or "CART" (radio group).</summary>
+    /// <summary>Selected mode in the top button group (Core: fadeeditor, voicerecorder, jinglepalette). Empty = none active, bottom panel hidden.</summary>
     [ObservableProperty]
-    private string _selectedTopButton = "FAD";
+    [NotifyPropertyChangedFor(nameof(IsBottomPanelVisible))]
+    private string _selectedTopButton = string.Empty;
 
     [ObservableProperty]
     private string _searchText = string.Empty;
@@ -180,10 +181,9 @@ public partial class MainViewModel : ViewModelBase
 
     public MainViewModel()
     {
-        InfoItems.Add(new InfoItem("PlaylistInfo", "Playlist info"));
-        InfoItems.Add(new InfoItem("EmptyBuffer", "Empty buffer"));
-        InfoItems.Add(new InfoItem("SwitchOutCommand", "SwitchOut command"));
-        InfoItems.Add(new InfoItem("InternetStream", "Internet stream"));
+        // Sound Browser Info tab: Core-style GetInfoItems (SoundBrowserDataGet)
+        foreach (var item in SoundBrowserDataGet.GetInfoItems())
+            InfoItems.Add(item);
     }
 
     private void SelectFirstInfoItemIfNone()
@@ -199,12 +199,38 @@ public partial class MainViewModel : ViewModelBase
         await LoadDataAsync();
     }
 
-    /// <summary>Set the selected top button (FAD, REC, CART) for the radio group.</summary>
+    /// <summary>Set the selected top button; show that mode in the bottom panel. Click same button again or Close to deselect (hide panel).</summary>
     [RelayCommand]
-    private void SelectTopButton(string key)
+    private void SelectTopButton(string? key)
     {
-        if (key is "FAD" or "REC" or "CART")
-            SelectedTopButton = key;
+        if (key == null) return;
+        // Empty = close/deselect (hide bottom panel)
+        if (key.Length == 0)
+        {
+            SelectedTopButton = string.Empty;
+            return;
+        }
+        if (key is not ("FadeEditor" or "VoiceRecorder" or "JinglePalette")) return;
+        // Toggle: if already selected, deselect
+        SelectedTopButton = SelectedTopButton == key ? string.Empty : key;
+    }
+
+    /// <summary>True when Fade, Rec, or Jingle is active – bottom panel is visible.</summary>
+    public bool IsBottomPanelVisible => !string.IsNullOrEmpty(SelectedTopButton);
+
+    /// <summary>Bottom panel height (resizable by dragging top edge).</summary>
+    [ObservableProperty]
+    private double _bottomPanelHeight = 220;
+
+    public const double MinBottomPanelHeight = 120;
+    public const double MaxBottomPanelHeight = 500;
+
+    /// <summary>Set bottom panel height (clamped). Called from view when user drags the resize grip.</summary>
+    public void SetBottomPanelHeight(double value)
+    {
+        if (value < MinBottomPanelHeight) value = MinBottomPanelHeight;
+        if (value > MaxBottomPanelHeight) value = MaxBottomPanelHeight;
+        BottomPanelHeight = value;
     }
 
     /// <summary>Toggle sort direction (ascending ↔ descending) and re-sort the song list.</summary>
@@ -228,6 +254,123 @@ public partial class MainViewModel : ViewModelBase
             WindowStartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner
         };
         await dialog.ShowDialog(owner!);
+    }
+
+    private static Avalonia.Controls.Window? GetMainWindow()
+    {
+        return (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+    }
+
+    [RelayCommand]
+    private void OpenSettings()
+    {
+        var owner = GetMainWindow();
+        var w = new SettingsWindow { WindowStartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner };
+        if (owner != null) w.Show(owner); else w.Show();
+    }
+
+    [RelayCommand]
+    private void OpenPlaylistEditor()
+    {
+        var owner = GetMainWindow();
+        var w = new PlaylistEditorWindow { WindowStartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner };
+        if (owner != null) w.Show(owner); else w.Show();
+    }
+
+    [RelayCommand]
+    private void OpenFadeEditor()
+    {
+        var owner = GetMainWindow();
+        var w = new FadeEditorWindow { WindowStartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner };
+        if (owner != null) w.Show(owner); else w.Show();
+    }
+
+    [RelayCommand]
+    private void OpenCueEditor()
+    {
+        var owner = GetMainWindow();
+        var w = new CueEditorWindow { WindowStartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner };
+        if (owner != null) w.Show(owner); else w.Show();
+    }
+
+    [RelayCommand]
+    private void OpenRecEditor()
+    {
+        var owner = GetMainWindow();
+        var w = new RecEditorWindow { WindowStartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner };
+        if (owner != null) w.Show(owner); else w.Show();
+    }
+
+    [RelayCommand]
+    private void OpenMusicScheduler()
+    {
+        var owner = GetMainWindow();
+        var w = new MusicSchedulerWindow { WindowStartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner };
+        if (owner != null) w.Show(owner); else w.Show();
+    }
+
+    [RelayCommand]
+    private void OpenMetaDataSearch()
+    {
+        var owner = GetMainWindow();
+        var w = new MetaDataSearchWindow { WindowStartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner };
+        if (owner != null) w.Show(owner); else w.Show();
+    }
+
+    [RelayCommand]
+    private void OpenGrouping()
+    {
+        var owner = GetMainWindow();
+        var w = new GroupingWindow { WindowStartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner };
+        if (owner != null) w.Show(owner); else w.Show();
+    }
+
+    [RelayCommand]
+    private void OpenCategorization()
+    {
+        var owner = GetMainWindow();
+        var w = new CategorizationWindow { WindowStartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner };
+        if (owner != null) w.Show(owner); else w.Show();
+    }
+
+    [RelayCommand]
+    private void OpenSwitchOut()
+    {
+        var owner = GetMainWindow();
+        var w = new SwitchOutWindow { WindowStartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner };
+        if (owner != null) w.Show(owner); else w.Show();
+    }
+
+    [RelayCommand]
+    private void OpenUpdate()
+    {
+        var owner = GetMainWindow();
+        var w = new UpdateWindow { WindowStartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner };
+        if (owner != null) w.Show(owner); else w.Show();
+    }
+
+    [RelayCommand]
+    private void OpenCommercials()
+    {
+        var owner = GetMainWindow();
+        var w = new CommercialsWindow { WindowStartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner };
+        if (owner != null) w.Show(owner); else w.Show();
+    }
+
+    [RelayCommand]
+    private void OpenNews()
+    {
+        var owner = GetMainWindow();
+        var w = new NewsWindow { WindowStartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner };
+        if (owner != null) w.Show(owner); else w.Show();
+    }
+
+    [RelayCommand]
+    private void OpenJinglePalette()
+    {
+        var owner = GetMainWindow();
+        var w = new JinglePaletteWindow { WindowStartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner };
+        if (owner != null) w.Show(owner); else w.Show();
     }
 
     /// <summary>Set the active tab (Songs, Wavs, etc.).</summary>
@@ -392,7 +535,8 @@ public partial class MainViewModel : ViewModelBase
 
     private async Task PreloadJinglesAsync()
     {
-        var (categories, err) = await D42DataService.LoadJingleCategoriesAsync();
+        // Sound Browser: Core-style GetJingleCategories (SoundBrowserDataGet)
+        var (categories, err) = await SoundBrowserDataGet.GetJingleCategoriesAsync();
         if (err != null)
         {
             JinglesLoadError = err;
@@ -409,7 +553,8 @@ public partial class MainViewModel : ViewModelBase
 
     private async Task PreloadCLXAsync()
     {
-        var (categories, err) = await D42DataService.LoadCLXCategoriesAsync();
+        // Sound Browser: Core-style GetCLXCategories (SoundBrowserDataGet)
+        var (categories, err) = await SoundBrowserDataGet.GetCLXCategoriesAsync();
         if (err != null)
         {
             ClxLoadError = err;
@@ -426,7 +571,8 @@ public partial class MainViewModel : ViewModelBase
 
     private async Task PreloadVoiceAsync()
     {
-        var (categories, err) = await D42DataService.LoadVoiceCategoriesAsync();
+        // Sound Browser: Core-style GetVoiceCategories (SoundBrowserDataGet)
+        var (categories, err) = await SoundBrowserDataGet.GetVoiceCategoriesAsync();
         if (err != null)
         {
             VoiceLoadError = err;
@@ -568,7 +714,8 @@ public partial class MainViewModel : ViewModelBase
         Jingles.Clear();
         SelectedJingle = null;
         JinglesLoadError = null;
-        var (categories, err) = await D42DataService.LoadJingleCategoriesAsync();
+        // Sound Browser: Core-style GetJingleCategories (SoundBrowserDataGet)
+        var (categories, err) = await SoundBrowserDataGet.GetJingleCategoriesAsync();
         if (err != null)
         {
             JinglesLoadError = err;
@@ -590,7 +737,8 @@ public partial class MainViewModel : ViewModelBase
         NotifyJinglesVisibility();
         try
         {
-            var (jingles, err) = await D42DataService.LoadJinglesAsync(categoryId);
+            // Sound Browser: Core-style LoadJingles (SoundBrowserDataGet)
+            var (jingles, err) = await SoundBrowserDataGet.LoadJinglesAsync(categoryId);
             if (err != null)
             {
                 JinglesLoadError = err;
@@ -727,7 +875,8 @@ public partial class MainViewModel : ViewModelBase
         CLXItems.Clear();
         SelectedCLXItem = null;
         ClxLoadError = null;
-        var (categories, err) = await D42DataService.LoadCLXCategoriesAsync();
+        // Sound Browser: Core-style GetCLXCategories (SoundBrowserDataGet)
+        var (categories, err) = await SoundBrowserDataGet.GetCLXCategoriesAsync();
         if (err != null)
         {
             ClxLoadError = err;
@@ -749,7 +898,8 @@ public partial class MainViewModel : ViewModelBase
         NotifyCLXVisibility();
         try
         {
-            var (items, err) = await D42DataService.LoadCLXItemsAsync(categoryId);
+            // Sound Browser: Core-style LoadCLXItems (SoundBrowserDataGet)
+            var (items, err) = await SoundBrowserDataGet.LoadCLXItemsAsync(categoryId);
             if (err != null)
             {
                 ClxLoadError = err;
@@ -879,7 +1029,8 @@ public partial class MainViewModel : ViewModelBase
         VoiceItems.Clear();
         SelectedVoiceItem = null;
         VoiceLoadError = null;
-        var (categories, err) = await D42DataService.LoadVoiceCategoriesAsync();
+        // Sound Browser: Core-style GetVoiceCategories (SoundBrowserDataGet)
+        var (categories, err) = await SoundBrowserDataGet.GetVoiceCategoriesAsync();
         if (err != null)
         {
             VoiceLoadError = err;
@@ -901,7 +1052,8 @@ public partial class MainViewModel : ViewModelBase
         NotifyVoiceVisibility();
         try
         {
-            var (items, err) = await D42DataService.LoadVoiceItemsAsync(categoryId);
+            // Sound Browser: Core-style LoadVoiceItems (SoundBrowserDataGet)
+            var (items, err) = await SoundBrowserDataGet.LoadVoiceItemsAsync(categoryId);
             if (err != null)
             {
                 VoiceLoadError = err;
@@ -1005,7 +1157,8 @@ public partial class MainViewModel : ViewModelBase
         WavItems.Clear();
         SelectedWavItem = null;
         WavsLoadError = null;
-        var (folders, err) = await WavDataService.LoadFoldersAsync();
+        // Sound Browser: Core-style GetWavFolders (SoundBrowserDataGet)
+        var (folders, err) = await SoundBrowserDataGet.GetWavFoldersAsync();
         if (err != null)
         {
             WavsLoadError = err;
@@ -1027,7 +1180,8 @@ public partial class MainViewModel : ViewModelBase
         NotifyWavsVisibility();
         try
         {
-            var (items, err) = await WavDataService.LoadWavFilesAsync(folderPath);
+            // Sound Browser: Core-style LoadWavFiles (SoundBrowserDataGet)
+            var (items, err) = await SoundBrowserDataGet.LoadWavFilesAsync(folderPath);
             if (err != null)
             {
                 WavsLoadError = err;

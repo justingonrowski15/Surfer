@@ -57,6 +57,7 @@ public static class WavDataService
         }
         catch (Exception ex)
         {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"WavDataService LoadFolders: {ex.Message}");
             return Task.FromResult<(IReadOnlyList<WavFolderItem>, string?)>((list, ex.Message));
         }
     }
@@ -101,6 +102,7 @@ public static class WavDataService
         }
         catch (Exception ex)
         {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"WavDataService LoadWavFiles: {ex.Message}");
             return Task.FromResult<(IReadOnlyList<WavItem>, string?)>((list, ex.Message));
         }
     }

@@ -133,6 +133,7 @@ public partial class App : Application
 
                 if (!result.Success)
                 {
+                    SoundBrowserErrorLog.ErrorLogWrite("ERR", "App: Database init failed - " + (result.ErrorMessage ?? "d42Database"));
                     await Dispatcher.UIThread.InvokeAsync(() =>
                     {
                         splash.Close();

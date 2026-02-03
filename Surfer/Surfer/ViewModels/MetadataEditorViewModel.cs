@@ -246,6 +246,24 @@ public partial class MetadataEditorViewModel : ViewModelBase
     [ObservableProperty]
     private bool _isLoading = true;
 
+    /// <summary>True when form is in edit mode (fields editable); false = read-only.</summary>
+    [ObservableProperty]
+    private bool _isEditMode;
+
+    /// <summary>True when editing a new entry (New song) with no source item.</summary>
+    [ObservableProperty]
+    private bool _isNewEntry;
+
+    /// <summary>Short status message (e.g. "Saved.", "Delete not implemented.").</summary>
+    [ObservableProperty]
+    private string _statusMessage = string.Empty;
+
+    /// <summary>Raised when user chooses OK (true) or Cancel (false); window should close.</summary>
+    public event Action<bool>? RequestClose;
+
+    /// <summary>Raised when Delete needs confirmation; callback(confirmed) after user chooses.</summary>
+    public event Action<string, Action<bool>>? RequestConfirmDelete;
+
     private readonly object? _sourceItem;
     private readonly SongDetailDto? _cachedSongDetail;
 
@@ -308,6 +326,109 @@ public partial class MetadataEditorViewModel : ViewModelBase
 
     partial void OnStateChanged(string value) => OnPropertyChanged(nameof(StateBrush));
 
+    /// <summary>Core: PerformMetaDataAction("new") – add-new mode, form clear, edit on.</summary>
+    [RelayCommand]
+    private void NewSong()
+    {
+        IsNewEntry = true;
+        IsEditMode = true;
+        ItemTitle = string.Empty;
+        ItemId = string.Empty;
+        Title = string.Empty;
+        Performer = string.Empty;
+        Length = string.Empty;
+        ModifiedInfo = string.Empty;
+        ShortInfo = string.Empty;
+        Year = string.Empty;
+        SongCategory = string.Empty;
+        Style = string.Empty;
+        Language = string.Empty;
+        Author1 = string.Empty;
+        Publisher = string.Empty;
+        StatusMessage = string.Empty;
+    }
+
+    /// <summary>Core: PerformMetaDataAction("change") – reload from source, edit on, change-sound.</summary>
+    [RelayCommand]
+    private async Task Change()
+    {
+        if (_sourceItem == null) return;
+        IsNewEntry = false;
+        await LoadFromItemAsync().ConfigureAwait(false);
+        StatusMessage = string.Empty;
+    }
+
+    /// <summary>Core: PerformMetaDataAction("cancel") – close without saving.</summary>
+    [RelayCommand]
+    private void Cancel()
+    {
+        RequestClose?.Invoke(false);
+    }
+
+    /// <summary>Core: PerformMetaDataAction("edit") – switch to edit mode (no reload).</summary>
+    [RelayCommand]
+    private void Edit()
+    {
+        IsEditMode = true;
+        StatusMessage = string.Empty;
+    }
+
+    /// <summary>Core: PerformMetaDataAction("save") – persist song metadata to DB (songs only).</summary>
+    [RelayCommand]
+    private async Task Save()
+    {
+        if (_sourceItem is not SongItem song)
+        {
+            StatusMessage = SoundType == "Song" ? "No item to save." : "Save is only implemented for songs.";
+            return;
+        }
+        var (success, error) = await MAMDataGet.SaveSongForMAMAsync(song.Id, Title, ShortInfo, Year, Version).ConfigureAwait(false);
+        if (success)
+        {
+            IsEditMode = false;
+            StatusMessage = "Saved.";
+            ModifiedInfo = DateTime.Now.ToString("yyyy.MM.dd HH:mm:ss");
+        }
+        else
+            StatusMessage = error ?? "Save failed.";
+    }
+
+    /// <summary>Core: PerformMetaDataAction("delete") – confirm then hard-delete (songs only).</summary>
+    [RelayCommand]
+    private void Delete()
+    {
+        if (_sourceItem == null)
+        {
+            StatusMessage = "No item to delete.";
+            return;
+        }
+        if (_sourceItem is not SongItem song)
+        {
+            StatusMessage = "Delete is only implemented for songs.";
+            return;
+        }
+        RequestConfirmDelete?.Invoke("Delete this item?", confirmed =>
+        {
+            if (!confirmed) return;
+            _ = DeleteConfirmedAsync(song.Id);
+        });
+    }
+
+    private async Task DeleteConfirmedAsync(long songId)
+    {
+        var (success, error) = await MAMDataGet.DeleteSongForMAMAsync(songId).ConfigureAwait(false);
+        if (success)
+            RequestClose?.Invoke(true);
+        else
+            StatusMessage = error ?? "Delete failed.";
+    }
+
+    [RelayCommand]
+    private void Ok()
+    {
+        RequestClose?.Invoke(true);
+    }
+
     [RelayCommand]
     private async Task Export()
     {
@@ -328,6 +449,7 @@ public partial class MetadataEditorViewModel : ViewModelBase
             IsLoading = false;
             return;
         }
+        IsNewEntry = false;
 
         var soundType = _sourceItem switch
         {
@@ -379,27 +501,35 @@ public partial class MetadataEditorViewModel : ViewModelBase
 
         try
         {
-            // Load all dropdowns in one call (cached + parallel)
-            var dropdownData = await D42DataService.LoadAllDropdownDataForMAMAsync(soundType).ConfigureAwait(false);
-            SongCategoryItems.Clear();
-            StyleItems.Clear();
-            LanguageItems.Clear();
-            PerformerItems.Clear();
-            AlbumItems.Clear();
-            PublisherItems.Clear();
-            AuthorItems.Clear();
-            foreach (var t in dropdownData.SongCategoryOrSignalGroupTitles) SongCategoryItems.Add(t);
-            foreach (var t in dropdownData.StyleTitles) StyleItems.Add(t);
-            foreach (var t in dropdownData.LanguageTitles) LanguageItems.Add(t);
-            foreach (var t in dropdownData.PerformerTitles) PerformerItems.Add(t);
-            foreach (var t in dropdownData.AlbumTitles) AlbumItems.Add(t);
-            foreach (var t in dropdownData.PublisherTitles) PublisherItems.Add(t);
-            foreach (var t in dropdownData.AuthorTitles) AuthorItems.Add(t);
+            // MAM dialog: Core-style LoadAllDropdownDataForMAM (MAMDataGet)
+            var (dropdownData, dropdownError) = await MAMDataGet.LoadAllDropdownDataForMAMAsync(soundType).ConfigureAwait(false);
+            if (dropdownError == null && dropdownData != null)
+            {
+                SongCategoryItems.Clear();
+                StyleItems.Clear();
+                LanguageItems.Clear();
+                PerformerItems.Clear();
+                AlbumItems.Clear();
+                PublisherItems.Clear();
+                AuthorItems.Clear();
+                foreach (var t in dropdownData.SongCategoryOrSignalGroupTitles) SongCategoryItems.Add(t);
+                foreach (var t in dropdownData.StyleTitles) StyleItems.Add(t);
+                foreach (var t in dropdownData.LanguageTitles) LanguageItems.Add(t);
+                foreach (var t in dropdownData.PerformerTitles) PerformerItems.Add(t);
+                foreach (var t in dropdownData.AlbumTitles) AlbumItems.Add(t);
+                foreach (var t in dropdownData.PublisherTitles) PublisherItems.Add(t);
+                foreach (var t in dropdownData.AuthorTitles) AuthorItems.Add(t);
+            }
 
-            // Song detail: use cached if provided, else load once
+            // Song detail: use cached if provided, else Core-style LoadSongDetailForMAM (MAMDataGet)
             if (_sourceItem is SongItem song)
             {
-                var detail = _cachedSongDetail ?? await D42DataService.LoadSongDetailAsync(song.Id).ConfigureAwait(false);
+                SongDetailDto? detail = _cachedSongDetail;
+                if (detail == null)
+                {
+                    var (loadedDetail, detailError) = await MAMDataGet.LoadSongDetailForMAMAsync(song.Id).ConfigureAwait(false);
+                    detail = loadedDetail;
+                }
                 if (detail != null)
                 {
                     Title = detail.Title;

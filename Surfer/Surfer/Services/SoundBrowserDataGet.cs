@@ -354,6 +354,301 @@ public static class SoundBrowserDataGet
 
     #endregion
 
+    #region Jingles (Core: GetSignalGroups, DataGetSignal, signalFlxQuery)
+
+    /// <summary>
+    /// Load jingle categories for Sound Browser left panel. Core: GetSignalGroups_NormalUser / AdminUser.
+    /// Returns (list, null) on success or (empty list, errorMessage) on failure.
+    /// </summary>
+    public static async Task<(IReadOnlyList<JingleCategoryItem> Categories, string? ErrorMessage)> GetJingleCategoriesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var (categories, errorMessage) = await D42DataService.LoadJingleCategoriesAsync(cancellationToken).ConfigureAwait(false);
+            if (errorMessage != null)
+            {
+                SoundBrowserErrorLog.ErrorLogWrite("OPT - ERR", $"SoundBrowser GetJingleCategories: {errorMessage}");
+                return (Array.Empty<JingleCategoryItem>(), errorMessage);
+            }
+            lastUpdated_Jingles = DateTime.UtcNow.Ticks;
+            return (categories, null);
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("OPT - ERR", $"SoundBrowser GetJingleCategories: {ex.Message}");
+            return (Array.Empty<JingleCategoryItem>(), ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Load jingles for list panel, optionally filtered by category. Core: DataGetSignal.
+    /// Returns (list, null) on success or (empty list, errorMessage) on failure.
+    /// </summary>
+    public static async Task<(IReadOnlyList<JingleItem> Jingles, string? ErrorMessage)> LoadJinglesAsync(
+        long? categoryId = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var (jingles, errorMessage) = await D42DataService.LoadJinglesAsync(categoryId, cancellationToken).ConfigureAwait(false);
+            if (errorMessage != null)
+            {
+                SoundBrowserErrorLog.ErrorLogWrite("ERR", $"SoundBrowser LoadJingles: {errorMessage}");
+                return (Array.Empty<JingleItem>(), errorMessage);
+            }
+            lastUpdated_Jingles = DateTime.UtcNow.Ticks;
+            return (jingles, null);
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"SoundBrowser LoadJingles: {ex.Message}");
+            return (Array.Empty<JingleItem>(), ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Core: signalFlxQuery – reference query string for jingle/signal grid (dt42Jingle columns).
+    /// </summary>
+    public static string SignalFlxQuery()
+    {
+        try
+        {
+            return "SELECT md_00_Title AS Title, md_00_Title AS Length, md_00_MSLength, md_00_ID, " +
+                   "md_07_NextCue, md_07_FadeCue, md_00_Title AS Intro, md_03_RecordDate, md_03_RecordModifyDate, " +
+                   "md_03_RecordUser, md_03_RecordModifyUser, md_00_JingleGroup, md_00_FirstDay AS fk2, " +
+                   "md_00_LastDay AS fk3, md_00_DayOfDeletion AS fk4, md_07_Intro1, md_00_Volume, " +
+                   "md_00_Title AS srch, md_00_Title AS fkselected, md_00_Volume AS fkStartCue, " +
+                   "md_00_Volume AS fkEndCue, md_00_Format, md_00_ExtID, md_00_ID " +
+                   "FROM dt42Jingle WHERE md_00_ID > 0";
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"SoundBrowser SignalFlxQuery: {ex.Message}");
+            return string.Empty;
+        }
+    }
+
+    #endregion
+
+    #region CLX (Core: GetCLXGroups, DataGetCLX, initCLXLength)
+
+    /// <summary>
+    /// Load CLX categories for Sound Browser left panel. Core: GetCLXGroups_NormalUser / AdminUser.
+    /// Returns (list, null) on success or (empty list, errorMessage) on failure.
+    /// </summary>
+    public static async Task<(IReadOnlyList<CLXCategoryItem> Categories, string? ErrorMessage)> GetCLXCategoriesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var (categories, errorMessage) = await D42DataService.LoadCLXCategoriesAsync(cancellationToken).ConfigureAwait(false);
+            if (errorMessage != null)
+            {
+                SoundBrowserErrorLog.ErrorLogWrite("OPT - ERR", $"SoundBrowser GetCLXCategories: {errorMessage}");
+                return (Array.Empty<CLXCategoryItem>(), errorMessage);
+            }
+            lastUpdated_CLX = DateTime.UtcNow.Ticks;
+            return (categories, null);
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("OPT - ERR", $"SoundBrowser GetCLXCategories: {ex.Message}");
+            return (Array.Empty<CLXCategoryItem>(), ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Load CLX items for list panel, optionally filtered by category. Core: DataGetCLX.
+    /// Returns (list, null) on success or (empty list, errorMessage) on failure.
+    /// </summary>
+    public static async Task<(IReadOnlyList<CLXItem> Items, string? ErrorMessage)> LoadCLXItemsAsync(
+        long? categoryId,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var (items, errorMessage) = await D42DataService.LoadCLXItemsAsync(categoryId, cancellationToken).ConfigureAwait(false);
+            if (errorMessage != null)
+            {
+                SoundBrowserErrorLog.ErrorLogWrite("PLAYER - ERR", $"SoundBrowser LoadCLXItems: {errorMessage}");
+                return (Array.Empty<CLXItem>(), errorMessage);
+            }
+            lastUpdated_CLX = DateTime.UtcNow.Ticks;
+            return (items, null);
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("PLAYER - ERR", $"SoundBrowser LoadCLXItems: {ex.Message}");
+            return (Array.Empty<CLXItem>(), ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Core: initCLXLength – compute effective CLX length from begin/end lengths (defNextCLXInTime = 2000 ms).
+    /// </summary>
+    public static long InitCLXLength(long beginLength, long endLength)
+    {
+        try
+        {
+            const long defNextCLXInTime = 2000;
+            if (beginLength > 0 && endLength > 0)
+                return (beginLength + endLength) - 2 * defNextCLXInTime;
+            if (beginLength > 0 && endLength <= 0)
+                return beginLength - defNextCLXInTime;
+            if (beginLength <= 0 && endLength > 0)
+                return endLength - defNextCLXInTime;
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("PLAYER - ERR", $"SoundBrowser InitCLXLength: {ex.Message}");
+            return 0;
+        }
+    }
+
+    #endregion
+
+    #region Voice (Core: GetVoiceGroups, DataGetVoice)
+
+    /// <summary>
+    /// Load Voice categories for Sound Browser left panel. Core: GetVoiceGroups_NormalUser / AdminUser.
+    /// Returns (list, null) on success or (empty list, errorMessage) on failure.
+    /// </summary>
+    public static async Task<(IReadOnlyList<VoiceCategoryItem> Categories, string? ErrorMessage)> GetVoiceCategoriesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var (categories, errorMessage) = await D42DataService.LoadVoiceCategoriesAsync(cancellationToken).ConfigureAwait(false);
+            if (errorMessage != null)
+            {
+                SoundBrowserErrorLog.ErrorLogWrite("OPT - ERR", $"SoundBrowser GetVoiceCategories: {errorMessage}");
+                return (Array.Empty<VoiceCategoryItem>(), errorMessage);
+            }
+            lastUpdated_Voices = DateTime.UtcNow.Ticks;
+            return (categories, null);
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("OPT - ERR", $"SoundBrowser GetVoiceCategories: {ex.Message}");
+            return (Array.Empty<VoiceCategoryItem>(), ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Load Voice items for list panel, optionally filtered by category. Core: DataGetVoice.
+    /// Returns (list, null) on success or (empty list, errorMessage) on failure.
+    /// </summary>
+    public static async Task<(IReadOnlyList<VoiceItem> Items, string? ErrorMessage)> LoadVoiceItemsAsync(
+        long? categoryId,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var (items, errorMessage) = await D42DataService.LoadVoiceItemsAsync(categoryId, cancellationToken).ConfigureAwait(false);
+            if (errorMessage != null)
+            {
+                SoundBrowserErrorLog.ErrorLogWrite("ERR", $"SoundBrowser LoadVoiceItems: {errorMessage}");
+                return (Array.Empty<VoiceItem>(), errorMessage);
+            }
+            lastUpdated_Voices = DateTime.UtcNow.Ticks;
+            return (items, null);
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"SoundBrowser LoadVoiceItems: {ex.Message}");
+            return (Array.Empty<VoiceItem>(), ex.Message);
+        }
+    }
+
+    #endregion
+
+    #region Wavs (Core: flxMp3Path, flxMp3, defSoundBrowserPath – file-system only)
+
+    /// <summary>
+    /// Load WAV folders for Sound Browser left panel. Core: Sound Browser path / flxMp3Path.
+    /// Returns (list, null) on success or (empty list, errorMessage) on failure.
+    /// </summary>
+    public static async Task<(IReadOnlyList<WavFolderItem> Folders, string? ErrorMessage)> GetWavFoldersAsync(
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var (folders, errorMessage) = await WavDataService.LoadFoldersAsync(cancellationToken).ConfigureAwait(false);
+            if (errorMessage != null)
+            {
+                SoundBrowserErrorLog.ErrorLogWrite("ERR", $"SoundBrowser GetWavFolders: {errorMessage}");
+                return (Array.Empty<WavFolderItem>(), errorMessage);
+            }
+            return (folders, null);
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"SoundBrowser GetWavFolders: {ex.Message}");
+            return (Array.Empty<WavFolderItem>(), ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Load WAV files in the given folder. Core: flxMp3 fill from path.
+    /// Returns (list, null) on success or (empty list, errorMessage) on failure.
+    /// </summary>
+    public static async Task<(IReadOnlyList<WavItem> Items, string? ErrorMessage)> LoadWavFilesAsync(
+        string? folderPath,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var (items, errorMessage) = await WavDataService.LoadWavFilesAsync(folderPath, cancellationToken).ConfigureAwait(false);
+            if (errorMessage != null)
+            {
+                SoundBrowserErrorLog.ErrorLogWrite("ERR", $"SoundBrowser LoadWavFiles: {errorMessage}");
+                return (Array.Empty<WavItem>(), errorMessage);
+            }
+            return (items, null);
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"SoundBrowser LoadWavFiles: {ex.Message}");
+            return (Array.Empty<WavItem>(), ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Core: defSoundBrowserPath – initial path for Sound Browser Wav/MP3 tab. WavDataService.WavRootPath is the runtime source.
+    /// </summary>
+    public static string GetSoundBrowserPath() => WavDataService.WavRootPath;
+
+    #endregion
+
+    #region Info (Core: Playlist info, Empty buffer, SwitchOut command, Internet stream – static list)
+
+    /// <summary>
+    /// Core: Info tab options – Playlist info, Empty buffer, SwitchOut command, Internet stream.
+    /// Returns the default list of info items for the Sound Browser Info tab.
+    /// </summary>
+    public static IReadOnlyList<InfoItem> GetInfoItems()
+    {
+        try
+        {
+            return new[]
+            {
+                new InfoItem("PlaylistInfo", "Playlist info"),
+                new InfoItem("EmptyBuffer", "Empty buffer"),
+                new InfoItem("SwitchOutCommand", "SwitchOut command"),
+                new InfoItem("InternetStream", "Internet stream")
+            };
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"SoundBrowser GetInfoItems: {ex.Message}");
+            return Array.Empty<InfoItem>();
+        }
+    }
+
+    #endregion
+
     #region Placeholders (Core: GetRadiosToCBO, ImportAll, GetThisCollab, SetArray_sYear, SetArray_BPM)
 
     public static void GetRadiosToCBO()

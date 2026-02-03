@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
@@ -15,12 +16,22 @@ public partial class MetadataEditorWindow : Window
     public MetadataEditorWindow(object? sourceItem, SongDetailDto? cachedSongDetail = null)
     {
         InitializeComponent();
-        DataContext = new ViewModels.MetadataEditorViewModel(sourceItem, cachedSongDetail);
-    }
-
-    private void OkButton_OnClick(object? sender, RoutedEventArgs e)
-    {
-        Close();
+        var vm = new ViewModels.MetadataEditorViewModel(sourceItem, cachedSongDetail);
+        DataContext = vm;
+        vm.RequestClose += _ => Close();
+        vm.RequestConfirmDelete += async (message, callback) =>
+        {
+            try
+            {
+                var dlg = new ConfirmDialogWindow("Confirm", message);
+                await dlg.ShowDialog(this);
+                callback(dlg.Result == true);
+            }
+            catch
+            {
+                callback(false);
+            }
+        };
     }
 
     private async void ImportPath_OnClick(object? sender, RoutedEventArgs e)

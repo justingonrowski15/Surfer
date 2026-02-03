@@ -227,6 +227,7 @@ public static class D42DataService
         }
         catch (Exception ex)
         {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"D42DataService: {ex.Message}");
             return (list, ex.Message);
         }
     }
@@ -310,6 +311,7 @@ public static class D42DataService
         }
         catch (Exception ex)
         {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"D42DataService: {ex.Message}");
             return (list, ex.Message);
         }
     }
@@ -371,6 +373,7 @@ public static class D42DataService
         }
         catch (Exception ex)
         {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"D42DataService: {ex.Message}");
             return (list, ex.Message);
         }
     }
@@ -437,6 +440,7 @@ public static class D42DataService
         }
         catch (Exception ex)
         {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"D42DataService: {ex.Message}");
             return (list, ex.Message);
         }
     }
@@ -483,6 +487,7 @@ public static class D42DataService
         }
         catch (Exception ex)
         {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"D42DataService: {ex.Message}");
             return (list, ex.Message);
         }
     }
@@ -546,6 +551,7 @@ public static class D42DataService
         }
         catch (Exception ex)
         {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"D42DataService: {ex.Message}");
             return (list, ex.Message);
         }
     }
@@ -592,6 +598,7 @@ public static class D42DataService
         }
         catch (Exception ex)
         {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"D42DataService: {ex.Message}");
             return (list, ex.Message);
         }
     }
@@ -659,6 +666,7 @@ public static class D42DataService
         }
         catch (Exception ex)
         {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"D42DataService: {ex.Message}");
             return (list, ex.Message);
         }
     }
@@ -780,9 +788,88 @@ public static class D42DataService
 
             return new SongDetailDto(performer, title, year, version, shortInfo, author, publisher, category, style, tempoDisplay, language, lastModified, intro, ageRating, mttv, origin);
         }
-        catch
+        catch (Exception ex)
         {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"D42DataService LoadSongDetail: {ex.Message}");
             return null;
+        }
+    }
+
+    /// <summary>Core: ComDB_MetaData SaveThisSound / update song. Updates title, shortInfo, year, version where columns exist.</summary>
+    public static async Task<(bool Success, string? ErrorMessage)> UpdateSongDetailAsync(long songId, string title, string shortInfo, string year, string version, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            SongDetailSchemaInfo? schema = _songDetailSchema;
+            if (schema == null)
+            {
+                await using var connForSchema = new SqlConnection(ConnectionString);
+                await connForSchema.OpenAsync(cancellationToken).ConfigureAwait(false);
+                string tableName = "t42Song";
+                var exists = await TableExistsAsync(connForSchema, tableName, cancellationToken).ConfigureAwait(false);
+                if (!exists) { tableName = "dt42song"; exists = await TableExistsAsync(connForSchema, tableName, cancellationToken).ConfigureAwait(false); }
+                if (!exists) return (false, "Song table not found.");
+                var keyCol = await ColumnExistsAsync(connForSchema, tableName, "dataID", cancellationToken).ConfigureAwait(false) ? "dataID" : "ID";
+                var hasVersionCol = await ColumnExistsAsync(connForSchema, tableName, "md_00_Version", cancellationToken).ConfigureAwait(false);
+                var hasShortInfoCol = await ColumnExistsAsync(connForSchema, tableName, "md_01_ShortInfo", cancellationToken).ConfigureAwait(false);
+                var hasYearCol = await ColumnExistsAsync(connForSchema, tableName, "md_00_Year", cancellationToken).ConfigureAwait(false);
+                schema = new SongDetailSchemaInfo(tableName, keyCol, false, hasVersionCol, hasShortInfoCol, false, hasYearCol, false, false, false, false, false, false, false, false, false, false, false);
+                lock (SchemaLock) { _songDetailSchema ??= schema; }
+            }
+            var parts = new List<string> { "md_00_Title = @Title" };
+            if (schema.HasShortInfoCol) parts.Add("md_01_ShortInfo = @ShortInfo");
+            if (schema.HasYearCol) parts.Add("md_00_Year = @Year");
+            if (schema.HasVersionCol) parts.Add("md_00_Version = @Version");
+            var setClause = string.Join(", ", parts);
+            var sql = $"UPDATE [{schema.TableName}] SET {setClause} WHERE [{schema.KeyCol}] = @id";
+            await using var connection = new SqlConnection(ConnectionString);
+            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+            await using var cmd = new SqlCommand(sql, connection);
+            cmd.Parameters.AddWithValue("@id", songId);
+            cmd.Parameters.AddWithValue("@Title", (object?)title ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@ShortInfo", (object?)shortInfo ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@Year", (object?)year ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@Version", (object?)version ?? DBNull.Value);
+            await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            return (true, null);
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"D42DataService UpdateSongDetail: {ex.Message}");
+            return (false, ex.Message);
+        }
+    }
+
+    /// <summary>Core: recordDelete_Songs – hard delete song by id.</summary>
+    public static async Task<(bool Success, string? ErrorMessage)> DeleteSongAsync(long songId, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            SongDetailSchemaInfo? schema = _songDetailSchema;
+            if (schema == null)
+            {
+                await using var connForSchema = new SqlConnection(ConnectionString);
+                await connForSchema.OpenAsync(cancellationToken).ConfigureAwait(false);
+                string tableName = "t42Song";
+                var exists = await TableExistsAsync(connForSchema, tableName, cancellationToken).ConfigureAwait(false);
+                if (!exists) { tableName = "dt42song"; exists = await TableExistsAsync(connForSchema, tableName, cancellationToken).ConfigureAwait(false); }
+                if (!exists) return (false, "Song table not found.");
+                var keyCol = await ColumnExistsAsync(connForSchema, tableName, "dataID", cancellationToken).ConfigureAwait(false) ? "dataID" : "ID";
+                schema = new SongDetailSchemaInfo(tableName, keyCol, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false);
+                lock (SchemaLock) { _songDetailSchema ??= schema; }
+            }
+            var sql = $"DELETE FROM [{schema.TableName}] WHERE [{schema.KeyCol}] = @id";
+            await using var connection = new SqlConnection(ConnectionString);
+            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+            await using var cmd = new SqlCommand(sql, connection);
+            cmd.Parameters.AddWithValue("@id", songId);
+            await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            return (true, null);
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"D42DataService DeleteSong: {ex.Message}");
+            return (false, ex.Message);
         }
     }
 
