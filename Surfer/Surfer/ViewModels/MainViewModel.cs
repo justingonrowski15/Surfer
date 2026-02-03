@@ -311,7 +311,8 @@ public partial class MainViewModel : ViewModelBase
         SelectedSong = null;
         ListTitle = string.Empty;
 
-        var (categories, catError) = await D42DataService.LoadCategoriesAsync();
+        // Sound Browser: Core-style GetSongCategory (SoundBrowserDataGet)
+        var (categories, catError) = await SoundBrowserDataGet.GetSongCategoryAsync();
         if (catError != null)
         {
             CategoriesLoadError = "failed db connect for getting categories";
@@ -327,7 +328,7 @@ public partial class MainViewModel : ViewModelBase
         SelectedCategoryItem = Categories.Count > 0 ? Categories[0] : null;
         SelectedCategory = SelectedCategoryItem?.Name ?? string.Empty;
 
-        // Load all songs for initial "All song" selection
+        // Load all songs for initial "All song" selection (Core-style LoadSongs)
         await LoadSongsForCategoryAsync(SelectedCategoryItem?.Name);
     }
 
@@ -344,7 +345,8 @@ public partial class MainViewModel : ViewModelBase
 
         const int totalSteps = 6;
         Report(0, totalSteps, "Loading categories...");
-        var (categories, catError) = await D42DataService.LoadCategoriesAsync();
+        // Sound Browser: Core-style GetSongCategory (SoundBrowserDataGet)
+        var (categories, catError) = await SoundBrowserDataGet.GetSongCategoryAsync();
         if (catError != null)
         {
             CategoriesLoadError = "failed db connect for getting categories";
@@ -362,6 +364,7 @@ public partial class MainViewModel : ViewModelBase
         SelectedCategory = SelectedCategoryItem?.Name ?? string.Empty;
 
         Report(1, totalSteps, "Loading songs...");
+        // Core-style LoadSongs via SoundBrowserDataGet
         await LoadSongsForCategoryAsync(SelectedCategoryItem?.Name, setSelectedSong: false);
 
         if (Songs.Count > 0)
@@ -451,7 +454,8 @@ public partial class MainViewModel : ViewModelBase
             var filter = string.IsNullOrWhiteSpace(categoryName) || string.Equals(categoryName, "All song", StringComparison.OrdinalIgnoreCase)
                 ? null
                 : categoryName;
-            var (songs, songsError) = await D42DataService.LoadSongsAsync(categoryName: filter);
+            // Sound Browser: Core-style LoadSongs (SoundBrowserDataGet)
+            var (songs, songsError) = await SoundBrowserDataGet.LoadSongsAsync(categoryName: filter);
             if (songsError != null)
             {
                 SongsLoadError = songsError;
