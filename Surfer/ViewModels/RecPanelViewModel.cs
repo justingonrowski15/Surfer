@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Surfer.Models;
 using Surfer.Services;
 
 namespace Surfer.ViewModels;
@@ -70,6 +71,32 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     private double _zoomLevel = 1.0;
 
+    /// <summary>Multi-resolution pyramid when loaded from file; null when recording or no file.</summary>
+    private WaveformPyramid? _waveformPyramid;
+
+    /// <summary>Approximate waveform area width in pixels for level selection; fallback used if 0.</summary>
+    private double _waveformViewWidth = 800;
+
+    /// <summary>Set from view when waveform area size changes (optional). Used with zoom for sample-accurate level.</summary>
+    public void SetWaveformViewWidth(double width) => _waveformViewWidth = width > 0 ? width : 800;
+
+    partial void OnZoomLevelChanged(double value)
+    {
+        ApplyWaveformLevel();
+    }
+
+    private void ApplyWaveformLevel()
+    {
+        if (_waveformPyramid == null || _waveformPyramid.Levels.Count == 0) return;
+        var desiredBars = (int)((_waveformViewWidth > 0 ? _waveformViewWidth : 800) * ZoomLevel);
+        var levelIndex = _waveformPyramid.GetLevelForBarCount(desiredBars);
+        var level = _waveformPyramid.GetLevel(levelIndex);
+        WaveformPeaks.Clear();
+        foreach (var p in level)
+            WaveformPeaks.Add(p);
+        OnPropertyChanged(nameof(IsWaveformEmpty));
+    }
+
     private void RefreshSelection()
     {
         var (start, end) = RecEditorService.GetSelection();
@@ -82,19 +109,33 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
         if (string.IsNullOrEmpty(path) || !System.IO.File.Exists(path))
             return;
         IsLoadingWaveform = true;
+        _waveformPyramid = null;
         try
         {
-            var peaks = await Task.Run(() => WaveformPeakService.ComputePeaks(path)).ConfigureAwait(true);
-            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            var pyramid = await Task.Run(() =>
+            {
+                var cached = WaveformCacheService.Get(path);
+                if (cached != null) return cached;
+                var computed = WaveformPeakService.ComputePyramid(path);
+                if (computed != null)
+                    WaveformCacheService.Set(path, computed, persistToDisk: true);
+                return computed;
+            }).ConfigureAwait(true);
+
+            await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 try
                 {
-                    WaveformPeaks.Clear();
-                    foreach (var p in peaks)
-                        WaveformPeaks.Add(p);
-                    OnPropertyChanged(nameof(IsWaveformEmpty));
-                    if (peaks.Count == 0)
-                        StatusMessage = "No waveform data (check file format or BASS).";
+                    _waveformPyramid = pyramid;
+                    if (pyramid == null || pyramid.Levels.Count == 0)
+                    {
+                        WaveformPeaks.Clear();
+                        OnPropertyChanged(nameof(IsWaveformEmpty));
+                        if (pyramid == null)
+                            StatusMessage = "No waveform data (check file format or BASS).";
+                    }
+                    else
+                        ApplyWaveformLevel();
                 }
                 finally
                 {
@@ -220,6 +261,9 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
         PlayheadPositionRatio = 0;
         SelectionStart = "00:00.000";
         SelectionEnd = "00:00.000";
+        _waveformPyramid = null;
+        WaveformPeaks.Clear();
+        OnPropertyChanged(nameof(IsWaveformEmpty));
         StatusMessage = "New document ready.";
     }
 
@@ -398,6 +442,7 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
         PlayheadPositionRatio = 0;
         SelectionStart = "00:00.000";
         SelectionEnd = "00:00.000";
+        _waveformPyramid = null;
         WaveformPeaks.Clear();
         OnPropertyChanged(nameof(IsWaveformEmpty));
     }
@@ -488,6 +533,7 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
             IsPlaying = false;
             LeftLevel = 0;
             RightLevel = 0;
+            _waveformPyramid = null;
             WaveformPeaks.Clear();
             OnPropertyChanged(nameof(IsWaveformEmpty));
             _recordingStartTime = DateTime.UtcNow;

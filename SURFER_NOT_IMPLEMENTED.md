@@ -11,10 +11,10 @@ This document lists features and requirements that are **not implemented** or **
 
 | Item | Status | Notes |
 |------|--------|--------|
-| **Hierarchical / multi-resolution (pyramid) waveform model** | Not implemented | Current implementation uses a single-resolution peak list (`WaveformPeakService.ComputePeaks` with fixed `MaxPeaks`). No level-of-detail or pyramid levels. |
-| **Resolution-independent waveform data** | Not implemented | Waveform is not stored or computed as scalable data; no resolution-independent model. |
-| **Sample-accurate waveform across zoom/DPI** | Not implemented | Single pass of peaks; zoom is visual only (ScaleTransform), not backed by multi-resolution data. |
-| **Cached/persistent waveform (e.g. DB or modern structure)** | Not implemented | Peaks are computed on demand per file; client was open to DB or other storage for precomputed data. |
+| **Hierarchical / multi-resolution (pyramid) waveform model** | Implemented | `WaveformPeakService.ComputePyramid` builds multiple levels (256–32768 bars); `WaveformPyramid` and `GetLevelForBarCount` select level by zoom/view width. |
+| **Resolution-independent waveform data** | Implemented | Pyramid levels are time-based (bars over full duration), not pixel-based; stored in `WaveformPyramid` with `TotalSamples`/`SampleRate`/`DurationSeconds`. |
+| **Sample-accurate waveform across zoom/DPI** | Implemented | RecPanelViewModel uses pyramid level selected by `(waveformViewWidth * ZoomLevel)`; zoom changes call `ApplyWaveformLevel()` so displayed bars match zoom. |
+| **Cached/persistent waveform (e.g. DB or modern structure)** | Implemented | `WaveformCacheService`: in-memory cache (key = path + last write time), optional disk persistence under `LocalSettingsPath/waveformcache` (`.wfc` + `.meta`). |
 
 ---
 
