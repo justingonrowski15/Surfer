@@ -11,6 +11,10 @@
         <conv:TabToBrushConverter x:Key="TabToBrushConverter"/>
         <conv:TabToForegroundConverter x:Key="TabToForegroundConverter"/>
         <conv:HexToBrushConverter x:Key="HexToBrushConverter"/>
+        <conv:PeakToHeightConverter x:Key="PeakToHeightConverter"/>
+        <conv:RatioWidthToLeftMarginConverter x:Key="RatioWidthToLeftMarginConverter"/>
+        <conv:BoolToBrushConverter x:Key="BoolToBrushConverter"/>
+        <conv:BoolToForegroundConverter x:Key="BoolToForegroundConverter"/>
     </Application.Resources>
 
     <Application.DataTemplates>

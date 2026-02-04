@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -80,6 +81,9 @@ public partial class MainViewModel : ViewModelBase
 
     /// <summary>Cache of preloaded song details (songId -> detail). Used when switching to a preloaded first song.</summary>
     private readonly Dictionary<long, SongDetailDto> _songDetailCache = new();
+
+    /// <summary>Cancellation for debounced search; when SearchText changes, previous pending reload is cancelled.</summary>
+    private CancellationTokenSource? _searchDebounceCts;
 
     /// <summary>Order dropdown options: Performer, Title, Length, Modify, Intro, Loop, Teaser, Bpm.</summary>
     public IReadOnlyList<string> SortOptions { get; } = new[] { "Performer", "Title", "Length", "Modify", "Intro", "Loop", "Teaser", "Bpm" };
@@ -422,8 +426,26 @@ public partial class MainViewModel : ViewModelBase
     private void OpenMetaDataSearch()
     {
         var owner = GetMainWindow();
-        var w = new MetaDataSearchWindow { WindowStartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner };
+        var w = new MetaDataSearchWindow(ApplyAdvancedSearchResults)
+        {
+            WindowStartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner
+        };
         if (owner != null) w.Show(owner); else w.Show();
+    }
+
+    /// <summary>Called when Advanced Search returns results. Apply to Songs list and switch to Songs tab. Core: DataGetSong("SEARCHFORM").</summary>
+    private void ApplyAdvancedSearchResults(IReadOnlyList<SongItem> songs)
+    {
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            SelectedTab = "Songs";
+            Songs.Clear();
+            foreach (var s in songs)
+                Songs.Add(s);
+            ApplySort();
+            SelectedSong = Songs.Count > 0 ? Songs[0] : null;
+            ListTitle = $"Advanced search ({Songs.Count} items)";
+        });
     }
 
     [RelayCommand]
@@ -696,8 +718,8 @@ public partial class MainViewModel : ViewModelBase
         NotifyVoiceVisibility();
     }
 
-    /// <summary>Load song list from t42Song filtered by category (cat.title). Called when category selection changes.</summary>
-    private async Task LoadSongsForCategoryAsync(string? categoryName, bool setSelectedSong = true)
+    /// <summary>Load song list from t42Song filtered by category and optional search text. Core: QUERY_FastSearch.</summary>
+    private async Task LoadSongsForCategoryAsync(string? categoryName, string? searchText = null, bool setSelectedSong = true)
     {
         Songs.Clear();
         SelectedSong = null;
@@ -709,8 +731,9 @@ public partial class MainViewModel : ViewModelBase
             var filter = string.IsNullOrWhiteSpace(categoryName) || string.Equals(categoryName, "All song", StringComparison.OrdinalIgnoreCase)
                 ? null
                 : categoryName;
-            // Sound Browser: Core-style LoadSongs (SoundBrowserDataGet)
-            var (songs, songsError) = await SoundBrowserDataGet.LoadSongsAsync(categoryName: filter);
+            var search = string.IsNullOrWhiteSpace(searchText) ? null : searchText.Trim();
+            // Sound Browser: Core-style LoadSongs (SoundBrowserDataGet, QUERY_FastSearch)
+            var (songs, songsError) = await SoundBrowserDataGet.LoadSongsAsync(categoryName: filter, searchText: search);
             if (songsError != null)
             {
                 SongsLoadError = songsError;
@@ -1518,7 +1541,32 @@ public partial class MainViewModel : ViewModelBase
     partial void OnSelectedCategoryItemChanged(CategoryItem? value)
     {
         SelectedCategory = value?.Name ?? string.Empty;
-        _ = LoadSongsForCategoryAsync(value?.Name);
+        _ = LoadSongsForCategoryAsync(value?.Name, SearchText);
+    }
+
+    partial void OnSearchTextChanged(string value)
+    {
+        // Debounced fast search (Core: QUERY_FastSearch). Reload songs after 400ms of no typing.
+        _searchDebounceCts?.Cancel();
+        _searchDebounceCts = new CancellationTokenSource();
+        var cts = _searchDebounceCts;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(400, cts.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            if (cts.IsCancellationRequested) return;
+            await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(async () =>
+            {
+                if (SelectedTab != "Songs") return;
+                await LoadSongsForCategoryAsync(SelectedCategoryItem?.Name, string.IsNullOrWhiteSpace(value) ? null : value.Trim());
+            });
+        });
     }
 
     partial void OnCategoriesLoadErrorChanged(string? value)

@@ -30,6 +30,7 @@ public partial class App : Application
         {
             DisableAvaloniaDataAnnotationValidation();
             SetDatabaseFolderFromAppBase();
+            try { ConfigService.ReadIniStartup(); } catch { /* load saved language; non-fatal */ }
             
             try
             {

@@ -152,6 +152,8 @@ public static class ConfigService
         {
             ConfigGlobals.DefApplicationPath = ReadIni(CommonIniPath, "App", "Path", "");
             ConfigGlobals.DefCommonPath = ReadIni(CommonIniPath, "App", "CommonPath", "");
+            var langIdx = SurferOwnFunctions.CheckNumeric(ReadIni(CommonIniPath, "App", "Language", "1"));
+            I18nService.LanguageIndex = langIdx == 0 ? 0 : 1;
             ConfigGlobals.DefExtAppPath = ReadIni(CommonIniPath, "App", "ExtPath", "");
             ConfigGlobals.DefAccessViaInternet = SurferOwnFunctions.CheckNumeric(ReadIni(CommonIniPath, "App", "WAN", "0"));
             ConfigGlobals.DefAccessRemotehost = ReadIni(CommonIniPath, "App", "RemoteHost", "");

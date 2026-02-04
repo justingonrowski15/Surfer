@@ -65,11 +65,13 @@ public static class SoundBrowserDataGet
     #region Load songs (Core: fillSoundBrowser, setFlexRecordset_Player with SongFlxQuery)
 
     /// <summary>
-    /// Load songs for Sound Browser list panel, optionally filtered by category. Core: song list query.
+    /// Load songs for Sound Browser list panel, optionally filtered by category and search text.
+    /// Core: song list query, QUERY_FastSearch for fast (inline) search.
     /// Returns (list, null) on success or (empty list, errorMessage) on failure.
     /// </summary>
     public static async Task<(IReadOnlyList<SongItem> Songs, string? ErrorMessage)> LoadSongsAsync(
         string? categoryName = null,
+        string? searchText = null,
         CancellationToken cancellationToken = default)
     {
         try
@@ -77,7 +79,8 @@ public static class SoundBrowserDataGet
             var filter = string.IsNullOrWhiteSpace(categoryName) || string.Equals(categoryName, "All song", StringComparison.OrdinalIgnoreCase)
                 ? null
                 : categoryName;
-            var (songs, errorMessage) = await D42DataService.LoadSongsAsync(categoryName: filter, cancellationToken).ConfigureAwait(false);
+            QUERY_FastSearch = searchText ?? string.Empty;
+            var (songs, errorMessage) = await D42DataService.LoadSongsAsync(categoryName: filter, searchText: searchText, cancellationToken).ConfigureAwait(false);
             if (errorMessage != null)
             {
                 SoundBrowserErrorLog.ErrorLogWrite("ERR", $"SoundBrowser LoadSongs: {errorMessage}");

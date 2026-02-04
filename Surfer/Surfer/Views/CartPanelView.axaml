@@ -1,0 +1,129 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Surfer.ViewModels"
+             x:Class="Surfer.Views.CartPanelView"
+             x:DataType="vm:CartPanelViewModel"
+             Background="#1c1c1f">
+  <Grid ColumnDefinitions="*,Auto" Margin="0">
+    <!-- Left: Audio item list (scrollable) -->
+    <Border Grid.Column="0" Background="#2a2a2e" CornerRadius="4" Margin="0,0,8,0" Padding="0">
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <ItemsControl ItemsSource="{Binding CartItems}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <UniformGrid Columns="2"/>
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="vm:CartItemViewModel">
+              <Border Padding="8,6" Margin="2,1" Background="#2a2a2e" BorderBrush="#3d3d44" BorderThickness="0,0,0,1"
+                      DragDrop.AllowDrop="True"
+                      DragDrop.DragOver="OnCartCellDragOver"
+                      DragDrop.Drop="OnCartCellDrop">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" Margin="0,0,4,0">
+                  <TextBlock Grid.Column="0" Text="{Binding ShortcutLabel}" Foreground="#a8a8b2" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,0" MinWidth="28"/>
+                  <TextBlock Grid.Column="1" Text="{Binding Name}" Foreground="#e8e8ec" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,6,0"/>
+                  <TextBlock Grid.Column="2" Text="{Binding Duration}" Foreground="#a8a8b2" FontSize="11" FontFamily="Consolas" VerticalAlignment="Center" MinWidth="36" Margin="0,0,6,0"/>
+                  <Button Grid.Column="3" Command="{Binding $parent[UserControl].DataContext.ImportForSlotCommand}" CommandParameter="{Binding}" Content="..." Background="#2f2f35" Foreground="#a8a8b2" Padding="6,2" MinWidth="26" FontSize="10" Margin="0,0,2,0" ToolTip.Tip="Import"/>
+                  <Button Grid.Column="4" Command="{Binding $parent[UserControl].DataContext.RemoveItemCommand}" CommandParameter="{Binding}" Content="✕" Background="#2f2f35" Foreground="#a8a8b2" Padding="6,2" MinWidth="26" FontSize="10" ToolTip.Tip="Remove"/>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Border>
+
+    <!-- Right: Control panel -->
+    <Border Grid.Column="1" Background="#252526" CornerRadius="4" Padding="12" MinWidth="160" Width="180">
+      <StackPanel Spacing="12">
+        <!-- Timer -->
+        <TextBlock Text="{Binding CurrentTimer}" Foreground="#5bc4c4" FontSize="22" FontWeight="SemiBold" FontFamily="Consolas" HorizontalAlignment="Center" Margin="0,0,0,4"/>
+
+        <!-- Bank buttons 1-10 -->
+        <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,Auto,Auto,Auto,Auto">
+          <Button Grid.Row="0" Grid.Column="0" Content="1" Command="{Binding SelectBankCommand}" CommandParameter="1"
+                  Background="{Binding SelectedBank, Converter={StaticResource TabToBrushConverter}, ConverterParameter=1}"
+                  Foreground="{Binding SelectedBank, Converter={StaticResource TabToForegroundConverter}, ConverterParameter=1}"
+                  Padding="8,6" MinWidth="28" FontSize="11" Margin="1"/>
+          <Button Grid.Row="0" Grid.Column="1" Content="2" Command="{Binding SelectBankCommand}" CommandParameter="2"
+                  Background="{Binding SelectedBank, Converter={StaticResource TabToBrushConverter}, ConverterParameter=2}"
+                  Foreground="{Binding SelectedBank, Converter={StaticResource TabToForegroundConverter}, ConverterParameter=2}"
+                  Padding="8,6" MinWidth="28" FontSize="11" Margin="1"/>
+          <Button Grid.Row="0" Grid.Column="2" Content="3" Command="{Binding SelectBankCommand}" CommandParameter="3"
+                  Background="{Binding SelectedBank, Converter={StaticResource TabToBrushConverter}, ConverterParameter=3}"
+                  Foreground="{Binding SelectedBank, Converter={StaticResource TabToForegroundConverter}, ConverterParameter=3}"
+                  Padding="8,6" MinWidth="28" FontSize="11" Margin="1"/>
+          <Button Grid.Row="0" Grid.Column="3" Content="4" Command="{Binding SelectBankCommand}" CommandParameter="4"
+                  Background="{Binding SelectedBank, Converter={StaticResource TabToBrushConverter}, ConverterParameter=4}"
+                  Foreground="{Binding SelectedBank, Converter={StaticResource TabToForegroundConverter}, ConverterParameter=4}"
+                  Padding="8,6" MinWidth="28" FontSize="11" Margin="1"/>
+          <Button Grid.Row="0" Grid.Column="4" Content="5" Command="{Binding SelectBankCommand}" CommandParameter="5"
+                  Background="{Binding SelectedBank, Converter={StaticResource TabToBrushConverter}, ConverterParameter=5}"
+                  Foreground="{Binding SelectedBank, Converter={StaticResource TabToForegroundConverter}, ConverterParameter=5}"
+                  Padding="8,6" MinWidth="28" FontSize="11" Margin="1"/>
+          <Button Grid.Row="1" Grid.Column="0" Content="6" Command="{Binding SelectBankCommand}" CommandParameter="6"
+                  Background="{Binding SelectedBank, Converter={StaticResource TabToBrushConverter}, ConverterParameter=6}"
+                  Foreground="{Binding SelectedBank, Converter={StaticResource TabToForegroundConverter}, ConverterParameter=6}"
+                  Padding="8,6" MinWidth="28" FontSize="11" Margin="1"/>
+          <Button Grid.Row="1" Grid.Column="1" Content="7" Command="{Binding SelectBankCommand}" CommandParameter="7"
+                  Background="{Binding SelectedBank, Converter={StaticResource TabToBrushConverter}, ConverterParameter=7}"
+                  Foreground="{Binding SelectedBank, Converter={StaticResource TabToForegroundConverter}, ConverterParameter=7}"
+                  Padding="8,6" MinWidth="28" FontSize="11" Margin="1"/>
+          <Button Grid.Row="1" Grid.Column="2" Content="8" Command="{Binding SelectBankCommand}" CommandParameter="8"
+                  Background="{Binding SelectedBank, Converter={StaticResource TabToBrushConverter}, ConverterParameter=8}"
+                  Foreground="{Binding SelectedBank, Converter={StaticResource TabToForegroundConverter}, ConverterParameter=8}"
+                  Padding="8,6" MinWidth="28" FontSize="11" Margin="1"/>
+          <Button Grid.Row="1" Grid.Column="3" Content="9" Command="{Binding SelectBankCommand}" CommandParameter="9"
+                  Background="{Binding SelectedBank, Converter={StaticResource TabToBrushConverter}, ConverterParameter=9}"
+                  Foreground="{Binding SelectedBank, Converter={StaticResource TabToForegroundConverter}, ConverterParameter=9}"
+                  Padding="8,6" MinWidth="28" FontSize="11" Margin="1"/>
+          <Button Grid.Row="1" Grid.Column="4" Content="10" Command="{Binding SelectBankCommand}" CommandParameter="10"
+                  Background="{Binding SelectedBank, Converter={StaticResource TabToBrushConverter}, ConverterParameter=10}"
+                  Foreground="{Binding SelectedBank, Converter={StaticResource TabToForegroundConverter}, ConverterParameter=10}"
+                  Padding="8,6" MinWidth="28" FontSize="11" Margin="1"/>
+        </Grid>
+
+        <!-- S, V, || buttons -->
+        <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+          <Button Content="S" Command="{Binding ToggleSoloCommand}"
+                  Background="{Binding IsSoloMode, Converter={StaticResource BoolToBrushConverter}}"
+                  Foreground="{Binding IsSoloMode, Converter={StaticResource BoolToForegroundConverter}}"
+                  Padding="10,6" MinWidth="36" FontSize="11" ToolTip.Tip="Solo"/>
+          <Button Content="V" Command="{Binding ToggleVoiceOverCommand}"
+                  Background="{Binding IsVoiceOverMode, Converter={StaticResource BoolToBrushConverter}}"
+                  Foreground="{Binding IsVoiceOverMode, Converter={StaticResource BoolToForegroundConverter}}"
+                  Padding="10,6" MinWidth="36" FontSize="11" ToolTip.Tip="Voice Over"/>
+          <Button Content="‖" Command="{Binding TogglePauseCommand}"
+                  Background="{Binding IsPaused, Converter={StaticResource BoolToBrushConverter}}"
+                  Foreground="{Binding IsPaused, Converter={StaticResource BoolToForegroundConverter}}"
+                  Padding="10,6" MinWidth="36" FontSize="11" ToolTip.Tip="Pause"/>
+        </StackPanel>
+
+        <!-- Preset dropdown -->
+        <Border Background="#2f2f35" CornerRadius="4" Padding="8,6" MinHeight="28">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Grid.Column="0" Text="{Binding PresetName}" Foreground="#e8e8ec" FontSize="11" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="1" Text="▾" Foreground="#a8a8b2" FontSize="10" VerticalAlignment="Center" Margin="4,0,0,0"/>
+          </Grid>
+        </Border>
+
+        <!-- Layout: 2x10, 4x5, auto load -->
+        <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+          <Button Content="2x10" Command="{Binding SetLayoutCommand}" CommandParameter="2x10"
+                  Background="{Binding LayoutMode, Converter={StaticResource TabToBrushConverter}, ConverterParameter=2x10}"
+                  Foreground="{Binding LayoutMode, Converter={StaticResource TabToForegroundConverter}, ConverterParameter=2x10}"
+                  Padding="8,4" FontSize="10"/>
+          <Button Content="4x5" Command="{Binding SetLayoutCommand}" CommandParameter="4x5"
+                  Background="{Binding LayoutMode, Converter={StaticResource TabToBrushConverter}, ConverterParameter=4x5}"
+                  Foreground="{Binding LayoutMode, Converter={StaticResource TabToForegroundConverter}, ConverterParameter=4x5}"
+                  Padding="8,4" FontSize="10"/>
+          <Button Content="auto load" Command="{Binding ToggleAutoLoadCommand}"
+                  Background="{Binding AutoLoad, Converter={StaticResource BoolToBrushConverter}}"
+                  Foreground="{Binding AutoLoad, Converter={StaticResource BoolToForegroundConverter}}"
+                  Padding="8,4" FontSize="10"/>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </Grid>
+</UserControl>

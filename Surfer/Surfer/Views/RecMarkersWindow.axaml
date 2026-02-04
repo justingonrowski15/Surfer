@@ -1,0 +1,29 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Surfer.ViewModels"
+        x:Class="Surfer.Views.RecMarkersWindow"
+        x:Name="MarkersWindow"
+        x:DataType="vm:RecMarkersViewModel"
+        Title="Markers (Cue points)"
+        Width="320" Height="320" MinWidth="280" MinHeight="200"
+        WindowStartupLocation="CenterOwner"
+        Background="#1c1c1f">
+  <Grid RowDefinitions="Auto,*" Margin="12">
+    <TextBlock Grid.Row="0" Text="Cue points — Save to persist" Foreground="#a8a8b2" FontSize="11" Margin="0,0,0,8"/>
+    <ItemsControl Grid.Row="1" ItemsSource="{Binding Markers}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:MarkerItem">
+          <Border Background="#2f2f35" CornerRadius="4" Padding="8,6" Margin="0,0,0,4">
+            <Grid ColumnDefinitions="*,Auto,Auto">
+              <TextBlock Grid.Column="0" Text="{Binding Time}" Foreground="#e8e8ec" FontFamily="Consolas" FontSize="12" VerticalAlignment="Center"/>
+              <Button Grid.Column="1" Content="Go to" Background="#3d4a35" Foreground="#a8d4a8" Padding="8,4" Margin="0,0,4,0" FontSize="11"
+                      Tag="{Binding Index}" Click="GoToMarker_Click"/>
+              <Button Grid.Column="2" Content="Delete" Background="#3d2a2a" Foreground="#e8a8a8" Padding="8,4" FontSize="11"
+                      Tag="{Binding Index}" Click="RemoveMarker_Click"/>
+            </Grid>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </Grid>
+</Window>

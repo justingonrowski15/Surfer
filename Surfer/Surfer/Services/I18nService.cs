@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Threading;
 
 namespace Surfer.Services;
 
@@ -15,6 +17,7 @@ public static class I18nService
     static I18nService()
     {
         SetLanguageEnglish();
+        SetThreadCulture("en-US"); // Default English; DatePicker uses thread culture
     }
 
     /// <summary>Raised when language is changed so ViewModels can refresh caption bindings.</summary>
@@ -27,8 +30,32 @@ public static class I18nService
         set
         {
             _languageIndex = value;
-            if (value == 0) SetLanguageHungarian(); else SetLanguageEnglish();
+            if (value == 0)
+            {
+                SetLanguageHungarian();
+                SetThreadCulture("hu-HU");
+            }
+            else
+            {
+                SetLanguageEnglish();
+                SetThreadCulture("en-US");
+            }
             LanguageChanged?.Invoke(null, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>Set thread culture so DatePicker and other controls use the app language.</summary>
+    private static void SetThreadCulture(string cultureName)
+    {
+        try
+        {
+            var culture = new CultureInfo(cultureName);
+            Thread.CurrentThread.CurrentCulture = culture;
+            Thread.CurrentThread.CurrentUICulture = culture;
+        }
+        catch
+        {
+            // Ignore if culture not available
         }
     }
 
@@ -95,7 +122,7 @@ public static class I18nService
         Captions["Tools.JinglePalette"] = "Jingle Palette";
         Captions["Main.TopButton.Fade"] = "Fade";
         Captions["Main.TopButton.Rec"] = "Rec";
-        Captions["Main.TopButton.Jingle"] = "Jingle";
+        Captions["Main.TopButton.Jingle"] = "CART";
         Captions["Main.Search.Watermark"] = "Search";
         Captions["Main.AdvancedSearch"] = "Advanced search";
         Captions["Main.Category"] = "Category";
@@ -110,6 +137,74 @@ public static class I18nService
         Captions["Main.Close"] = "Close";
         Captions["Main.CloseButton"] = "✕ Close";
         Captions["Main.OnAir"] = "ON AIR";
+
+        // MetaData Search
+        Captions["MetaDataSearch.Title"] = "MetaData Search";
+        Captions["MetaDataSearch.SearchFilters"] = "Search filters";
+        Captions["MetaDataSearch.Category"] = "Category";
+        Captions["MetaDataSearch.Performer"] = "Performer";
+        Captions["MetaDataSearch.TitleLabel"] = "Title";
+        Captions["MetaDataSearch.Version"] = "Version";
+        Captions["MetaDataSearch.ShortInfo"] = "Short info";
+        Captions["MetaDataSearch.YearRange"] = "Year range";
+        Captions["MetaDataSearch.YearFrom"] = "From (e.g. 2020)";
+        Captions["MetaDataSearch.YearTo"] = "To (e.g. 2025)";
+        Captions["MetaDataSearch.RecordDate"] = "Record date";
+        Captions["MetaDataSearch.UseRecordDate"] = "Filter by record date";
+        Captions["MetaDataSearch.Contains"] = "Contains...";
+        Captions["MetaDataSearch.Search"] = "Search";
+        Captions["MetaDataSearch.Clear"] = "Clear";
+        Captions["MetaDataSearch.StatusDefault"] = "Search songs by metadata criteria. Select filters and click Search.";
+        Captions["MetaDataSearch.StatusSetFilter"] = "Set at least one filter and try again.";
+        Captions["MetaDataSearch.StatusSearching"] = "Searching...";
+        Captions["MetaDataSearch.StatusFound"] = "Found %(var1) item(s).";
+        Captions["MetaDataSearch.StatusError"] = "Search failed. Please check your filters and try again.";
+        Captions["MetaDataSearch.StatusLoadError"] = "Could not load filter options. Search may still work with text fields.";
+        Captions["MetaDataSearch.StatusCleared"] = "Filters cleared.";
+        Captions["MetaDataSearch.ResultPerformer"] = "Performer";
+        Captions["MetaDataSearch.ResultTitle"] = "Title";
+        Captions["MetaDataSearch.ResultLength"] = "Length";
+        Captions["MetaDataSearch.ResultModified"] = "Modified";
+
+        // Rec Panel (Voice Recorder)
+        Captions["RecPanel.SoundTitle"] = "Sound title";
+        Captions["RecPanel.New"] = "new";
+        Captions["RecPanel.Import"] = "import";
+        Captions["RecPanel.Cut"] = "cut";
+        Captions["RecPanel.Copy"] = "copy";
+        Captions["RecPanel.Paste"] = "paste";
+        Captions["RecPanel.Undo"] = "undo";
+        Captions["RecPanel.Save"] = "save";
+        Captions["RecPanel.Export"] = "export";
+        Captions["RecPanel.ToNew"] = "to new";
+        Captions["RecPanel.ZoomIn"] = "zoom";
+        Captions["RecPanel.ZoomOut"] = "zoom";
+        Captions["RecPanel.ZoomTo"] = "zoom to";
+        Captions["RecPanel.Clear"] = "clear";
+        Captions["RecPanel.ClearAll"] = "clear all";
+        Captions["RecPanel.CloseSelection"] = "close selection";
+        Captions["RecPanel.ToAll"] = "to all";
+        Captions["RecPanel.All"] = "all";
+        Captions["RecPanel.Play"] = "Play";
+        Captions["RecPanel.Stop"] = "Stop";
+        Captions["RecPanel.Pause"] = "Pause";
+        Captions["RecPanel.Record"] = "Record";
+        Captions["RecPanel.SkipBackward"] = "Skip backward to start";
+        Captions["RecPanel.SkipForward"] = "Skip forward to end";
+        Captions["RecPanel.Rewind"] = "Rewind";
+        Captions["RecPanel.FastForward"] = "Fast forward";
+        Captions["RecPanel.Cue"] = "CUE";
+        Captions["RecPanel.MarkIn"] = "Mark In";
+        Captions["RecPanel.MarkOut"] = "Mark Out";
+        Captions["RecPanel.ContinueRecording"] = "continue recording";
+        Captions["RecPanel.NewRecording"] = "new recording";
+        Captions["RecPanel.Effects"] = "Effects";
+        Captions["RecPanel.Markers"] = "Markers";
+        Captions["RecPanel.Volume"] = "Volume";
+        Captions["RecPanel.Silence"] = "Silence";
+        Captions["RecPanel.EQ"] = "EQ";
+        Captions["RecPanel.Tempo"] = "Tempo";
+        Captions["RecPanel.Normalize"] = "Normalize";
     }
 
     private static void SetLanguageHungarian()
@@ -158,7 +253,7 @@ public static class I18nService
         Captions["Tools.JinglePalette"] = "Szignál paletta";
         Captions["Main.TopButton.Fade"] = "Átvezetés";
         Captions["Main.TopButton.Rec"] = "Felvétel";
-        Captions["Main.TopButton.Jingle"] = "Szignál";
+        Captions["Main.TopButton.Jingle"] = "CART";
         Captions["Main.Search.Watermark"] = "Keresés";
         Captions["Main.AdvancedSearch"] = "Részletes keresés";
         Captions["Main.Category"] = "Kategória";
@@ -173,5 +268,73 @@ public static class I18nService
         Captions["Main.Close"] = "Bezárás";
         Captions["Main.CloseButton"] = "✕ Bezárás";
         Captions["Main.OnAir"] = "ADÁS";
+
+        // MetaData Search
+        Captions["MetaDataSearch.Title"] = "Metaadat keresés";
+        Captions["MetaDataSearch.SearchFilters"] = "Keresési szűrők";
+        Captions["MetaDataSearch.Category"] = "Kategória";
+        Captions["MetaDataSearch.Performer"] = "Előadó";
+        Captions["MetaDataSearch.TitleLabel"] = "Cím";
+        Captions["MetaDataSearch.Version"] = "Verzió";
+        Captions["MetaDataSearch.ShortInfo"] = "Rövid infó";
+        Captions["MetaDataSearch.YearRange"] = "Év tartomány";
+        Captions["MetaDataSearch.YearFrom"] = "Tól (pl. 2020)";
+        Captions["MetaDataSearch.YearTo"] = "Ig (pl. 2025)";
+        Captions["MetaDataSearch.RecordDate"] = "Felvétel dátuma";
+        Captions["MetaDataSearch.UseRecordDate"] = "Szűrés felvétel dátuma szerint";
+        Captions["MetaDataSearch.Contains"] = "Tartalmazza...";
+        Captions["MetaDataSearch.Search"] = "Keresés";
+        Captions["MetaDataSearch.Clear"] = "Törlés";
+        Captions["MetaDataSearch.StatusDefault"] = "Keresés metaadat szűrőkkel. Válasszon szűrőket és kattintson a Keresésre.";
+        Captions["MetaDataSearch.StatusSetFilter"] = "Állítson be legalább egy szűrőt.";
+        Captions["MetaDataSearch.StatusSearching"] = "Keresés...";
+        Captions["MetaDataSearch.StatusFound"] = "%(var1) találat.";
+        Captions["MetaDataSearch.StatusError"] = "Keresés sikertelen. Ellenőrizze a szűrőket.";
+        Captions["MetaDataSearch.StatusLoadError"] = "Szűrő lista betöltése sikertelen. A szöveges mezőkkel még lehet keresni.";
+        Captions["MetaDataSearch.StatusCleared"] = "Szűrők törölve.";
+        Captions["MetaDataSearch.ResultPerformer"] = "Előadó";
+        Captions["MetaDataSearch.ResultTitle"] = "Cím";
+        Captions["MetaDataSearch.ResultLength"] = "Hossz";
+        Captions["MetaDataSearch.ResultModified"] = "Módosítva";
+
+        // Rec Panel (Voice Recorder)
+        Captions["RecPanel.SoundTitle"] = "Hanganyag címe";
+        Captions["RecPanel.New"] = "új";
+        Captions["RecPanel.Import"] = "importál";
+        Captions["RecPanel.Cut"] = "vágás";
+        Captions["RecPanel.Copy"] = "másolás";
+        Captions["RecPanel.Paste"] = "beillesztés";
+        Captions["RecPanel.Undo"] = "visszavonás";
+        Captions["RecPanel.Save"] = "mentés";
+        Captions["RecPanel.Export"] = "exportál";
+        Captions["RecPanel.ToNew"] = "új fájlba";
+        Captions["RecPanel.ZoomIn"] = "nagyítás";
+        Captions["RecPanel.ZoomOut"] = "kicsinyítés";
+        Captions["RecPanel.ZoomTo"] = "nagyítás erre";
+        Captions["RecPanel.Clear"] = "törlés";
+        Captions["RecPanel.ClearAll"] = "mind törlése";
+        Captions["RecPanel.CloseSelection"] = "kijelölés bezárása";
+        Captions["RecPanel.ToAll"] = "mindre";
+        Captions["RecPanel.All"] = "mind";
+        Captions["RecPanel.Play"] = "Lejátszás";
+        Captions["RecPanel.Stop"] = "Stop";
+        Captions["RecPanel.Pause"] = "Szünet";
+        Captions["RecPanel.Record"] = "Felvétel";
+        Captions["RecPanel.SkipBackward"] = "Ugrás elejére";
+        Captions["RecPanel.SkipForward"] = "Ugrás végére";
+        Captions["RecPanel.Rewind"] = "Vissza";
+        Captions["RecPanel.FastForward"] = "Előre";
+        Captions["RecPanel.Cue"] = "CUE";
+        Captions["RecPanel.MarkIn"] = "Kijelölés kezdete";
+        Captions["RecPanel.MarkOut"] = "Kijelölés vége";
+        Captions["RecPanel.ContinueRecording"] = "felvétel folytatása";
+        Captions["RecPanel.NewRecording"] = "új felvétel";
+        Captions["RecPanel.Effects"] = "Effektek";
+        Captions["RecPanel.Markers"] = "Markerek";
+        Captions["RecPanel.Volume"] = "Hangerő";
+        Captions["RecPanel.Silence"] = "Szünet";
+        Captions["RecPanel.EQ"] = "Hangszín";
+        Captions["RecPanel.Tempo"] = "Tempó";
+        Captions["RecPanel.Normalize"] = "Normalizál";
     }
 }

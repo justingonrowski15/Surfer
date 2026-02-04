@@ -1,0 +1,256 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Surfer.ViewModels"
+             xmlns:conv="using:Surfer.Converters"
+             x:Class="Surfer.Views.RecPanelView"
+             x:DataType="vm:RecPanelViewModel"
+             Background="#1c1c1f">
+  <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="0">
+    <!-- Row 0: Sound title (narrow) + Toolbar (icon over text) -->
+    <Grid Grid.Row="0" ColumnDefinitions="Auto,*" Margin="0,0,0,6">
+      <StackPanel Grid.Column="0" Width="280" Margin="0,0,8,0">
+        <TextBlock Text="{Binding CaptionSoundTitle}" Foreground="#a8a8b2" FontSize="10" Margin="0,0,0,2"/>
+        <TextBox Text="{Binding SoundTitle}" Watermark="Title..."
+                 Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" FontSize="11"/>
+      </StackPanel>
+      <Border Grid.Column="1" Background="#252526" CornerRadius="4" Padding="4,4">
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <Button Command="{Binding NewDocCommand}" Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" MinWidth="44" ToolTip.Tip="{Binding CaptionNew}">
+              <StackPanel Orientation="Vertical" Spacing="0" HorizontalAlignment="Center">
+                <TextBlock Text="⊕" FontSize="14" HorizontalAlignment="Center"/>
+                <TextBlock Text="{Binding CaptionNew}" FontSize="9" HorizontalAlignment="Center" TextWrapping="Wrap" MaxWidth="40" TextAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button Command="{Binding ImportCommand}" Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" MinWidth="44" ToolTip.Tip="{Binding CaptionImport}">
+              <StackPanel Orientation="Vertical" Spacing="0" HorizontalAlignment="Center">
+                <TextBlock Text="↓" FontSize="14" HorizontalAlignment="Center"/>
+                <TextBlock Text="{Binding CaptionImport}" FontSize="9" HorizontalAlignment="Center" MaxWidth="40" TextAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button Command="{Binding CutCommand}" Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" MinWidth="44" ToolTip.Tip="{Binding CaptionCut}">
+              <StackPanel Orientation="Vertical" Spacing="0" HorizontalAlignment="Center">
+                <TextBlock Text="✂" FontSize="14" HorizontalAlignment="Center"/>
+                <TextBlock Text="{Binding CaptionCut}" FontSize="9" HorizontalAlignment="Center" MaxWidth="40" TextAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button Command="{Binding CopyCommand}" Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" MinWidth="44" ToolTip.Tip="{Binding CaptionCopy}">
+              <StackPanel Orientation="Vertical" Spacing="0" HorizontalAlignment="Center">
+                <TextBlock Text="📋" FontSize="14" HorizontalAlignment="Center"/>
+                <TextBlock Text="{Binding CaptionCopy}" FontSize="9" HorizontalAlignment="Center" MaxWidth="40" TextAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button Command="{Binding PasteCommand}" Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" MinWidth="44" ToolTip.Tip="{Binding CaptionPaste}">
+              <StackPanel Orientation="Vertical" Spacing="0" HorizontalAlignment="Center">
+                <TextBlock Text="📥" FontSize="14" HorizontalAlignment="Center"/>
+                <TextBlock Text="{Binding CaptionPaste}" FontSize="9" HorizontalAlignment="Center" MaxWidth="40" TextAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button Command="{Binding UndoCommand}" Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" MinWidth="44" ToolTip.Tip="{Binding CaptionUndo}">
+              <StackPanel Orientation="Vertical" Spacing="0" HorizontalAlignment="Center">
+                <TextBlock Text="↩" FontSize="14" HorizontalAlignment="Center"/>
+                <TextBlock Text="{Binding CaptionUndo}" FontSize="9" HorizontalAlignment="Center" MaxWidth="40" TextAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button Command="{Binding SaveCommand}" Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" MinWidth="44" ToolTip.Tip="{Binding CaptionSave}">
+              <StackPanel Orientation="Vertical" Spacing="0" HorizontalAlignment="Center">
+                <TextBlock Text="💾" FontSize="14" HorizontalAlignment="Center"/>
+                <TextBlock Text="{Binding CaptionSave}" FontSize="9" HorizontalAlignment="Center" MaxWidth="40" TextAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button Command="{Binding ExportCommand}" Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" MinWidth="44" ToolTip.Tip="{Binding CaptionExport}">
+              <StackPanel Orientation="Vertical" Spacing="0" HorizontalAlignment="Center">
+                <TextBlock Text="⇩" FontSize="14" HorizontalAlignment="Center"/>
+                <TextBlock Text="{Binding CaptionExport}" FontSize="9" HorizontalAlignment="Center" MaxWidth="40" TextAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button Command="{Binding ToNewCommand}" Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" MinWidth="44" ToolTip.Tip="{Binding CaptionToNew}">
+              <StackPanel Orientation="Vertical" Spacing="0" HorizontalAlignment="Center">
+                <TextBlock Text="⊕" FontSize="14" HorizontalAlignment="Center"/>
+                <TextBlock Text="{Binding CaptionToNew}" FontSize="9" HorizontalAlignment="Center" MaxWidth="40" TextAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Border Width="1" Background="#3d3d44" Margin="2,0"/>
+            <Button Command="{Binding ZoomInCommand}" Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" MinWidth="44" ToolTip.Tip="{Binding CaptionZoomIn}">
+              <StackPanel Orientation="Vertical" Spacing="0" HorizontalAlignment="Center">
+                <TextBlock Text="➕" FontSize="12" HorizontalAlignment="Center"/>
+                <TextBlock Text="{Binding CaptionZoomIn}" FontSize="9" HorizontalAlignment="Center" MaxWidth="40" TextAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button Command="{Binding ZoomOutCommand}" Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" MinWidth="44" ToolTip.Tip="{Binding CaptionZoomOut}">
+              <StackPanel Orientation="Vertical" Spacing="0" HorizontalAlignment="Center">
+                <TextBlock Text="➖" FontSize="12" HorizontalAlignment="Center"/>
+                <TextBlock Text="{Binding CaptionZoomOut}" FontSize="9" HorizontalAlignment="Center" MaxWidth="40" TextAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button Command="{Binding ZoomToCommand}" Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" MinWidth="44" ToolTip.Tip="{Binding CaptionZoomTo}">
+              <StackPanel Orientation="Vertical" Spacing="0" HorizontalAlignment="Center">
+                <TextBlock Text="⊞" FontSize="14" HorizontalAlignment="Center"/>
+                <TextBlock Text="{Binding CaptionZoomTo}" FontSize="9" HorizontalAlignment="Center" MaxWidth="40" TextAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button Command="{Binding ClearCommand}" Background="#3d2a2a" Foreground="#e8a8a8" Padding="6,4" MinWidth="44" ToolTip.Tip="{Binding CaptionClear}">
+              <StackPanel Orientation="Vertical" Spacing="0" HorizontalAlignment="Center">
+                <TextBlock Text="✕" FontSize="14" HorizontalAlignment="Center"/>
+                <TextBlock Text="{Binding CaptionClear}" FontSize="9" HorizontalAlignment="Center" MaxWidth="40" TextAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button Command="{Binding ClearAllCommand}" Background="#3d2a2a" Foreground="#e8a8a8" Padding="6,4" MinWidth="44" ToolTip.Tip="{Binding CaptionClearAll}">
+              <StackPanel Orientation="Vertical" Spacing="0" HorizontalAlignment="Center">
+                <TextBlock Text="⊗" FontSize="14" HorizontalAlignment="Center"/>
+                <TextBlock Text="{Binding CaptionClearAll}" FontSize="9" HorizontalAlignment="Center" MaxWidth="40" TextAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button Command="{Binding CloseSelectionCommand}" Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" MinWidth="44" ToolTip.Tip="{Binding CaptionCloseSelection}">
+              <StackPanel Orientation="Vertical" Spacing="0" HorizontalAlignment="Center">
+                <TextBlock Text="⊟" FontSize="14" HorizontalAlignment="Center"/>
+                <TextBlock Text="{Binding CaptionCloseSelection}" FontSize="9" HorizontalAlignment="Center" MaxWidth="40" TextAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button Command="{Binding ToAllCommand}" Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" MinWidth="44" ToolTip.Tip="{Binding CaptionToAll}">
+              <StackPanel Orientation="Vertical" Spacing="0" HorizontalAlignment="Center">
+                <TextBlock Text="⇔" FontSize="14" HorizontalAlignment="Center"/>
+                <TextBlock Text="{Binding CaptionToAll}" FontSize="9" HorizontalAlignment="Center" MaxWidth="40" TextAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button Command="{Binding AllCommand}" Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" MinWidth="44" ToolTip.Tip="{Binding CaptionAll}">
+              <StackPanel Orientation="Vertical" Spacing="0" HorizontalAlignment="Center">
+                <TextBlock Text="⊞" FontSize="14" HorizontalAlignment="Center"/>
+                <TextBlock Text="{Binding CaptionAll}" FontSize="9" HorizontalAlignment="Center" MaxWidth="40" TextAlignment="Center"/>
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+
+    <!-- Row 1: Playback controls + time display -->
+    <Grid Grid.Row="1" ColumnDefinitions="*,Auto,*" Margin="0,0,0,6">
+      <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+        <Button Command="{Binding PlayCommand}" Content="▶" Background="#2f2f35" Foreground="#5b9bd5" Padding="10,6" FontSize="12" ToolTip.Tip="{Binding CaptionPlay}"/>
+        <Button Command="{Binding StopCommand}" Content="■" Background="#2f2f35" Foreground="#e8e8ec" Padding="10,6" FontSize="12" ToolTip.Tip="{Binding CaptionStop}"/>
+        <Button Command="{Binding PauseCommand}" Content="‖" Background="#2f2f35" Foreground="#e8e8ec" Padding="10,6" FontSize="12" ToolTip.Tip="{Binding CaptionPause}"/>
+        <Button Command="{Binding RecordCommand}" Content="●" Background="#4a2525" Foreground="#e85050" Padding="10,6" FontSize="12" ToolTip.Tip="{Binding CaptionRecord}"/>
+        <Button Command="{Binding SkipToStartCommand}" Content="⏮" Background="#2f2f35" Foreground="#e8e8ec" Padding="8,6" FontSize="11" ToolTip.Tip="{Binding CaptionSkipBackward}"/>
+        <Button Command="{Binding SkipToEndCommand}" Content="⏭" Background="#2f2f35" Foreground="#e8e8ec" Padding="8,6" FontSize="11" ToolTip.Tip="{Binding CaptionSkipForward}"/>
+        <Button Command="{Binding RewindCommand}" Content="◀◀" Background="#2f2f35" Foreground="#e8e8ec" Padding="8,6" FontSize="11" ToolTip.Tip="{Binding CaptionRewind}"/>
+        <Button Command="{Binding FastForwardCommand}" Content="▶▶" Background="#2f2f35" Foreground="#e8e8ec" Padding="8,6" FontSize="11" ToolTip.Tip="{Binding CaptionFastForward}"/>
+        <Button Command="{Binding InsertCuePointCommand}" Content="CUE" Background="#3d4a35" Foreground="#a8d4a8" Padding="10,6" FontSize="11" FontWeight="SemiBold" ToolTip.Tip="{Binding CaptionCue}"/>
+        <Button Command="{Binding SetSelectionStartCommand}" Content="[" Background="#2f2f35" Foreground="#a8a8b2" Padding="8,6" FontSize="12" ToolTip.Tip="{Binding CaptionMarkIn}"/>
+        <Button Command="{Binding SetSelectionEndCommand}" Content="]" Background="#2f2f35" Foreground="#a8a8b2" Padding="8,6" FontSize="12" ToolTip.Tip="{Binding CaptionMarkOut}"/>
+      </StackPanel>
+      <TextBlock Grid.Column="1" Text="{Binding CurrentTime}" Foreground="#5b9bd5" FontSize="18" FontWeight="SemiBold" FontFamily="Consolas" VerticalAlignment="Center" Margin="16,0"/>
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center" HorizontalAlignment="Right">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <TextBlock Text="Sel:" Foreground="#6c6c74" FontSize="11" Margin="0,0,4,0"/>
+          <TextBlock Text="{Binding SelectionStart}" Foreground="#6c6c74" FontSize="11" FontFamily="Consolas"/>
+          <TextBlock Text="–" Foreground="#6c6c74" FontSize="11"/>
+          <TextBlock Text="{Binding SelectionEnd}" Foreground="#6c6c74" FontSize="11" FontFamily="Consolas"/>
+          <TextBlock Text="/" Foreground="#6c6c74" FontSize="11" Margin="4,0,0,0"/>
+          <TextBlock Text="{Binding TotalLength}" Foreground="#6c6c74" FontSize="11" FontFamily="Consolas"/>
+        </StackPanel>
+      </StackPanel>
+    </Grid>
+
+    <!-- Row 2: Waveform + right panel -->
+    <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
+      <Border Grid.Column="0" Background="#0d0d0f" CornerRadius="4" Margin="0,0,8,0" MinHeight="60" MaxHeight="100">
+        <Grid RowDefinitions="Auto,*,Auto">
+          <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="4,2">
+            <TextBlock Text="-1 dB" Foreground="#6c6c74" FontSize="9" Margin="0,0,8,0"/>
+            <TextBlock Text="-48 dB" Foreground="#6c6c74" FontSize="9" Margin="0,0,8,0"/>
+            <TextBlock Text="-96 dB" Foreground="#6c6c74" FontSize="9"/>
+          </StackPanel>
+          <Grid Grid.Row="1" Margin="4">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+              <Grid RenderTransformOrigin="0,0.5">
+                <Grid.RenderTransform>
+                  <ScaleTransform ScaleX="{Binding ZoomLevel}" ScaleY="1"/>
+                </Grid.RenderTransform>
+                <ItemsControl ItemsSource="{Binding WaveformPeaks}" VerticalAlignment="Center">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <StackPanel Orientation="Horizontal"/>
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Border Width="2" Height="{Binding Converter={StaticResource PeakToHeightConverter}}"
+                              VerticalAlignment="Center" Margin="0,0,0,0" CornerRadius="0"
+                              Background="#5b9bd5" Opacity="0.9" MinHeight="1"/>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Grid>
+            </ScrollViewer>
+            <!-- Vertical playhead bar (passes through waveform); non-hit-test so waveform/scroll still work -->
+            <Canvas x:Name="WaveformCanvas" IsHitTestVisible="False" Background="Transparent" ClipToBounds="True">
+              <Border Width="2" HorizontalAlignment="Left" Background="#5b9bd5" Opacity="0.95"
+                      Height="{Binding Bounds.Height, RelativeSource={RelativeSource AncestorType=Canvas}}"
+                      IsVisible="{Binding IsWaveformEmpty, Converter={StaticResource StringEqualsConverter}, ConverterParameter=False}">
+                <Border.Margin>
+                  <MultiBinding Converter="{StaticResource RatioWidthToLeftMarginConverter}">
+                    <Binding Path="PlayheadPositionRatio"/>
+                    <Binding Path="Bounds.Width" RelativeSource="{RelativeSource AncestorType=Canvas}"/>
+                  </MultiBinding>
+                </Border.Margin>
+              </Border>
+            </Canvas>
+            <TextBlock Text="Waveform - record or import to see audio" Foreground="#3d3d44" FontSize="11"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                       IsVisible="{Binding IsWaveformEmpty}"/>
+            <!-- Progress overlay while loading waveform -->
+            <Border IsVisible="{Binding IsLoadingWaveform}" Background="#800d0d0f" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+              <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+                <ProgressBar IsIndeterminate="True" Width="200" Height="8" Foreground="#5b9bd5"/>
+                <TextBlock Text="Loading waveform..." Foreground="#a8a8b2" FontSize="11" HorizontalAlignment="Center"/>
+              </StackPanel>
+            </Border>
+          </Grid>
+          <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="4,2">
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <ProgressBar Value="{Binding LeftLevel}" Minimum="0" Maximum="1" Width="24" Height="8"
+                           Foreground="#2d8a2d" Background="#1a2d1a" CornerRadius="2"/>
+              <ProgressBar Value="{Binding RightLevel}" Minimum="0" Maximum="1" Width="24" Height="8"
+                           Foreground="#2d8a2d" Background="#1a2d1a" CornerRadius="2"/>
+            </StackPanel>
+            <TextBlock Grid.Column="1" Text="{Binding CurrentTime}" Foreground="#6c6c74" FontSize="10" FontFamily="Consolas"/>
+          </Grid>
+        </Grid>
+      </Border>
+      <Border Grid.Column="1" Background="#252526" CornerRadius="4" Padding="12" MinWidth="140" Width="160">
+        <StackPanel Spacing="10">
+          <Button Command="{Binding ContinueRecordingCommand}" Content="{Binding CaptionContinueRecording}" Background="#2f2f35" Foreground="#e8e8ec" Padding="8,6" FontSize="11" HorizontalAlignment="Stretch"/>
+          <Button Command="{Binding NewRecordingCommand}" Content="{Binding CaptionNewRecording}" Background="#4a4a2a" Foreground="#d4d4a8" Padding="8,6" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Stretch"/>
+          <Border Height="1" Background="#3d3d44"/>
+          <Button Command="{Binding EffectsCommand}" Content="{Binding CaptionEffects}" Background="#4a4a2a" Foreground="#d4d4a8" Padding="8,6" FontSize="11" HorizontalAlignment="Stretch"/>
+          <Button Command="{Binding MarkersCommand}" Content="{Binding CaptionMarkers}" Background="#4a4a2a" Foreground="#d4d4a8" Padding="8,6" FontSize="11" HorizontalAlignment="Stretch"/>
+          <Border Height="1" Background="#3d3d44"/>
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <Button Command="{Binding VolumeCommand}" Content="{Binding CaptionVolume}" Background="#4a4a2a" Foreground="#d4d4a8" Padding="6,4" FontSize="10"/>
+            <Button Command="{Binding SilenceCommand}" Content="{Binding CaptionSilence}" Background="#2f2f35" Foreground="#a8a8b2" Padding="6,4" FontSize="10"/>
+            <Button Command="{Binding EQCommand}" Content="{Binding CaptionEQ}" Background="#2f2f35" Foreground="#a8a8b2" Padding="6,4" FontSize="10"/>
+            <Button Command="{Binding TempoCommand}" Content="{Binding CaptionTempo}" Background="#2f2f35" Foreground="#a8a8b2" Padding="6,4" FontSize="10"/>
+          </StackPanel>
+          <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,*">
+            <TextBlock Grid.Row="0" Grid.Column="0" Text="0 dB" Foreground="#6c6c74" FontSize="10"/>
+            <TextBlock Grid.Row="0" Grid.Column="1" Text="0 dB" Foreground="#6c6c74" FontSize="10"/>
+            <Slider Grid.Row="1" Grid.Column="0" Minimum="0" Maximum="1" Value="{Binding LeftFaderLevel}" Orientation="Vertical" Height="70" Width="24" Margin="0,4"/>
+            <Slider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding RightFaderLevel}" Orientation="Vertical" Height="70" Width="24" Margin="0,4"/>
+          </Grid>
+          <Button Command="{Binding NormalizeCommand}" Content="{Binding CaptionNormalize}" Background="#2f2f35" Foreground="#e8e8ec" Padding="8,6" FontSize="11" HorizontalAlignment="Stretch"/>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Text="(0,2) dB" Foreground="#6c6c74" FontSize="9"/>
+            <TextBlock Text="(1,6) dB" Foreground="#6c6c74" FontSize="9"/>
+            <TextBlock Text="(0,1) dB" Foreground="#6c6c74" FontSize="9"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <!-- Row 3: Status bar (always visible) -->
+    <Border Grid.Row="3" Background="#252526" Padding="8,6" Margin="0,6,0,0" MinHeight="28" VerticalAlignment="Bottom">
+      <TextBlock Text="{Binding StatusMessage}" Foreground="#a8a8b2" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+    </Border>
+  </Grid>
+</UserControl>

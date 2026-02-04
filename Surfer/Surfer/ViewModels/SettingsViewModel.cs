@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Surfer.Services;
@@ -38,6 +39,11 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty]
     private string _statusMessage = string.Empty;
 
+    [ObservableProperty]
+    private int _languageIndex = 1; // 0 = Hungarian, 1 = English
+
+    public IReadOnlyList<string> LanguageOptions { get; } = new[] { "Magyar", "English" };
+
     public SettingsViewModel()
     {
         LoadFromConfig();
@@ -45,6 +51,7 @@ public partial class SettingsViewModel : ViewModelBase
 
     private void LoadFromConfig()
     {
+        LanguageIndex = I18nService.LanguageIndex;
         ApplicationPath = ConfigGlobals.DefApplicationPath;
         CommonPath = ConfigGlobals.DefCommonPath;
         LocalSettingsPath = SettingsService.DefLocalSettingsPath;
@@ -61,6 +68,8 @@ public partial class SettingsViewModel : ViewModelBase
     {
         try
         {
+            I18nService.LanguageIndex = LanguageIndex;
+            ConfigService.WriteIni(ConfigService.CommonIniPath, "App", "Language", LanguageIndex.ToString());
             ConfigService.WriteIni(ConfigService.CommonIniPath, "App", "Path", ApplicationPath);
             ConfigService.WriteIni(ConfigService.CommonIniPath, "App", "CommonPath", CommonPath);
             ConfigGlobals.DefApplicationPath = ApplicationPath;

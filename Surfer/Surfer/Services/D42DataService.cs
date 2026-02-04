@@ -233,10 +233,23 @@ public static class D42DataService
     }
 
     /// <summary>
+    /// Builds a LIKE-safe search pattern: escapes % and _ for SQL LIKE, wraps in %.
+    /// </summary>
+    private static string EscapeLikePattern(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return string.Empty;
+        var t = text.Trim();
+        if (t.Length == 0) return string.Empty;
+        var escaped = t.Replace("[", "[[]").Replace("%", "[%]").Replace("_", "[_]");
+        return escaped;
+    }
+
+    /// <summary>
     /// Load songs for list panel only: id, performer, title, length, lastModified, intro. No detail fields.
     /// </summary>
     public static async Task<(IReadOnlyList<SongItem> Songs, string? ErrorMessage)> LoadSongsAsync(
         string? categoryName = null,
+        string? searchText = null,
         CancellationToken cancellationToken = default)
     {
         var list = new List<SongItem>();
@@ -271,15 +284,26 @@ public static class D42DataService
                 FROM [{tableName}] s
                 LEFT JOIN tblMDPerformer p ON s.md_00_Perf1ID = p.ID
                 LEFT JOIN tblMDSongCategory cat ON s.md_07_PrimCat = cat.ID";
+
+            var whereClauses = new List<string>();
             if (!string.IsNullOrWhiteSpace(categoryName))
-                sql += " WHERE cat.title = @categoryName OR cat.shortTitle = @categoryName";
+                whereClauses.Add("(cat.title = @categoryName OR cat.shortTitle = @categoryName)");
+
+            var searchPattern = EscapeLikePattern(searchText);
+            if (!string.IsNullOrEmpty(searchPattern))
+            {
+                whereClauses.Add("(s.md_00_Title LIKE @searchPattern OR p.title LIKE @searchPattern)");
+            }
+
+            if (whereClauses.Count > 0)
+                sql += " WHERE " + string.Join(" AND ", whereClauses);
             sql += " ORDER BY p.title, s.md_00_Title";
 
             await using var cmd = new SqlCommand(sql, connection);
             if (!string.IsNullOrWhiteSpace(categoryName))
-            {
                 cmd.Parameters.AddWithValue("@categoryName", categoryName);
-            }
+            if (!string.IsNullOrEmpty(searchPattern))
+                cmd.Parameters.AddWithValue("@searchPattern", "%" + searchPattern + "%");
 
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
             var idOrd = reader.GetOrdinal(keyCol);

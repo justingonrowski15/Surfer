@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:Surfer.ViewModels"
+             xmlns:views="using:Surfer.Views"
              mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="700"
              x:Class="Surfer.Views.MainView"
              x:DataType="vm:MainViewModel"
@@ -89,7 +90,7 @@
             <Button Content="+" Background="#2f2f35" Foreground="#a8a8b2" Padding="8,4"/>
             <Button Content="🗑" Background="#2f2f35" Foreground="#a8a8b2" Padding="8,4"/>
             <TextBox Text="{Binding SearchText}" Watermark="{Binding CaptionSearchWatermark}" Width="200" Background="#2f2f35" Foreground="#e8e8ec" Padding="8,6"/>
-            <Button Content="{Binding CaptionAdvancedSearch}" Background="#2f2f35" Foreground="#a8a8b2" Padding="12,6"/>
+            <Button Content="{Binding CaptionAdvancedSearch}" Command="{Binding OpenMetaDataSearchCommand}" Background="#2f2f35" Foreground="#a8a8b2" Padding="12,6" ToolTip.Tip="{Binding CaptionAdvancedSearch}"/>
           </StackPanel>
         </Grid>
       </Border>
@@ -317,7 +318,7 @@
                          FontSize="12"
                          HorizontalAlignment="Center"/>
             </StackPanel>
-            <ListBox Grid.Row="1"
+            <ListBox x:Name="SongsListBox"
                      ItemsSource="{Binding Songs}"
                      SelectedItem="{Binding SelectedSong}"
                      IsVisible="{Binding ShowSongsListContent}"
@@ -402,7 +403,8 @@
                          FontSize="12"
                          HorizontalAlignment="Center"/>
             </StackPanel>
-            <ListBox Grid.Row="2"
+            <ListBox x:Name="WavsListBox"
+                     Grid.Row="2"
                      ItemsSource="{Binding WavItems}"
                      SelectedItem="{Binding SelectedWavItem}"
                      IsVisible="{Binding ShowWavsListContent}"
@@ -477,7 +479,8 @@
                          FontSize="12"
                          HorizontalAlignment="Center"/>
             </StackPanel>
-            <ListBox Grid.Row="1"
+            <ListBox x:Name="JinglesListBox"
+                     Grid.Row="1"
                      ItemsSource="{Binding Jingles}"
                      SelectedItem="{Binding SelectedJingle}"
                      IsVisible="{Binding ShowJinglesListContent}"
@@ -637,7 +640,8 @@
               <ProgressBar IsIndeterminate="True" Width="200" Height="8"/>
               <TextBlock Text="{Binding CaptionLoading}" Foreground="#a8a8b2" FontSize="12" HorizontalAlignment="Center"/>
             </StackPanel>
-            <ListBox Grid.Row="2"
+            <ListBox x:Name="VoiceListBox"
+                     Grid.Row="2"
                      ItemsSource="{Binding VoiceItems}"
                      SelectedItem="{Binding SelectedVoiceItem}"
                      IsVisible="{Binding ShowVoiceListContent}"
@@ -954,18 +958,14 @@
                 <TextBlock Text="[ Waveform display ]" Foreground="#6c6c74" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Border>
             </StackPanel>
-            <StackPanel IsVisible="{Binding SelectedTopButton, Converter={StaticResource StringEqualsConverter}, ConverterParameter=VoiceRecorder}" Spacing="8">
-              <TextBlock Text="Voice recorder – recording editor" Foreground="#e8e8ec" FontSize="12"/>
-              <Border Background="#252526" CornerRadius="4" Padding="12" MinHeight="80">
-                <TextBlock Text="Recording editor will go here." Foreground="#6c6c74" FontSize="11"/>
-              </Border>
-            </StackPanel>
-            <StackPanel IsVisible="{Binding SelectedTopButton, Converter={StaticResource StringEqualsConverter}, ConverterParameter=JinglePalette}" Spacing="8">
-              <TextBlock Text="Jingle Palette – cart banks and selection" Foreground="#e8e8ec" FontSize="12"/>
-              <Border Background="#252526" CornerRadius="4" Padding="12" MinHeight="80">
-                <TextBlock Text="Jingle cart banks and selection will go here." Foreground="#6c6c74" FontSize="11"/>
-              </Border>
-            </StackPanel>
+            <ScrollViewer IsVisible="{Binding SelectedTopButton, Converter={StaticResource StringEqualsConverter}, ConverterParameter=VoiceRecorder}"
+                          HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+              <views:RecPanelView/>
+            </ScrollViewer>
+            <ScrollViewer IsVisible="{Binding SelectedTopButton, Converter={StaticResource StringEqualsConverter}, ConverterParameter=JinglePalette}"
+                          HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+              <views:CartPanelView/>
+            </ScrollViewer>
           </StackPanel>
         </Border>
       </Grid>

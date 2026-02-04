@@ -9,6 +9,11 @@
   <ItemGroup>
     <AvaloniaResource Include="Assets\**" />
   </ItemGroup>
+
+  <!-- Copy BASS native DLL to output root when present (place bass.dll in runtimes\win-x64\native; see README_BASS.txt there) -->
+  <ItemGroup Condition="Exists('runtimes\win-x64\native\bass.dll')">
+    <None Include="runtimes\win-x64\native\bass.dll" CopyToOutputDirectory="PreserveNewest" Link="bass.dll" />
+  </ItemGroup>
   
   <ItemGroup>
     <AvaloniaXaml Remove="Core\Migrated\**" />
