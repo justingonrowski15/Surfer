@@ -72,6 +72,8 @@ public static class SoundBrowserDataGet
     public static async Task<(IReadOnlyList<SongItem> Songs, string? ErrorMessage)> LoadSongsAsync(
         string? categoryName = null,
         string? searchText = null,
+        int? limit = null,
+        int? offset = null,
         CancellationToken cancellationToken = default)
     {
         try
@@ -80,7 +82,12 @@ public static class SoundBrowserDataGet
                 ? null
                 : categoryName;
             QUERY_FastSearch = searchText ?? string.Empty;
-            var (songs, errorMessage) = await D42DataService.LoadSongsAsync(categoryName: filter, searchText: searchText, cancellationToken).ConfigureAwait(false);
+            var (songs, errorMessage) = await D42DataService.LoadSongsAsync(
+                categoryName: filter,
+                searchText: searchText,
+                limit: limit,
+                offset: offset,
+                cancellationToken: cancellationToken).ConfigureAwait(false);
             if (errorMessage != null)
             {
                 SoundBrowserErrorLog.ErrorLogWrite("ERR", $"SoundBrowser LoadSongs: {errorMessage}");

@@ -6,11 +6,24 @@
         xmlns:views="using:Surfer.Views"
         mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="700"
         x:Class="Surfer.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
         Icon="/Assets/avalonia-logo.ico"
         Title="Surfer"
         Width="1200"
         Height="700"
         MinWidth="900"
         MinHeight="500">
+    <DockPanel LastChildFill="True">
+        <Border DockPanel.Dock="Bottom"
+                Height="24"
+                Background="#2d2d30"
+                BorderBrush="#1f1f1f"
+                BorderThickness="1">
+            <TextBlock Margin="8,0"
+                       VerticalAlignment="Center"
+                       Foreground="White"
+                       Text="{Binding StatusMessage}" />
+        </Border>
         <views:MainView />
+    </DockPanel>
 </Window>

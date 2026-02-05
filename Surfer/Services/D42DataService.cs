@@ -250,6 +250,8 @@ public static class D42DataService
     public static async Task<(IReadOnlyList<SongItem> Songs, string? ErrorMessage)> LoadSongsAsync(
         string? categoryName = null,
         string? searchText = null,
+        int? limit = null,
+        int? offset = null,
         CancellationToken cancellationToken = default)
     {
         var list = new List<SongItem>();
@@ -298,12 +300,21 @@ public static class D42DataService
             if (whereClauses.Count > 0)
                 sql += " WHERE " + string.Join(" AND ", whereClauses);
             sql += " ORDER BY p.title, s.md_00_Title";
+            if (limit.HasValue && limit.Value > 0)
+                sql += " OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY";
 
             await using var cmd = new SqlCommand(sql, connection);
             if (!string.IsNullOrWhiteSpace(categoryName))
                 cmd.Parameters.AddWithValue("@categoryName", categoryName);
             if (!string.IsNullOrEmpty(searchPattern))
                 cmd.Parameters.AddWithValue("@searchPattern", "%" + searchPattern + "%");
+            if (limit.HasValue && limit.Value > 0)
+            {
+                var offsetValue = offset.GetValueOrDefault(0);
+                if (offsetValue < 0) offsetValue = 0;
+                cmd.Parameters.AddWithValue("@offset", offsetValue);
+                cmd.Parameters.AddWithValue("@limit", limit.Value);
+            }
 
             await using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
             var idOrd = reader.GetOrdinal(keyCol);

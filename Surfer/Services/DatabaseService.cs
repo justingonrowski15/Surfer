@@ -1,6 +1,7 @@
 using System;
 using System.Data;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.SqlClient;
@@ -60,16 +61,17 @@ public static class DatabaseService
             var d42DatabaseFailed = false;
             var d42DatabaseError = (string?)null;
             var range = progressEnd - progressStart;
+            var started = 0;
+            var completed = 0;
 
-            for (var i = 0; i < total; i++)
+            async Task<(string DbName, bool Success, string? Error)> CheckDatabaseAsync(string dbName)
             {
-                var dbName = DatabaseNames[i];
-                var internalPercent = (int)((i + 1) * 100.0 / total);
-                var percent = progressStart + (int)(range * (i * 100.0 / total) / 100);
-                var percentDone = progressStart + (int)(range * internalPercent / 100);
-                Report(progress, percent, "Connecting to " + dbName + "...");
+                var startIndex = Interlocked.Increment(ref started) - 1;
+                var startPercent = progressStart + (int)(range * (startIndex / (double)total));
+                Report(progress, startPercent, "Connecting to " + dbName + "...");
                 cancellationToken.ThrowIfCancellationRequested();
 
+                string? message = null;
                 try
                 {
                     var connectionString = BuildConnectionString(dbName);
@@ -78,38 +80,43 @@ public static class DatabaseService
                         await connection.OpenAsync(cancellationToken);
                         if (connection.State != ConnectionState.Open)
                         {
-                            Report(progress, percentDone, dbName + ": failed to open.");
-                            if (dbName == D42DatabaseName)
-                            {
-                                d42DatabaseFailed = true;
-                                d42DatabaseError = dbName + ": failed to open.";
-                            }
-                            continue;
+                            message = dbName + ": failed to open.";
+                            return (dbName, false, message);
                         }
                         await using (var cmd = new SqlCommand("SELECT 1", connection))
                         {
                             await cmd.ExecuteScalarAsync(cancellationToken);
                         }
                     }
-                    Report(progress, percentDone, dbName + " connected.");
+                    message = dbName + " connected.";
+                    return (dbName, true, null);
                 }
                 catch (SqlException ex)
                 {
-                    Report(progress, percentDone, dbName + ": Error - " + ex.Message);
-                    if (dbName == D42DatabaseName)
-                    {
-                        d42DatabaseFailed = true;
-                        d42DatabaseError = ex.Message;
-                    }
+                    message = dbName + ": Error - " + ex.Message;
+                    return (dbName, false, ex.Message);
                 }
                 catch (Exception ex)
                 {
-                    Report(progress, percentDone, dbName + ": Error - " + ex.Message);
-                    if (dbName == D42DatabaseName)
-                    {
-                        d42DatabaseFailed = true;
-                        d42DatabaseError = ex.Message;
-                    }
+                    message = dbName + ": Error - " + ex.Message;
+                    return (dbName, false, ex.Message);
+                }
+                finally
+                {
+                    var done = Interlocked.Increment(ref completed);
+                    var percentDone = progressStart + (int)(range * (done / (double)total));
+                    if (!string.IsNullOrEmpty(message))
+                        Report(progress, percentDone, message);
+                }
+            }
+
+            var results = await Task.WhenAll(DatabaseNames.Select(CheckDatabaseAsync));
+            foreach (var result in results)
+            {
+                if (result.DbName == D42DatabaseName && !result.Success)
+                {
+                    d42DatabaseFailed = true;
+                    d42DatabaseError = result.Error ?? result.DbName + ": failed to open.";
                 }
             }
 

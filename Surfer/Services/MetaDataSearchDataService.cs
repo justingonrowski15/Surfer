@@ -50,14 +50,14 @@ public static class MetaDataSearchDataService
         CancellationToken cancellationToken = default)
     {
         if (criteria == null || criteria.IsEmpty)
-            return await SoundBrowserDataGet.LoadSongsAsync(categoryName: null, searchText: null, cancellationToken).ConfigureAwait(false);
+            return await SoundBrowserDataGet.LoadSongsAsync(categoryName: null, searchText: null, cancellationToken: cancellationToken).ConfigureAwait(false);
 
         var list = new List<SongItem>();
         try
         {
             var (andClause, parameters) = BuildSongsSearchQuery(criteria);
             if (string.IsNullOrEmpty(andClause))
-                return await SoundBrowserDataGet.LoadSongsAsync(categoryName: null, searchText: null, cancellationToken).ConfigureAwait(false);
+                return await SoundBrowserDataGet.LoadSongsAsync(categoryName: null, searchText: null, cancellationToken: cancellationToken).ConfigureAwait(false);
 
             var connStr = DatabaseService.BuildConnectionString(DatabaseService.D42DatabaseName);
             await using var connection = new SqlConnection(connStr);

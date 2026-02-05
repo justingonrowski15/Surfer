@@ -15,6 +15,13 @@ namespace Surfer.ViewModels;
 
 public partial class MainViewModel : ViewModelBase
 {
+    private const int PreloadSongLimit = 200;
+
+    public bool NeedsFullLoadOnOpen { get; private set; }
+
+    [ObservableProperty]
+    private string _statusMessage = "Ready";
+
     [ObservableProperty]
     private string _stationName = "Demo Radio";
 
@@ -576,8 +583,12 @@ public partial class MainViewModel : ViewModelBase
     }
 
     /// <summary>Load categories and songs from d42Database. Call when main window is shown.</summary>
-    public async Task LoadDataAsync()
+    public async Task LoadDataAsync(bool forceFullLoad = true)
     {
+        if (forceFullLoad)
+            NeedsFullLoadOnOpen = false;
+
+        StatusMessage = "Loading...";
         CategoriesLoadError = null;
         SongsLoadError = null;
         Categories.Clear();
@@ -591,6 +602,7 @@ public partial class MainViewModel : ViewModelBase
         {
             CategoriesLoadError = "failed db connect for getting categories";
             SongsLoadError = "failed db connect for getting song list";
+            StatusMessage = "Error: failed db connect for getting categories";
             return;
         }
         Categories.Add(new CategoryItem("All song", false));
@@ -603,7 +615,9 @@ public partial class MainViewModel : ViewModelBase
         SelectedCategory = SelectedCategoryItem?.Name ?? string.Empty;
 
         // Load all songs for initial "All song" selection (Core-style LoadSongs)
-        await LoadSongsForCategoryAsync(SelectedCategoryItem?.Name);
+        await LoadSongsForCategoryAsync(SelectedCategoryItem?.Name, limit: forceFullLoad ? null : PreloadSongLimit);
+        if (string.IsNullOrEmpty(SongsLoadError) && string.IsNullOrEmpty(CategoriesLoadError))
+            StatusMessage = "Ready";
     }
 
     /// <summary>Preload categories, songs, jingles, CLX, and voice during progress screen so first page shows instantly.</summary>
@@ -617,7 +631,7 @@ public partial class MainViewModel : ViewModelBase
             progress?.Report(new DatabaseProgress(percent, message));
         }
 
-        const int totalSteps = 6;
+        const int totalSteps = 3;
         Report(0, totalSteps, "Loading categories...");
         // Sound Browser: Core-style GetSongCategory (SoundBrowserDataGet)
         var (categories, catError) = await SoundBrowserDataGet.GetSongCategoryAsync();
@@ -638,8 +652,9 @@ public partial class MainViewModel : ViewModelBase
         SelectedCategory = SelectedCategoryItem?.Name ?? string.Empty;
 
         Report(1, totalSteps, "Loading songs...");
-        // Core-style LoadSongs via SoundBrowserDataGet
-        await LoadSongsForCategoryAsync(SelectedCategoryItem?.Name, setSelectedSong: false);
+        // Core-style LoadSongs via SoundBrowserDataGet (limit initial list for faster startup)
+        await LoadSongsForCategoryAsync(SelectedCategoryItem?.Name, setSelectedSong: false, limit: PreloadSongLimit);
+        NeedsFullLoadOnOpen = true;
 
         if (Songs.Count > 0)
         {
@@ -651,15 +666,6 @@ public partial class MainViewModel : ViewModelBase
         }
         else
             Report(2, totalSteps, "Loading first song details...");
-
-        Report(3, totalSteps, "Loading jingles...");
-        await PreloadJinglesAsync();
-
-        Report(4, totalSteps, "Loading CLX...");
-        await PreloadCLXAsync();
-
-        Report(5, totalSteps, "Loading voice...");
-        await PreloadVoiceAsync();
 
         Report(totalSteps, totalSteps, "Ready.");
     }
@@ -719,12 +725,13 @@ public partial class MainViewModel : ViewModelBase
     }
 
     /// <summary>Load song list from t42Song filtered by category and optional search text. Core: QUERY_FastSearch.</summary>
-    private async Task LoadSongsForCategoryAsync(string? categoryName, string? searchText = null, bool setSelectedSong = true)
+    private async Task LoadSongsForCategoryAsync(string? categoryName, string? searchText = null, bool setSelectedSong = true, int? limit = null)
     {
         Songs.Clear();
         SelectedSong = null;
         SongsLoadError = null;
         IsSongsLoading = true;
+        StatusMessage = "Loading...";
         NotifySongsContentVisibility();
         try
         {
@@ -733,11 +740,12 @@ public partial class MainViewModel : ViewModelBase
                 : categoryName;
             var search = string.IsNullOrWhiteSpace(searchText) ? null : searchText.Trim();
             // Sound Browser: Core-style LoadSongs (SoundBrowserDataGet, QUERY_FastSearch)
-            var (songs, songsError) = await SoundBrowserDataGet.LoadSongsAsync(categoryName: filter, searchText: search);
+            var (songs, songsError) = await SoundBrowserDataGet.LoadSongsAsync(categoryName: filter, searchText: search, limit: limit);
             if (songsError != null)
             {
                 SongsLoadError = songsError;
                 ListTitle = "0 items";
+                StatusMessage = "Error: " + songsError;
                 return;
             }
             foreach (var s in songs)
@@ -746,12 +754,17 @@ public partial class MainViewModel : ViewModelBase
             if (setSelectedSong && Songs.Count > 0)
                 SelectedSong = Songs[0];
             var label = string.IsNullOrWhiteSpace(filter) || filter == "All song" ? "All song" : filter;
-            ListTitle = $"All radios / {label} ({Songs.Count} items)";
+            if (limit.HasValue && limit.Value > 0 && Songs.Count >= limit.Value)
+                ListTitle = $"All radios / {label} (first {Songs.Count} items)";
+            else
+                ListTitle = $"All radios / {label} ({Songs.Count} items)";
         }
         finally
         {
             IsSongsLoading = false;
             NotifySongsContentVisibility();
+            if (string.IsNullOrEmpty(SongsLoadError))
+                StatusMessage = "Ready";
         }
     }
 

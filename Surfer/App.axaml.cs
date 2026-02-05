@@ -30,7 +30,7 @@ public partial class App : Application
         {
             DisableAvaloniaDataAnnotationValidation();
             SetDatabaseFolderFromAppBase();
-            try { ConfigService.ReadIniStartup(); } catch { /* load saved language; non-fatal */ }
+            _ = ConfigService.ReadIniStartupAsync();
             desktop.ShutdownRequested += (_, _) =>
             {
                 AudioPlaybackService.Stop();
@@ -71,6 +71,14 @@ public partial class App : Application
     private static void SetDatabaseFolderFromAppBase()
     {
         var basePath = AppContext.BaseDirectory;
+
+        // Use cached path if available to avoid directory traversal.
+        var cachedPath = ConfigService.ReadIni(ConfigService.SurferIniPath, "App", "DatabaseFolderPath", "");
+        if (!string.IsNullOrWhiteSpace(cachedPath) && Directory.Exists(cachedPath))
+        {
+            DatabaseService.SetDatabaseFolder(cachedPath);
+            return;
+        }
         
         // First, try to find Database folder relative to Surfer project folder
         // Walk up from app base to find Surfer folder, then check for Database subfolder
@@ -84,6 +92,7 @@ public partial class App : Application
                 if (Directory.Exists(candidate))
                 {
                     DatabaseService.SetDatabaseFolder(candidate);
+                    ConfigService.WriteIni(ConfigService.SurferIniPath, "App", "DatabaseFolderPath", candidate);
                     return;
                 }
             }
@@ -93,6 +102,7 @@ public partial class App : Application
             if (Directory.Exists(candidateAtLevel))
             {
                 DatabaseService.SetDatabaseFolder(candidateAtLevel);
+                ConfigService.WriteIni(ConfigService.SurferIniPath, "App", "DatabaseFolderPath", candidateAtLevel);
                 return;
             }
         }

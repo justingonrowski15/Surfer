@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading.Tasks;
 using Surfer.Models;
 
 namespace Surfer.Services;
@@ -117,20 +118,25 @@ public static class WaveformCacheService
             foreach (var k in toRemove)
                 MemoryCache.Remove(k);
         }
-        try
+        _ = Task.Run(async () =>
         {
-            var dir = CacheDirectory;
-            foreach (var f in Directory.EnumerateFiles(dir, "*.wfc"))
+            try
             {
-                var metaPath = f + ".meta";
-                if (File.Exists(metaPath) && File.ReadAllText(metaPath).StartsWith(filePath + "|", StringComparison.Ordinal))
+                var dir = CacheDirectory;
+                foreach (var f in Directory.EnumerateFiles(dir, "*.wfc"))
                 {
-                    File.Delete(f);
-                    File.Delete(metaPath);
+                    var metaPath = f + ".meta";
+                    if (!File.Exists(metaPath)) continue;
+                    var meta = await File.ReadAllTextAsync(metaPath, Encoding.UTF8).ConfigureAwait(false);
+                    if (meta.StartsWith(filePath + "|", StringComparison.Ordinal))
+                    {
+                        File.Delete(f);
+                        File.Delete(metaPath);
+                    }
                 }
             }
-        }
-        catch { /* ignore */ }
+            catch { /* ignore */ }
+        });
     }
 
     private static void PruneIfNeeded()

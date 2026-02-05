@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using System.Threading.Tasks;
 
 namespace Surfer.Services;
 
@@ -56,6 +57,23 @@ public static class ConfigService
         catch (Exception ex)
         {
             SoundBrowserErrorLog.ErrorLogWrite("CONFIG", $"ReadIni: {ex.Message}");
+            return defaultValue;
+        }
+    }
+
+    /// <summary>Read a value from an INI file asynchronously.</summary>
+    public static async Task<string> ReadIniAsync(string filePath, string section, string key, string defaultValue = "")
+    {
+        try
+        {
+            if (!File.Exists(filePath))
+                return defaultValue;
+            var content = await File.ReadAllTextAsync(filePath, Encoding.UTF8).ConfigureAwait(false);
+            return ParseIniValue(content, section, key) ?? defaultValue;
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("CONFIG", $"ReadIniAsync: {ex.Message}");
             return defaultValue;
         }
     }
@@ -161,6 +179,27 @@ public static class ConfigService
         catch (Exception ex)
         {
             SoundBrowserErrorLog.ErrorLogWrite("CONFIG", $"ReadIniStartup: {ex.Message}");
+        }
+    }
+
+    /// <summary>Read common startup values into static globals asynchronously.</summary>
+    public static async Task ReadIniStartupAsync()
+    {
+        try
+        {
+            ConfigGlobals.DefApplicationPath = await ReadIniAsync(CommonIniPath, "App", "Path", "").ConfigureAwait(false);
+            ConfigGlobals.DefCommonPath = await ReadIniAsync(CommonIniPath, "App", "CommonPath", "").ConfigureAwait(false);
+            var langRaw = await ReadIniAsync(CommonIniPath, "App", "Language", "1").ConfigureAwait(false);
+            var langIdx = SurferOwnFunctions.CheckNumeric(langRaw);
+            I18nService.LanguageIndex = langIdx == 0 ? 0 : 1;
+            ConfigGlobals.DefExtAppPath = await ReadIniAsync(CommonIniPath, "App", "ExtPath", "").ConfigureAwait(false);
+            var wanRaw = await ReadIniAsync(CommonIniPath, "App", "WAN", "0").ConfigureAwait(false);
+            ConfigGlobals.DefAccessViaInternet = SurferOwnFunctions.CheckNumeric(wanRaw);
+            ConfigGlobals.DefAccessRemotehost = await ReadIniAsync(CommonIniPath, "App", "RemoteHost", "").ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("CONFIG", $"ReadIniStartupAsync: {ex.Message}");
         }
     }
 }
