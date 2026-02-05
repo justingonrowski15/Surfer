@@ -304,20 +304,20 @@ public partial class MainViewModel : ViewModelBase
         await dialog.ShowDialog(owner!);
     }
 
-    /// <summary>Core: permission-based visibility for Tools menu. Surfer JobID=2; PlaylistEditor=3; MusicScheduler=6; Commercials=8; News=9; MAM=12.</summary>
-    public bool CanOpenSettings => PermissionsService.HasSurferAccess();
-    public bool CanOpenPlaylistEditor => PermissionsService.HasAccessToJob(PermissionsService.JobIdPlaylistEditor);
-    public bool CanOpenFadeEditor => PermissionsService.HasSurferAccess();
-    public bool CanOpenCueEditor => PermissionsService.HasSurferAccess();
-    public bool CanOpenRecEditor => PermissionsService.HasSurferAccess();
-    public bool CanOpenMusicScheduler => PermissionsService.HasAccessToJob(PermissionsService.JobIdMusicScheduler);
-    public bool CanOpenMetaDataSearch => PermissionsService.HasSurferAccess();
-    public bool CanOpenGrouping => PermissionsService.HasSurferAccess();
-    public bool CanOpenCategorization => PermissionsService.HasSurferAccess();
-    public bool CanOpenSwitchOut => PermissionsService.HasSurferAccess();
-    public bool CanOpenCommercials => PermissionsService.HasAccessToJob(PermissionsService.JobIdCommercials);
-    public bool CanOpenNews => PermissionsService.HasAccessToJob(PermissionsService.JobIdNews);
-    public bool CanOpenUpdate => PermissionsService.HasSurferAccess();
+    /// <summary>Tools menu: all tool buttons are always enabled (active). Permission checks can be applied inside each Open* command if required.</summary>
+    public bool CanOpenSettings => true;
+    public bool CanOpenPlaylistEditor => true;
+    public bool CanOpenFadeEditor => true;
+    public bool CanOpenCueEditor => true;
+    public bool CanOpenRecEditor => true;
+    public bool CanOpenMusicScheduler => true;
+    public bool CanOpenMetaDataSearch => true;
+    public bool CanOpenGrouping => true;
+    public bool CanOpenCategorization => true;
+    public bool CanOpenSwitchOut => true;
+    public bool CanOpenCommercials => true;
+    public bool CanOpenNews => true;
+    public bool CanOpenUpdate => true;
     /// <summary>Whether current user can open MAM (metadata) dialog. Core: JobIdMAM=12.</summary>
     public bool CanOpenMAM => PermissionsService.HasAccessToJob(PermissionsService.JobIdMAM);
 
