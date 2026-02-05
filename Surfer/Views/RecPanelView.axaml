@@ -152,9 +152,9 @@
       </StackPanel>
     </Grid>
 
-    <!-- Row 2: Waveform + right panel -->
+    <!-- Row 2: Waveform (left) and right panel (right) – independent row height; each sizes to its own content -->
     <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
-      <Border Grid.Column="0" Background="#0d0d0f" CornerRadius="4" Margin="0,0,8,0" MinHeight="60" MaxHeight="100">
+      <Border Grid.Column="0" Background="#0d0d0f" CornerRadius="4" Margin="0,0,8,0" MinHeight="60" MaxHeight="100" VerticalAlignment="Top">
         <Grid RowDefinitions="Auto,*,Auto">
           <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="4,2">
             <TextBlock Text="-1 dB" Foreground="#6c6c74" FontSize="9" Margin="0,0,8,0"/>
@@ -218,7 +218,7 @@
           </Grid>
         </Grid>
       </Border>
-      <Border Grid.Column="1" Background="#252526" CornerRadius="4" Padding="12" MinWidth="140" Width="160">
+      <Border Grid.Column="1" Background="#252526" CornerRadius="4" Padding="12" MinWidth="140" Width="160" VerticalAlignment="Top">
         <StackPanel Spacing="10">
           <Button Command="{Binding ContinueRecordingCommand}" Content="{Binding CaptionContinueRecording}" Background="#2f2f35" Foreground="#e8e8ec" Padding="8,6" FontSize="11" HorizontalAlignment="Stretch"/>
           <Button Command="{Binding NewRecordingCommand}" Content="{Binding CaptionNewRecording}" Background="#4a4a2a" Foreground="#d4d4a8" Padding="8,6" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Stretch"/>

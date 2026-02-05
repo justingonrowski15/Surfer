@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 using Avalonia.Threading;
@@ -77,24 +78,65 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
     /// <summary>Approximate waveform area width in pixels for level selection; fallback used if 0.</summary>
     private double _waveformViewWidth = 800;
 
-    /// <summary>Set from view when waveform area size changes (optional). Used with zoom for sample-accurate level.</summary>
-    public void SetWaveformViewWidth(double width) => _waveformViewWidth = width > 0 ? width : 800;
+    /// <summary>Set from view when waveform area size changes. Reloads displayed peaks for the new width (and zoom).</summary>
+    public void SetWaveformViewWidth(double width)
+    {
+        var w = width > 0 ? width : 800;
+        if (Math.Abs(_waveformViewWidth - w) < 1) return; // avoid no-op thrash
+        _waveformViewWidth = w;
+        ApplyWaveformLevel();
+    }
 
     partial void OnZoomLevelChanged(double value)
     {
         ApplyWaveformLevel();
     }
 
+    /// <summary>Bar width in pixels in the view (Border Width in ItemsControl ItemTemplate).</summary>
+    private const double BarWidthPx = 2.0;
+
     private void ApplyWaveformLevel()
     {
         if (_waveformPyramid == null || _waveformPyramid.Levels.Count == 0) return;
-        var desiredBars = (int)((_waveformViewWidth > 0 ? _waveformViewWidth : 800) * ZoomLevel);
+        // Content width = barCount * BarWidthPx * ZoomLevel. For no horizontal scroll we need content width <= viewport width.
+        // So barCount <= viewportWidth / (BarWidthPx * ZoomLevel).
+        var viewWidth = _waveformViewWidth > 0 ? _waveformViewWidth : 800;
+        var zoom = Math.Max(0.25, ZoomLevel);
+        var maxBarsToFit = viewWidth / (BarWidthPx * zoom);
+        var desiredBars = (int)Math.Max(1, maxBarsToFit);
         var levelIndex = _waveformPyramid.GetLevelForBarCount(desiredBars);
         var level = _waveformPyramid.GetLevel(levelIndex);
+        // If the level has more bars than fit, downsample so we show exactly desiredBars (no scroll).
+        var peaksToShow = DownsampleToBarCount(level, desiredBars);
         WaveformPeaks.Clear();
-        foreach (var p in level)
+        foreach (var p in peaksToShow)
             WaveformPeaks.Add(p);
         OnPropertyChanged(nameof(IsWaveformEmpty));
+    }
+
+    /// <summary>Returns at most targetBarCount peaks (downsampling by taking max over segments if level has more).</summary>
+    private static List<double> DownsampleToBarCount(IReadOnlyList<double> level, int targetBarCount)
+    {
+        if (targetBarCount <= 0) return new List<double>();
+        if (level.Count <= targetBarCount)
+        {
+            var list = new List<double>(level.Count);
+            foreach (var p in level) list.Add(p);
+            return list;
+        }
+        var result = new List<double>(targetBarCount);
+        var step = (double)level.Count / targetBarCount;
+        for (var j = 0; j < targetBarCount; j++)
+        {
+            var start = (int)(j * step);
+            var end = (int)Math.Min(level.Count, (j + 1) * step);
+            if (start >= end) { result.Add(level[Math.Min(start, level.Count - 1)]); continue; }
+            var max = 0.0;
+            for (var i = start; i < end; i++)
+                if (level[i] > max) max = level[i];
+            result.Add(max);
+        }
+        return result;
     }
 
     private void RefreshSelection()
