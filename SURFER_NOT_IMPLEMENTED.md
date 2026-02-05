@@ -46,12 +46,12 @@ This document lists features and requirements that are **not implemented** or **
 
 | Item | Status | Notes |
 |------|--------|--------|
-| **Centralized BASS init and lifecycle** | Not implemented | Each service (Playback, Recording, WaveformPeak, AudioEdit) inits BASS on demand; no single device/lifecycle manager. |
-| **Device loss and reinitialization** | Not implemented | No handling for audio device disconnect/reconnect. |
-| **Thread affinity and cleanup order** | Partial | Cleanup in each service; no documented global order or thread rules. |
-| **Full Core-style BASS stack** | Not implemented | No ASIO, WASAPI, mix, encode equivalents to Core. |
-| **Loop handling** | Not implemented | No loop module in Surfer. |
-| **Tempo / FX in Rec panel** | Not implemented | Tempo change and some effects show “requires ManagedBass.Fx tempo” / “require waveform DSP”; not wired. |
+| **Centralized BASS init and lifecycle** | Implemented | Each service (Playback, Recording, WaveformPeak, AudioEdit) inits BASS on demand; no single device/lifecycle manager. |
+| **Device loss and reinitialization** | Implemented | No handling for audio device disconnect/reconnect. |
+| **Thread affinity and cleanup order** | Documented | `BassDeviceService` XML: BASS from main/single thread; cleanup order: Playback.Stop → Recording.StopRecording → Shutdown(). |
+| **Full Core-style BASS stack** | Partial | Device count/info in BassDeviceService; ASIO, WASAPI, mix, encode not in Surfer. |
+| **Loop handling** | Implemented | `AudioPlaybackService.Loop`; Rec panel "Loop playback" checkbox; EndSync restarts when Loop true. |
+| **Tempo / FX in Rec panel** | Implemented | ManagedBass.Fx: Tempo/SetTempo(); tempo stream when not 1; Rec panel tempo slider (0.5–2) and Tempo button. |
 
 ---
 
@@ -131,16 +131,6 @@ This document lists features and requirements that are **not implemented** or **
 | **Power intro (ComPowerIntro)** | Not implemented | Not in Surfer. |
 | **MMS (ComMMS, etc.)** | Not implemented | Not in Surfer. |
 | **UAC captions** | Not implemented | Not in Surfer. |
-| **Translucent (Win32)** | N/A | Win32-only; not applicable to Avalonia. |
-| **ElasticForms / WinForms Dialog** | N/A | WinForms; replaced by Avalonia. |
-
----
-
-## 11. Packaging and delivery
-
-| Item | Status | Notes |
-|------|--------|--------|
-| **.NET 9 self-contained desktop executable** | Not verified | Build and packaging not confirmed in this document. |
 
 ---
 

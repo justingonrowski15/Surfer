@@ -31,7 +31,12 @@ public partial class App : Application
             DisableAvaloniaDataAnnotationValidation();
             SetDatabaseFolderFromAppBase();
             try { ConfigService.ReadIniStartup(); } catch { /* load saved language; non-fatal */ }
-            
+            desktop.ShutdownRequested += (_, _) =>
+            {
+                AudioPlaybackService.Stop();
+                AudioRecordingService.StopRecording();
+                BassDeviceService.Shutdown();
+            };
             try
             {
                 RunLoginThenProgressThenMain(desktop);

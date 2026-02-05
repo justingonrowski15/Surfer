@@ -35,15 +35,8 @@ public static class WaveformPeakService
         if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath))
             return null;
 
-        try
-        {
-            if (!Bass.Init(-1, 44100, DeviceInitFlags.Default, IntPtr.Zero) && Bass.LastError != Errors.Already)
-                return null;
-        }
-        catch (DllNotFoundException)
-        {
+        if (!BassDeviceService.EnsureInitialized())
             return null;
-        }
 
         int handle = 0;
         try
@@ -104,15 +97,8 @@ public static class WaveformPeakService
         if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath))
             return null;
 
-        try
-        {
-            if (!Bass.Init(-1, 44100, DeviceInitFlags.Default, IntPtr.Zero) && Bass.LastError != Errors.Already)
-                return null;
-        }
-        catch (DllNotFoundException)
-        {
+        if (!BassDeviceService.EnsureInitialized())
             return null;
-        }
 
         int handle = 0;
         try

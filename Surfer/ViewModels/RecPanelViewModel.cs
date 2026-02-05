@@ -72,6 +72,29 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     private double _zoomLevel = 1.0;
 
+    /// <summary>Loop playback when it reaches the end (Rec panel).</summary>
+    public bool IsLoopEnabled
+    {
+        get => AudioPlaybackService.Loop;
+        set { AudioPlaybackService.Loop = value; OnPropertyChanged(nameof(IsLoopEnabled)); }
+    }
+
+    /// <summary>Playback tempo multiplier 0.5–2 (1 = normal). ManagedBass.Fx.</summary>
+    public float PlaybackTempo
+    {
+        get => AudioPlaybackService.Tempo;
+        set
+        {
+            var v = Math.Clamp(value, 0.5f, 2f);
+            if (Math.Abs(AudioPlaybackService.Tempo - v) < 0.001f) return;
+            AudioPlaybackService.SetTempo(v);
+            OnPropertyChanged(nameof(PlaybackTempoDisplay));
+        }
+    }
+
+    /// <summary>Display string for tempo (e.g. "100%").</summary>
+    public string PlaybackTempoDisplay => $"{(int)(PlaybackTempo * 100)}%";
+
     /// <summary>Multi-resolution pyramid when loaded from file; null when recording or no file.</summary>
     private WaveformPyramid? _waveformPyramid;
 
@@ -716,7 +739,7 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     private void Tempo()
     {
-        StatusMessage = "Tempo change: requires ManagedBass.Fx tempo.";
+        StatusMessage = $"Tempo: {PlaybackTempoDisplay} (use slider below). Change applies to next play or current if using tempo.";
     }
 
     [RelayCommand]

@@ -226,6 +226,12 @@
           <Button Command="{Binding EffectsCommand}" Content="{Binding CaptionEffects}" Background="#4a4a2a" Foreground="#d4d4a8" Padding="8,6" FontSize="11" HorizontalAlignment="Stretch"/>
           <Button Command="{Binding MarkersCommand}" Content="{Binding CaptionMarkers}" Background="#4a4a2a" Foreground="#d4d4a8" Padding="8,6" FontSize="11" HorizontalAlignment="Stretch"/>
           <Border Height="1" Background="#3d3d44"/>
+          <CheckBox Content="Loop playback" IsChecked="{Binding IsLoopEnabled}" Foreground="#a8a8b2" FontSize="11"/>
+          <StackPanel Spacing="4">
+            <TextBlock Text="{Binding CaptionTempo}" Foreground="#6c6c74" FontSize="10"/>
+            <Slider Minimum="0.5" Maximum="2" Value="{Binding PlaybackTempo}" Width="120" HorizontalAlignment="Left"/>
+            <TextBlock Text="{Binding PlaybackTempoDisplay}" Foreground="#6c6c74" FontSize="10"/>
+          </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="4">
             <Button Command="{Binding VolumeCommand}" Content="{Binding CaptionVolume}" Background="#4a4a2a" Foreground="#d4d4a8" Padding="6,4" FontSize="10"/>
             <Button Command="{Binding SilenceCommand}" Content="{Binding CaptionSilence}" Background="#2f2f35" Foreground="#a8a8b2" Padding="6,4" FontSize="10"/>

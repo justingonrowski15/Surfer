@@ -16,7 +16,7 @@ namespace Surfer.ViewModels;
 public partial class MainViewModel : ViewModelBase
 {
     [ObservableProperty]
-    private string _stationName = "Rádió M - Miskolc";
+    private string _stationName = "Demo Radio";
 
     [ObservableProperty]
     private bool _isOnAir;

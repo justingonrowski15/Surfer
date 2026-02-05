@@ -17,7 +17,6 @@ public static class AudioRecordingService
     private static readonly object _recordLock = new();
     private static readonly List<byte[]> _recordedChunks = new();
     private static string? _currentRecordPath;
-    private static bool _recordingInitialized;
 
     private const int SampleRate = 44100;
     private const int Channels = 2; // stereo
@@ -38,45 +37,10 @@ public static class AudioRecordingService
         return folder;
     }
 
-    /// <summary>Ensure BASS and recording device are initialized.</summary>
+    /// <summary>Ensure BASS and recording device are initialized (via BassDeviceService).</summary>
     private static bool EnsureRecordingReady()
     {
-        if (_recordingInitialized)
-            return true;
-
-        try
-        {
-            // On Windows, RecordInit can work without Init. Try RecordInit first.
-            // If that fails, init BASS with default device (0) then retry.
-            if (!Bass.RecordInit(-1))
-            {
-                var err = Bass.LastError;
-                // Try BASS Init with default device first (required on some platforms)
-                if (!Bass.Init() && Bass.LastError != Errors.Already)
-                {
-                    SoundBrowserErrorLog.ErrorLogWrite("ERR", $"AudioRecordingService: BASS Init failed: {Bass.LastError}");
-                    return false;
-                }
-                if (!Bass.RecordInit(-1))
-                {
-                    SoundBrowserErrorLog.ErrorLogWrite("ERR", $"AudioRecordingService: RecordInit failed: {Bass.LastError}");
-                    return false;
-                }
-            }
-
-            _recordingInitialized = true;
-            return true;
-        }
-        catch (DllNotFoundException ex)
-        {
-            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"AudioRecordingService: BASS native DLL not found. {ex.Message}. Download from https://www.un4seen.com/bass.html and place bass.dll in the application folder.");
-            return false;
-        }
-        catch (Exception ex)
-        {
-            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"AudioRecordingService EnsureRecordingReady: {ex.Message}");
-            return false;
-        }
+        return BassDeviceService.EnsureRecordingInitialized();
     }
 
     /// <summary>Start recording from default microphone. Returns output file path or error.</summary>
@@ -101,9 +65,18 @@ public static class AudioRecordingService
 
             if (_recordHandle == 0)
             {
-                var err = Bass.LastError;
-                SoundBrowserErrorLog.ErrorLogWrite("ERR", $"AudioRecordingService RecordStart failed: {err}");
-                return (false, $"Recording failed: {err}");
+                var err = (Errors)Bass.LastError;
+                if (BassDeviceService.IsDeviceError(err) && BassDeviceService.TryReinitialize())
+                {
+                    _recordHandle = Bass.RecordStart(SampleRate, Channels, BassFlags.RecordPause, _recordProc!, IntPtr.Zero);
+                    if (_recordHandle == 0)
+                        err = (Errors)Bass.LastError;
+                }
+                if (_recordHandle == 0)
+                {
+                    SoundBrowserErrorLog.ErrorLogWrite("ERR", $"AudioRecordingService RecordStart failed: {err}");
+                    return (false, $"Recording failed: {err}");
+                }
             }
 
             if (!Bass.ChannelPlay(_recordHandle, false))

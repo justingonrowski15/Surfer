@@ -1,18 +1,27 @@
 using System;
 using ManagedBass;
+using ManagedBass.Fx;
 
 namespace Surfer.Services;
 
 /// <summary>
-/// ManagedBass-based playback for Rec panel. Plays WAV/MP3/MP2 files.
+/// ManagedBass-based playback for Rec panel. Plays WAV/MP3/MP2 files. Supports loop and tempo (ManagedBass.Fx).
 /// </summary>
 public static class AudioPlaybackService
 {
     private static int _playHandle;
+    private static int _decodeHandle; // when using tempo, decode stream; 0 otherwise
     private static SyncProcedure? _endSync;
     private static Action? _onPlaybackEnded;
+    private static string? _currentFilePath;
 
-    /// <summary>Subscribe to be notified when playback ends (e.g. reached end of file).</summary>
+    /// <summary>When true, playback restarts from the start when it reaches the end (loop).</summary>
+    public static bool Loop { get; set; }
+
+    /// <summary>Tempo multiplier (1 = normal, 0.5 = half speed, 2 = double). Applied when not 1.0 via ManagedBass.Fx.</summary>
+    public static float Tempo { get; set; } = 1f;
+
+    /// <summary>Subscribe to be notified when playback ends (e.g. reached end of file). Not raised when looping.</summary>
     public static event Action? PlaybackEnded
     {
         add => _onPlaybackEnded += value;
@@ -21,29 +30,27 @@ public static class AudioPlaybackService
 
     private static bool EnsureBass()
     {
-        try
-        {
-            if (!Bass.Init(-1, 44100, DeviceInitFlags.Default, IntPtr.Zero) && Bass.LastError != Errors.Already)
-            {
-                SoundBrowserErrorLog.ErrorLogWrite("ERR", $"AudioPlaybackService: BASS Init failed: {Bass.LastError}");
-                return false;
-            }
-            return true;
-        }
-        catch (DllNotFoundException ex)
-        {
-            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"AudioPlaybackService: BASS native DLL not found. {ex.Message}. Download from https://www.un4seen.com/bass.html and place bass.dll in the application folder.");
-            return false;
-        }
+        return BassDeviceService.EnsureInitialized();
     }
 
     private static void EndSyncProc(int handle, int channel, int data, IntPtr user)
     {
+        if (Loop && _currentFilePath != null && handle == _playHandle)
+        {
+            try
+            {
+                if (Bass.ChannelSetPosition(handle, 0, PositionFlags.Bytes) && Bass.ChannelPlay(handle, false))
+                    return;
+            }
+            catch { /* fall through to end */ }
+        }
         _playHandle = 0;
+        _decodeHandle = 0;
+        _currentFilePath = null;
         try { _onPlaybackEnded?.Invoke(); } catch { /* UI thread marshal */ }
     }
 
-    /// <summary>Start playing file from start or current position. Returns (ok, message).</summary>
+    /// <summary>Start playing file from start or current position. Returns (ok, message). On device error, reinitializes and retries once.</summary>
     public static (bool Ok, string Message) Play(string filePath, bool fromStart = true)
     {
         if (string.IsNullOrEmpty(filePath) || !System.IO.File.Exists(filePath))
@@ -54,27 +61,60 @@ public static class AudioPlaybackService
 
         Stop();
 
+        var result = PlayInternal(filePath, fromStart);
+        if (!result.Ok && BassDeviceService.IsDeviceError((Errors)Bass.LastError) && BassDeviceService.TryReinitialize())
+            result = PlayInternal(filePath, fromStart);
+        return result;
+    }
+
+    private static (bool Ok, string Message) PlayInternal(string filePath, bool fromStart)
+    {
         try
         {
-            _playHandle = Bass.CreateStream(filePath, 0, 0, BassFlags.Default);
-            if (_playHandle == 0)
+            var useTempo = Math.Abs(Tempo - 1f) > 0.001f;
+            if (useTempo)
             {
-                var err = Bass.LastError;
-                SoundBrowserErrorLog.ErrorLogWrite("ERR", $"AudioPlaybackService CreateStream: {err}");
-                return (false, $"Play failed: {err}");
+                _decodeHandle = Bass.CreateStream(filePath, 0, 0, BassFlags.Decode);
+                if (_decodeHandle == 0)
+                {
+                    var err = Bass.LastError;
+                    return (false, $"Play failed: {err}");
+                }
+                _playHandle = BassFx.TempoCreate(_decodeHandle, BassFlags.Default);
+                if (_playHandle == 0)
+                {
+                    Bass.StreamFree(_decodeHandle);
+                    _decodeHandle = 0;
+                    return (false, $"Tempo stream failed: {Bass.LastError}");
+                }
+                Bass.ChannelSetAttribute(_playHandle, ChannelAttribute.Tempo, Tempo);
+            }
+            else
+            {
+                _decodeHandle = 0;
+                _playHandle = Bass.CreateStream(filePath, 0, 0, BassFlags.Default);
+                if (_playHandle == 0)
+                {
+                    var err = Bass.LastError;
+                    return (false, $"Play failed: {err}");
+                }
             }
 
             if (fromStart && !Bass.ChannelSetPosition(_playHandle, 0, PositionFlags.Bytes))
                 SoundBrowserErrorLog.ErrorLogWrite("", "AudioPlaybackService: SetPosition start failed");
 
+            _currentFilePath = filePath;
             _endSync ??= EndSyncProc;
             Bass.ChannelSetSync(_playHandle, SyncFlags.End, 0, _endSync, IntPtr.Zero);
 
             if (!Bass.ChannelPlay(_playHandle, false))
             {
                 var err = Bass.LastError;
+                if (_decodeHandle != 0) Bass.StreamFree(_decodeHandle);
                 Bass.StreamFree(_playHandle);
                 _playHandle = 0;
+                _decodeHandle = 0;
+                _currentFilePath = null;
                 return (false, $"Play failed: {err}");
             }
 
@@ -96,9 +136,11 @@ public static class AudioPlaybackService
         {
             Bass.ChannelStop(_playHandle);
             Bass.StreamFree(_playHandle);
+            if (_decodeHandle != 0) { Bass.StreamFree(_decodeHandle); _decodeHandle = 0; }
         }
         catch (Exception ex) { SoundBrowserErrorLog.ErrorLogWrite("ERR", $"AudioPlaybackService Stop: {ex.Message}"); }
         _playHandle = 0;
+        _currentFilePath = null;
     }
 
     /// <summary>Pause playback.</summary>
@@ -190,6 +232,14 @@ public static class AudioPlaybackService
     {
         if (_playHandle == 0) return false;
         return Bass.ChannelSetAttribute(_playHandle, ChannelAttribute.Volume, Math.Clamp(volume, 0, 1));
+    }
+
+    /// <summary>Set tempo multiplier (0.5–2 typical). Takes effect on next Play or for current stream if using tempo.</summary>
+    public static bool SetTempo(float tempo)
+    {
+        Tempo = Math.Clamp(tempo, 0.5f, 2f);
+        if (_playHandle == 0) return true;
+        return Bass.ChannelSetAttribute(_playHandle, ChannelAttribute.Tempo, Tempo);
     }
 
     /// <summary>Check if playback is active (playing).</summary>

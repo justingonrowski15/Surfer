@@ -16,13 +16,7 @@ public static class AudioEditService
 
     private static bool EnsureBass()
     {
-        try
-        {
-            if (!Bass.Init(-1, SampleRate, DeviceInitFlags.Default, IntPtr.Zero) && Bass.LastError != Errors.Already)
-                return false;
-            return true;
-        }
-        catch (DllNotFoundException) { return false; }
+        return BassDeviceService.EnsureInitialized();
     }
 
     /// <summary>Extract segment [startSec, endSec] to a new WAV file. Returns (ok, message).</summary>
