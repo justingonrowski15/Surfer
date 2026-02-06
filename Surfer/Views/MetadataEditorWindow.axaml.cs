@@ -11,6 +11,11 @@ namespace Surfer.Views;
 
 public partial class MetadataEditorWindow : Window
 {
+    public MetadataEditorWindow()
+        : this(null, null)
+    {
+    }
+
     /// <param name="sourceItem">SongItem, JingleItem, CLXItem, or VoiceItem.</param>
     /// <param name="cachedSongDetail">When opening MAM for a song, pass preloaded detail from main screen to avoid a second DB call.</param>
     public MetadataEditorWindow(object? sourceItem, SongDetailDto? cachedSongDetail = null)

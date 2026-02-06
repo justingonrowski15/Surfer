@@ -631,7 +631,7 @@ public partial class MainViewModel : ViewModelBase
             progress?.Report(new DatabaseProgress(percent, message));
         }
 
-        const int totalSteps = 3;
+        const int totalSteps = 7;
         Report(0, totalSteps, "Loading categories...");
         // Sound Browser: Core-style GetSongCategory (SoundBrowserDataGet)
         var (categories, catError) = await SoundBrowserDataGet.GetSongCategoryAsync();
@@ -656,16 +656,36 @@ public partial class MainViewModel : ViewModelBase
         await LoadSongsForCategoryAsync(SelectedCategoryItem?.Name, setSelectedSong: false, limit: PreloadSongLimit);
         NeedsFullLoadOnOpen = true;
 
+        Report(2, totalSteps, "Preloading MAM dropdowns (Song)...");
+        var (_, mamSongError) = await MAMDataGet.LoadAllDropdownDataForMAMAsync("Song");
+        if (!string.IsNullOrEmpty(mamSongError))
+            Report(2, totalSteps, "MAM Song preload failed - " + mamSongError);
+
+        Report(3, totalSteps, "Preloading MAM dropdowns (Jingles)...");
+        var (_, mamJingleError) = await MAMDataGet.LoadAllDropdownDataForMAMAsync("Jingles");
+        if (!string.IsNullOrEmpty(mamJingleError))
+            Report(3, totalSteps, "MAM Jingles preload failed - " + mamJingleError);
+
+        Report(4, totalSteps, "Preloading MAM dropdowns (CLX)...");
+        var (_, mamClxError) = await MAMDataGet.LoadAllDropdownDataForMAMAsync("CLX");
+        if (!string.IsNullOrEmpty(mamClxError))
+            Report(4, totalSteps, "MAM CLX preload failed - " + mamClxError);
+
+        Report(5, totalSteps, "Preloading MAM dropdowns (Voice)...");
+        var (_, mamVoiceError) = await MAMDataGet.LoadAllDropdownDataForMAMAsync("Voice");
+        if (!string.IsNullOrEmpty(mamVoiceError))
+            Report(5, totalSteps, "MAM Voice preload failed - " + mamVoiceError);
+
         if (Songs.Count > 0)
         {
-            Report(2, totalSteps, "Loading first song details...");
+            Report(6, totalSteps, "Loading first song details...");
             var firstDetail = await D42DataService.LoadSongDetailAsync(Songs[0].Id);
             if (firstDetail != null)
                 _songDetailCache[Songs[0].Id] = firstDetail;
             SelectedSong = Songs[0];
         }
         else
-            Report(2, totalSteps, "Loading first song details...");
+            Report(6, totalSteps, "Loading first song details...");
 
         Report(totalSteps, totalSteps, "Ready.");
     }

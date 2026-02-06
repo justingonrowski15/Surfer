@@ -56,17 +56,33 @@ public static class WaveformPeakService
             var sampleRate = info.Frequency;
 
             var levels = new List<List<double>>();
+            var leftLevels = new List<List<double>>();
+            var rightLevels = new List<List<double>>();
             var barCounts = new List<int>();
+            var isStereo = channels >= 2;
 
             foreach (var maxBars in PyramidBarCounts)
             {
                 if (maxBars > totalSamples / 4) break; // avoid too many bars for short files
                 if (Bass.ChannelSetPosition(handle, 0, PositionFlags.Bytes) == false)
                     break;
-                var peaks = ComputePeaksWithHandle(handle, totalSamples, channels, maxBars);
-                if (peaks.Count == 0) break;
-                levels.Add(peaks);
-                barCounts.Add(peaks.Count);
+                
+                if (isStereo)
+                {
+                    var (mixed, left, right) = ComputeStereoPeaksWithHandle(handle, totalSamples, channels, maxBars);
+                    if (mixed.Count == 0) break;
+                    levels.Add(mixed);
+                    leftLevels.Add(left);
+                    rightLevels.Add(right);
+                    barCounts.Add(mixed.Count);
+                }
+                else
+                {
+                    var peaks = ComputePeaksWithHandle(handle, totalSamples, channels, maxBars);
+                    if (peaks.Count == 0) break;
+                    levels.Add(peaks);
+                    barCounts.Add(peaks.Count);
+                }
             }
 
             if (levels.Count == 0) return null;
@@ -74,7 +90,13 @@ public static class WaveformPeakService
             Bass.StreamFree(handle);
             handle = 0;
 
-            return new WaveformPyramid(levels, totalSamples, sampleRate, barCounts);
+            return new WaveformPyramid(
+                levels,
+                totalSamples,
+                sampleRate,
+                barCounts,
+                isStereo ? leftLevels : null,
+                isStereo ? rightLevels : null);
         }
         catch (Exception ex)
         {
@@ -149,5 +171,40 @@ public static class WaveformPeakService
         }
 
         return peaks;
+    }
+
+    private static (List<double> mixed, List<double> left, List<double> right) ComputeStereoPeaksWithHandle(
+        int handle, long totalSamples, int channels, int bins)
+    {
+        var mixedPeaks = new List<double>(bins);
+        var leftPeaks = new List<double>(bins);
+        var rightPeaks = new List<double>(bins);
+        var samplesPerBin = Math.Max(1, (int)(totalSamples / bins));
+        var buffer = new short[samplesPerBin * channels];
+        var bufBytes = buffer.Length * sizeof(short);
+
+        for (var b = 0; b < bins; b++)
+        {
+            var read = Bass.ChannelGetData(handle, buffer, bufBytes);
+            if (read <= 0) break;
+
+            var count = read / (channels * sizeof(short));
+            var peakLeft = 0.0;
+            var peakRight = 0.0;
+
+            for (var i = 0; i < count; i++)
+            {
+                var left = Math.Abs(buffer[i * channels] / 32768.0);
+                var right = channels > 1 ? Math.Abs(buffer[i * channels + 1] / 32768.0) : left;
+                if (left > peakLeft) peakLeft = left;
+                if (right > peakRight) peakRight = right;
+            }
+
+            leftPeaks.Add(Math.Min(1.0, peakLeft));
+            rightPeaks.Add(Math.Min(1.0, peakRight));
+            mixedPeaks.Add(Math.Min(1.0, Math.Max(peakLeft, peakRight)));
+        }
+
+        return (mixedPeaks, leftPeaks, rightPeaks);
     }
 }

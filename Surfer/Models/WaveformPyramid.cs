@@ -12,6 +12,15 @@ public sealed class WaveformPyramid
     /// <summary>Peak levels from coarsest (overview) to finest (sample-accurate). Each level is peaks 0–1 over full duration.</summary>
     public IReadOnlyList<IReadOnlyList<double>> Levels { get; }
 
+    /// <summary>Left channel peak levels (stereo). Null if mono or mixed.</summary>
+    public IReadOnlyList<IReadOnlyList<double>>? LeftLevels { get; }
+
+    /// <summary>Right channel peak levels (stereo). Null if mono or mixed.</summary>
+    public IReadOnlyList<IReadOnlyList<double>>? RightLevels { get; }
+
+    /// <summary>True if this pyramid contains stereo (separate left/right) data.</summary>
+    public bool IsStereo => LeftLevels != null && RightLevels != null;
+
     /// <summary>Total sample count (all channels). Used for time/sample mapping.</summary>
     public long TotalSamples { get; }
 
@@ -28,10 +37,14 @@ public sealed class WaveformPyramid
         IReadOnlyList<IReadOnlyList<double>> levels,
         long totalSamples,
         int sampleRate,
-        IReadOnlyList<int> barCounts)
+        IReadOnlyList<int> barCounts,
+        IReadOnlyList<IReadOnlyList<double>>? leftLevels = null,
+        IReadOnlyList<IReadOnlyList<double>>? rightLevels = null)
     {
         Levels = levels ?? throw new ArgumentNullException(nameof(levels));
         BarCounts = barCounts ?? throw new ArgumentNullException(nameof(barCounts));
+        LeftLevels = leftLevels;
+        RightLevels = rightLevels;
         TotalSamples = totalSamples;
         SampleRate = sampleRate;
         DurationSeconds = sampleRate > 0 ? (double)totalSamples / sampleRate : 0;
@@ -58,5 +71,21 @@ public sealed class WaveformPyramid
         if (levelIndex < 0 || levelIndex >= Levels.Count)
             return Array.Empty<double>();
         return Levels[levelIndex];
+    }
+
+    /// <summary>Left channel peaks for a given level. Returns empty if not stereo.</summary>
+    public IReadOnlyList<double> GetLeftLevel(int levelIndex)
+    {
+        if (LeftLevels == null || levelIndex < 0 || levelIndex >= LeftLevels.Count)
+            return Array.Empty<double>();
+        return LeftLevels[levelIndex];
+    }
+
+    /// <summary>Right channel peaks for a given level. Returns empty if not stereo.</summary>
+    public IReadOnlyList<double> GetRightLevel(int levelIndex)
+    {
+        if (RightLevels == null || levelIndex < 0 || levelIndex >= RightLevels.Count)
+            return Array.Empty<double>();
+        return RightLevels[levelIndex];
     }
 }

@@ -4,10 +4,11 @@
              xmlns:conv="using:Surfer.Converters"
              x:Class="Surfer.Views.RecPanelView"
              x:DataType="vm:RecPanelViewModel"
+             x:Name="Root"
              Background="#1c1c1f">
-  <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="0">
-    <!-- Row 0: Sound title (narrow) + Toolbar (icon over text) -->
-    <Grid Grid.Row="0" ColumnDefinitions="Auto,*" Margin="0,0,0,6">
+  <Grid RowDefinitions="Auto,Auto,*" Margin="0">
+    <!-- Row 0: Sound title (narrow) + Toolbar (icon over text) + Rec tools -->
+    <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,6">
       <StackPanel Grid.Column="0" Width="280" Margin="0,0,8,0">
         <TextBlock Text="{Binding CaptionSoundTitle}" Foreground="#a8a8b2" FontSize="10" Margin="0,0,0,2"/>
         <TextBox Text="{Binding SoundTitle}" Watermark="Title..."
@@ -122,6 +123,35 @@
           </StackPanel>
         </ScrollViewer>
       </Border>
+      <!-- Rec tools moved to toolbar area; compact style -->
+      <Border Grid.Column="2" Background="#252526" CornerRadius="4" Padding="6" Margin="8,0,0,0" VerticalAlignment="Center">
+        <StackPanel Spacing="4">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <Button Command="{Binding ContinueRecordingCommand}" Content="{Binding CaptionContinueRecording}"
+                    Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" FontSize="10"/>
+            <Button Command="{Binding NewRecordingCommand}" Content="{Binding CaptionNewRecording}"
+                    Background="#4a4a2a" Foreground="#d4d4a8" Padding="6,4" FontSize="10" FontWeight="SemiBold"/>
+            <Border Width="1" Background="#3d3d44" Margin="2,0"/>
+            <Button Command="{Binding EffectsCommand}" Content="{Binding CaptionEffects}"
+                    Background="#4a4a2a" Foreground="#d4d4a8" Padding="6,4" FontSize="10"/>
+            <Button Command="{Binding MarkersCommand}" Content="{Binding CaptionMarkers}"
+                    Background="#4a4a2a" Foreground="#d4d4a8" Padding="6,4" FontSize="10"/>
+            <Button Command="{Binding NormalizeCommand}" Content="{Binding CaptionNormalize}"
+                    Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" FontSize="10"/>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <CheckBox Content="Loop" IsChecked="{Binding IsLoopEnabled}" Foreground="#a8a8b2" FontSize="10" VerticalAlignment="Center"/>
+            <TextBlock Text="{Binding CaptionTempo}" Foreground="#6c6c74" FontSize="10" VerticalAlignment="Center"/>
+            <Slider Minimum="0.5" Maximum="2" Value="{Binding PlaybackTempo}" Width="100" VerticalAlignment="Center"/>
+            <TextBlock Text="{Binding PlaybackTempoDisplay}" Foreground="#6c6c74" FontSize="10" VerticalAlignment="Center"/>
+            <Border Width="1" Background="#3d3d44" Margin="2,0"/>
+            <Button Command="{Binding VolumeCommand}" Content="{Binding CaptionVolume}" Background="#4a4a2a" Foreground="#d4d4a8" Padding="6,4" FontSize="10"/>
+            <Button Command="{Binding SilenceCommand}" Content="{Binding CaptionSilence}" Background="#2f2f35" Foreground="#a8a8b2" Padding="6,4" FontSize="10"/>
+            <Button Command="{Binding EQCommand}" Content="{Binding CaptionEQ}" Background="#2f2f35" Foreground="#a8a8b2" Padding="6,4" FontSize="10"/>
+            <Button Command="{Binding TempoCommand}" Content="{Binding CaptionTempo}" Background="#2f2f35" Foreground="#a8a8b2" Padding="6,4" FontSize="10"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
     </Grid>
 
     <!-- Row 1: Playback controls + time display -->
@@ -152,62 +182,171 @@
       </StackPanel>
     </Grid>
 
-    <!-- Row 2: Waveform (left) and right panel (right) – independent row height; each sizes to its own content -->
-    <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
-      <Border Grid.Column="0" Background="#0d0d0f" CornerRadius="4" Margin="0,0,8,0" MinHeight="60" MaxHeight="100" VerticalAlignment="Top">
-        <Grid RowDefinitions="Auto,*,Auto">
-          <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="4,2">
-            <TextBlock Text="-1 dB" Foreground="#6c6c74" FontSize="9" Margin="0,0,8,0"/>
-            <TextBlock Text="-48 dB" Foreground="#6c6c74" FontSize="9" Margin="0,0,8,0"/>
-            <TextBlock Text="-96 dB" Foreground="#6c6c74" FontSize="9"/>
-          </StackPanel>
-          <Grid Grid.Row="1" Margin="4" x:Name="WaveformContainer">
-            <ScrollViewer x:Name="WaveformScrollViewer" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-              <Grid RenderTransformOrigin="0,0.5">
-                <Grid.RenderTransform>
-                  <ScaleTransform ScaleX="{Binding ZoomLevel}" ScaleY="1"/>
-                </Grid.RenderTransform>
-                <ItemsControl ItemsSource="{Binding WaveformPeaks}" VerticalAlignment="Center">
-                  <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                      <StackPanel Orientation="Horizontal"/>
-                    </ItemsPanelTemplate>
-                  </ItemsControl.ItemsPanel>
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                      <Border Width="2" Height="{Binding Converter={StaticResource PeakToHeightConverter}}"
-                              VerticalAlignment="Center" Margin="0,0,0,0" CornerRadius="0"
-                              Background="#5b9bd5" Opacity="0.9" MinHeight="1"/>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
+    <!-- Row 2: Waveform (full width) – height follows panel -->
+    <Grid Grid.Row="2" ColumnDefinitions="*">
+      <Border Grid.Column="0" Background="#000000" CornerRadius="4" Margin="0" MinHeight="60" VerticalAlignment="Stretch">
+        <Grid RowDefinitions="*,Auto">
+          <Grid Grid.Row="0" ColumnDefinitions="Auto,*" RowDefinitions="*,Auto" Margin="4">
+            <Grid Grid.Row="0" Grid.Column="0" RowDefinitions="*,*,*,*,*,*,*" Margin="0,0,6,0">
+              <TextBlock Grid.Row="0" Text="-1" Foreground="#6c6c74" FontSize="9" VerticalAlignment="Top"/>
+              <TextBlock Grid.Row="1" Text="-6" Foreground="#6c6c74" FontSize="9" VerticalAlignment="Center"/>
+              <TextBlock Grid.Row="2" Text="-12" Foreground="#6c6c74" FontSize="9" VerticalAlignment="Center"/>
+              <TextBlock Grid.Row="3" Text="-18" Foreground="#6c6c74" FontSize="9" VerticalAlignment="Center"/>
+              <TextBlock Grid.Row="4" Text="-24" Foreground="#6c6c74" FontSize="9" VerticalAlignment="Center"/>
+              <TextBlock Grid.Row="5" Text="-48" Foreground="#6c6c74" FontSize="9" VerticalAlignment="Center"/>
+              <TextBlock Grid.Row="6" Text="-96" Foreground="#6c6c74" FontSize="9" VerticalAlignment="Bottom"/>
+            </Grid>
+            <Grid Grid.Row="0" Grid.Column="1" x:Name="WaveformContainer">
+              <Grid RowDefinitions="*,*,*,*,*,*,*" ZIndex="0">
+                <Border Grid.Row="0" BorderBrush="#1f1f22" BorderThickness="0,0,0,1"/>
+                <Border Grid.Row="1" BorderBrush="#1f1f22" BorderThickness="0,0,0,1"/>
+                <Border Grid.Row="2" BorderBrush="#1f1f22" BorderThickness="0,0,0,1"/>
+                <Border Grid.Row="3" BorderBrush="#1f1f22" BorderThickness="0,0,0,1"/>
+                <Border Grid.Row="4" BorderBrush="#1f1f22" BorderThickness="0,0,0,1"/>
+                <Border Grid.Row="5" BorderBrush="#1f1f22" BorderThickness="0,0,0,1"/>
+                <Border Grid.Row="6" BorderBrush="#1f1f22" BorderThickness="0,0,0,1"/>
               </Grid>
-            </ScrollViewer>
-            <!-- Vertical playhead bar (passes through waveform); non-hit-test so waveform/scroll still work -->
-            <Canvas x:Name="WaveformCanvas" IsHitTestVisible="False" Background="Transparent" ClipToBounds="True">
-              <Border Width="2" HorizontalAlignment="Left" Background="#5b9bd5" Opacity="0.95"
-                      Height="{Binding Bounds.Height, RelativeSource={RelativeSource AncestorType=Canvas}}"
-                      IsVisible="{Binding IsWaveformEmpty, Converter={StaticResource StringEqualsConverter}, ConverterParameter=False}">
-                <Border.Margin>
-                  <MultiBinding Converter="{StaticResource RatioWidthToLeftMarginConverter}">
-                    <Binding Path="PlayheadPositionRatio"/>
-                    <Binding Path="Bounds.Width" RelativeSource="{RelativeSource AncestorType=Canvas}"/>
-                  </MultiBinding>
-                </Border.Margin>
+              <ItemsControl ItemsSource="{Binding TimelineTicks}" IsHitTestVisible="False" ZIndex="0">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <Canvas/>
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border Width="1" Background="#1f1f22"
+                            Height="{Binding Bounds.Height, RelativeSource={RelativeSource AncestorType=Canvas}}">
+                      <Canvas.Left>
+                        <MultiBinding Converter="{StaticResource RatioWidthToLeftConverter}">
+                          <Binding Path="PositionRatio"/>
+                          <Binding ElementName="WaveformContainer" Path="Bounds.Width"/>
+                        </MultiBinding>
+                      </Canvas.Left>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <ScrollViewer x:Name="WaveformScrollViewer" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" ZIndex="1">
+                <Grid RenderTransformOrigin="0,0.5">
+                  <Grid.RenderTransform>
+                    <ScaleTransform ScaleX="{Binding ZoomLevel}" ScaleY="1"/>
+                  </Grid.RenderTransform>
+                  <!-- Mono/Mixed waveform (centered) -->
+                  <ItemsControl ItemsSource="{Binding WaveformPeaks}" VerticalAlignment="Center"
+                                IsVisible="{Binding !IsStereoWaveform}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal"/>
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Border Width="2" VerticalAlignment="Center" Margin="0,0,0,0" CornerRadius="0"
+                                Background="#FFFF00" Opacity="0.9" MinHeight="1">
+                          <Border.Height>
+                            <MultiBinding Converter="{StaticResource PeakToHeightConverter}">
+                              <Binding/>
+                              <Binding ElementName="Root" Path="DataContext.WaveformViewHeight"/>
+                            </MultiBinding>
+                          </Border.Height>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <!-- Stereo waveform (top=left, bottom=right, mirrored) -->
+                  <Grid IsVisible="{Binding IsStereoWaveform}" RowDefinitions="*,*">
+                    <!-- Left channel (top half) -->
+                    <ItemsControl Grid.Row="0" ItemsSource="{Binding WaveformPeaksLeft}" VerticalAlignment="Bottom">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <StackPanel Orientation="Horizontal"/>
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Border Width="2" VerticalAlignment="Bottom" Margin="0,0,0,0" CornerRadius="0"
+                                  Background="#FF8000" Opacity="0.9" MinHeight="1">
+                            <Border.Height>
+                              <MultiBinding Converter="{StaticResource PeakToHalfHeightConverter}">
+                                <Binding/>
+                                <Binding ElementName="Root" Path="DataContext.WaveformViewHeight"/>
+                              </MultiBinding>
+                            </Border.Height>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <!-- Right channel (bottom half) -->
+                    <ItemsControl Grid.Row="1" ItemsSource="{Binding WaveformPeaksRight}" VerticalAlignment="Top">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <StackPanel Orientation="Horizontal"/>
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Border Width="2" VerticalAlignment="Top" Margin="0,0,0,0" CornerRadius="0"
+                                  Background="#FF8000" Opacity="0.9" MinHeight="1">
+                            <Border.Height>
+                              <MultiBinding Converter="{StaticResource PeakToHalfHeightConverter}">
+                                <Binding/>
+                                <Binding ElementName="Root" Path="DataContext.WaveformViewHeight"/>
+                              </MultiBinding>
+                            </Border.Height>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </Grid>
+                </Grid>
+              </ScrollViewer>
+              <!-- Vertical playhead bar (passes through waveform); non-hit-test so waveform/scroll still work -->
+              <Canvas x:Name="WaveformCanvas" IsHitTestVisible="False" Background="Transparent" ClipToBounds="True" ZIndex="2">
+                <Border Width="2" HorizontalAlignment="Left" Background="#5b9bd5" Opacity="0.95"
+                        Height="{Binding Bounds.Height, RelativeSource={RelativeSource AncestorType=Canvas}}"
+                        IsVisible="{Binding IsWaveformEmpty, Converter={StaticResource StringEqualsConverter}, ConverterParameter=False}">
+                  <Border.Margin>
+                    <MultiBinding Converter="{StaticResource RatioWidthToLeftMarginConverter}">
+                      <Binding Path="PlayheadPositionRatio"/>
+                      <Binding Path="Bounds.Width" RelativeSource="{RelativeSource AncestorType=Canvas}"/>
+                    </MultiBinding>
+                  </Border.Margin>
+                </Border>
+              </Canvas>
+              <TextBlock Text="Waveform - record or import to see audio" Foreground="#3d3d44" FontSize="11"
+                         HorizontalAlignment="Center" VerticalAlignment="Center"
+                         IsVisible="{Binding IsWaveformEmpty}" ZIndex="3"/>
+              <!-- Progress overlay while loading waveform -->
+              <Border IsVisible="{Binding IsLoadingWaveform}" Background="#800d0d0f" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ZIndex="4">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+                  <ProgressBar IsIndeterminate="True" Width="200" Height="8" Foreground="#5b9bd5"/>
+                  <TextBlock Text="Loading waveform..." Foreground="#a8a8b2" FontSize="11" HorizontalAlignment="Center"/>
+                </StackPanel>
               </Border>
+            </Grid>
+            <Canvas Grid.Row="1" Grid.Column="1" Height="18" Margin="0,4,0,0" ClipToBounds="True">
+              <ItemsControl ItemsSource="{Binding TimelineTicks}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <Canvas/>
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock Text="{Binding Label}" Foreground="#6c6c74" FontSize="10">
+                      <Canvas.Left>
+                        <MultiBinding Converter="{StaticResource RatioWidthToLeftConverter}">
+                          <Binding Path="PositionRatio"/>
+                          <Binding ElementName="WaveformContainer" Path="Bounds.Width"/>
+                        </MultiBinding>
+                      </Canvas.Left>
+                    </TextBlock>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
             </Canvas>
-            <TextBlock Text="Waveform - record or import to see audio" Foreground="#3d3d44" FontSize="11"
-                       HorizontalAlignment="Center" VerticalAlignment="Center"
-                       IsVisible="{Binding IsWaveformEmpty}"/>
-            <!-- Progress overlay while loading waveform -->
-            <Border IsVisible="{Binding IsLoadingWaveform}" Background="#800d0d0f" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-              <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
-                <ProgressBar IsIndeterminate="True" Width="200" Height="8" Foreground="#5b9bd5"/>
-                <TextBlock Text="Loading waveform..." Foreground="#a8a8b2" FontSize="11" HorizontalAlignment="Center"/>
-              </StackPanel>
-            </Border>
           </Grid>
-          <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="4,2">
+          <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="4,2">
             <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
               <ProgressBar Value="{Binding LeftLevel}" Minimum="0" Maximum="1" Width="24" Height="8"
                            Foreground="#2d8a2d" Background="#1a2d1a" CornerRadius="2"/>
@@ -218,45 +357,8 @@
           </Grid>
         </Grid>
       </Border>
-      <Border Grid.Column="1" Background="#252526" CornerRadius="4" Padding="12" MinWidth="140" Width="160" VerticalAlignment="Top">
-        <StackPanel Spacing="10">
-          <Button Command="{Binding ContinueRecordingCommand}" Content="{Binding CaptionContinueRecording}" Background="#2f2f35" Foreground="#e8e8ec" Padding="8,6" FontSize="11" HorizontalAlignment="Stretch"/>
-          <Button Command="{Binding NewRecordingCommand}" Content="{Binding CaptionNewRecording}" Background="#4a4a2a" Foreground="#d4d4a8" Padding="8,6" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Stretch"/>
-          <Border Height="1" Background="#3d3d44"/>
-          <Button Command="{Binding EffectsCommand}" Content="{Binding CaptionEffects}" Background="#4a4a2a" Foreground="#d4d4a8" Padding="8,6" FontSize="11" HorizontalAlignment="Stretch"/>
-          <Button Command="{Binding MarkersCommand}" Content="{Binding CaptionMarkers}" Background="#4a4a2a" Foreground="#d4d4a8" Padding="8,6" FontSize="11" HorizontalAlignment="Stretch"/>
-          <Border Height="1" Background="#3d3d44"/>
-          <CheckBox Content="Loop playback" IsChecked="{Binding IsLoopEnabled}" Foreground="#a8a8b2" FontSize="11"/>
-          <StackPanel Spacing="4">
-            <TextBlock Text="{Binding CaptionTempo}" Foreground="#6c6c74" FontSize="10"/>
-            <Slider Minimum="0.5" Maximum="2" Value="{Binding PlaybackTempo}" Width="120" HorizontalAlignment="Left"/>
-            <TextBlock Text="{Binding PlaybackTempoDisplay}" Foreground="#6c6c74" FontSize="10"/>
-          </StackPanel>
-          <StackPanel Orientation="Horizontal" Spacing="4">
-            <Button Command="{Binding VolumeCommand}" Content="{Binding CaptionVolume}" Background="#4a4a2a" Foreground="#d4d4a8" Padding="6,4" FontSize="10"/>
-            <Button Command="{Binding SilenceCommand}" Content="{Binding CaptionSilence}" Background="#2f2f35" Foreground="#a8a8b2" Padding="6,4" FontSize="10"/>
-            <Button Command="{Binding EQCommand}" Content="{Binding CaptionEQ}" Background="#2f2f35" Foreground="#a8a8b2" Padding="6,4" FontSize="10"/>
-            <Button Command="{Binding TempoCommand}" Content="{Binding CaptionTempo}" Background="#2f2f35" Foreground="#a8a8b2" Padding="6,4" FontSize="10"/>
-          </StackPanel>
-          <Grid ColumnDefinitions="Auto,Auto" RowDefinitions="Auto,*">
-            <TextBlock Grid.Row="0" Grid.Column="0" Text="0 dB" Foreground="#6c6c74" FontSize="10"/>
-            <TextBlock Grid.Row="0" Grid.Column="1" Text="0 dB" Foreground="#6c6c74" FontSize="10"/>
-            <Slider Grid.Row="1" Grid.Column="0" Minimum="0" Maximum="1" Value="{Binding LeftFaderLevel}" Orientation="Vertical" Height="70" Width="24" Margin="0,4"/>
-            <Slider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding RightFaderLevel}" Orientation="Vertical" Height="70" Width="24" Margin="0,4"/>
-          </Grid>
-          <Button Command="{Binding NormalizeCommand}" Content="{Binding CaptionNormalize}" Background="#2f2f35" Foreground="#e8e8ec" Padding="8,6" FontSize="11" HorizontalAlignment="Stretch"/>
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <TextBlock Text="(0,2) dB" Foreground="#6c6c74" FontSize="9"/>
-            <TextBlock Text="(1,6) dB" Foreground="#6c6c74" FontSize="9"/>
-            <TextBlock Text="(0,1) dB" Foreground="#6c6c74" FontSize="9"/>
-          </StackPanel>
-        </StackPanel>
-      </Border>
     </Grid>
 
-    <!-- Row 3: Status bar (always visible) -->
-    <Border Grid.Row="3" Background="#252526" Padding="8,6" Margin="0,6,0,0" MinHeight="28" VerticalAlignment="Bottom">
-      <TextBlock Text="{Binding StatusMessage}" Foreground="#a8a8b2" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-    </Border>
+    <!-- Row 3: Status bar removed -->
   </Grid>
 </UserControl>

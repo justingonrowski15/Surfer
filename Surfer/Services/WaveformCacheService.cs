@@ -156,23 +156,78 @@ public static class WaveformCacheService
         {
             using var fs = File.OpenRead(path);
             using var br = new BinaryReader(fs);
-            var totalSamples = br.ReadInt64();
-            var sampleRate = br.ReadInt32();
-            var levelCount = br.ReadInt32();
-            if (levelCount <= 0 || levelCount > 64) return null;
-            var levels = new List<List<double>>(levelCount);
-            var barCounts = new List<int>(levelCount);
-            for (var i = 0; i < levelCount; i++)
+            
+            // Check version byte
+            var version = br.ReadByte();
+            if (version == 2)
             {
-                var bars = br.ReadInt32();
-                if (bars <= 0 || bars > 1000000) return null;
-                var list = new List<double>(bars);
-                for (var j = 0; j < bars; j++)
-                    list.Add(br.ReadDouble());
-                levels.Add(list);
-                barCounts.Add(bars);
+                // Version 2: stereo support
+                var totalSamples = br.ReadInt64();
+                var sampleRate = br.ReadInt32();
+                var levelCount = br.ReadInt32();
+                var isStereo = br.ReadBoolean();
+                
+                if (levelCount <= 0 || levelCount > 64) return null;
+                
+                var levels = new List<List<double>>(levelCount);
+                var barCounts = new List<int>(levelCount);
+                for (var i = 0; i < levelCount; i++)
+                {
+                    var bars = br.ReadInt32();
+                    if (bars <= 0 || bars > 1000000) return null;
+                    var list = new List<double>(bars);
+                    for (var j = 0; j < bars; j++)
+                        list.Add(br.ReadDouble());
+                    levels.Add(list);
+                    barCounts.Add(bars);
+                }
+                
+                List<List<double>>? leftLevels = null;
+                List<List<double>>? rightLevels = null;
+                
+                if (isStereo)
+                {
+                    leftLevels = new List<List<double>>(levelCount);
+                    rightLevels = new List<List<double>>(levelCount);
+                    for (var i = 0; i < levelCount; i++)
+                    {
+                        var bars = br.ReadInt32();
+                        var leftList = new List<double>(bars);
+                        for (var j = 0; j < bars; j++)
+                            leftList.Add(br.ReadDouble());
+                        leftLevels.Add(leftList);
+                        
+                        var rightList = new List<double>(bars);
+                        for (var j = 0; j < bars; j++)
+                            rightList.Add(br.ReadDouble());
+                        rightLevels.Add(rightList);
+                    }
+                }
+                
+                return new WaveformPyramid(levels, totalSamples, sampleRate, barCounts, leftLevels, rightLevels);
             }
-            return new WaveformPyramid(levels, totalSamples, sampleRate, barCounts);
+            else
+            {
+                // Version 1 (legacy): rewind and read old format
+                fs.Seek(0, SeekOrigin.Begin);
+                var totalSamples = br.ReadInt64();
+                var sampleRate = br.ReadInt32();
+                var levelCount = br.ReadInt32();
+                if (levelCount <= 0 || levelCount > 64) return null;
+                var levels = new List<List<double>>(levelCount);
+                var barCounts = new List<int>(levelCount);
+                for (var i = 0; i < levelCount; i++)
+                {
+                    var bars = br.ReadInt32();
+                    if (bars <= 0 || bars > 1000000) return null;
+                    var list = new List<double>(bars);
+                    for (var j = 0; j < bars; j++)
+                        list.Add(br.ReadDouble());
+                    levels.Add(list);
+                    barCounts.Add(bars);
+                }
+                return new WaveformPyramid(levels, totalSamples, sampleRate, barCounts);
+            }
         }
         catch (Exception ex)
         {
@@ -189,14 +244,33 @@ public static class WaveformCacheService
         using (var fs = File.Create(path))
         using (var bw = new BinaryWriter(fs))
         {
+            bw.Write((byte)2); // Version 2 format
             bw.Write(pyramid.TotalSamples);
             bw.Write(pyramid.SampleRate);
             bw.Write(pyramid.Levels.Count);
+            bw.Write(pyramid.IsStereo);
+            
             foreach (var level in pyramid.Levels)
             {
                 bw.Write(level.Count);
                 foreach (var v in level)
                     bw.Write(v);
+            }
+            
+            if (pyramid.IsStereo && pyramid.LeftLevels != null && pyramid.RightLevels != null)
+            {
+                for (var i = 0; i < pyramid.LeftLevels.Count; i++)
+                {
+                    var leftLevel = pyramid.LeftLevels[i];
+                    var rightLevel = pyramid.RightLevels[i];
+                    
+                    bw.Write(leftLevel.Count);
+                    foreach (var v in leftLevel)
+                        bw.Write(v);
+                    
+                    foreach (var v in rightLevel)
+                        bw.Write(v);
+                }
             }
         }
         File.WriteAllText(metaPath, $"{filePath}|{lastWrite:O}", Encoding.UTF8);

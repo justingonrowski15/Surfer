@@ -8,6 +8,11 @@ public partial class ConfirmDialogWindow : Window
     public string Message { get; }
     public bool? Result { get; private set; }
 
+    public ConfirmDialogWindow()
+        : this("Confirm", "")
+    {
+    }
+
     public ConfirmDialogWindow(string title, string message)
     {
         InitializeComponent();

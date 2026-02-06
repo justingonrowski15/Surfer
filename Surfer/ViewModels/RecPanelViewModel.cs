@@ -56,8 +56,21 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
     /// <summary>Peak values (0-1) for live waveform display during recording.</summary>
     public ObservableCollection<double> WaveformPeaks { get; } = new();
 
+    /// <summary>Left channel peak values for stereo display.</summary>
+    public ObservableCollection<double> WaveformPeaksLeft { get; } = new();
+
+    /// <summary>Right channel peak values for stereo display.</summary>
+    public ObservableCollection<double> WaveformPeaksRight { get; } = new();
+
+    /// <summary>True if waveform data is stereo (separate left/right channels).</summary>
+    [ObservableProperty]
+    private bool _isStereoWaveform;
+
+    /// <summary>Timeline tick marks for waveform (label + position ratio).</summary>
+    public ObservableCollection<WaveformTimelineTick> TimelineTicks { get; } = new();
+
     /// <summary>True when waveform has no data to display.</summary>
-    public bool IsWaveformEmpty => WaveformPeaks.Count == 0;
+    public bool IsWaveformEmpty => WaveformPeaks.Count == 0 && WaveformPeaksLeft.Count == 0;
 
     [ObservableProperty]
     private bool _isLoadingWaveform;
@@ -101,18 +114,30 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
     /// <summary>Approximate waveform area width in pixels for level selection; fallback used if 0.</summary>
     private double _waveformViewWidth = 800;
 
+    /// <summary>Waveform area height in pixels (for scaling peaks to panel size).</summary>
+    [ObservableProperty]
+    private double _waveformViewHeight = 120;
+
     /// <summary>Set from view when waveform area size changes. Reloads displayed peaks for the new width (and zoom).</summary>
-    public void SetWaveformViewWidth(double width)
+    public void SetWaveformViewSize(double width, double height)
     {
         var w = width > 0 ? width : 800;
-        if (Math.Abs(_waveformViewWidth - w) < 1) return; // avoid no-op thrash
-        _waveformViewWidth = w;
-        ApplyWaveformLevel();
+        var widthChanged = Math.Abs(_waveformViewWidth - w) >= 1;
+        if (widthChanged)
+        {
+            _waveformViewWidth = w;
+            ApplyWaveformLevel();
+            UpdateTimelineTicks();
+        }
+
+        if (height > 0 && Math.Abs(_waveformViewHeight - height) >= 1)
+            WaveformViewHeight = height;
     }
 
     partial void OnZoomLevelChanged(double value)
     {
         ApplyWaveformLevel();
+        UpdateTimelineTicks();
     }
 
     /// <summary>Bar width in pixels in the view (Border Width in ItemsControl ItemTemplate).</summary>
@@ -128,14 +153,77 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
         var maxBarsToFit = viewWidth / (BarWidthPx * zoom);
         var desiredBars = (int)Math.Max(1, maxBarsToFit);
         var levelIndex = _waveformPyramid.GetLevelForBarCount(desiredBars);
-        var level = _waveformPyramid.GetLevel(levelIndex);
-        // If the level has more bars than fit, downsample so we show exactly desiredBars (no scroll).
-        var peaksToShow = DownsampleToBarCount(level, desiredBars);
-        WaveformPeaks.Clear();
-        foreach (var p in peaksToShow)
-            WaveformPeaks.Add(p);
+        
+        IsStereoWaveform = _waveformPyramid.IsStereo;
+        
+        if (_waveformPyramid.IsStereo)
+        {
+            var leftLevel = _waveformPyramid.GetLeftLevel(levelIndex);
+            var rightLevel = _waveformPyramid.GetRightLevel(levelIndex);
+            var leftPeaks = leftLevel.Count < desiredBars
+                ? UpsampleToBarCount(leftLevel, desiredBars)
+                : DownsampleToBarCount(leftLevel, desiredBars);
+            var rightPeaks = rightLevel.Count < desiredBars
+                ? UpsampleToBarCount(rightLevel, desiredBars)
+                : DownsampleToBarCount(rightLevel, desiredBars);
+            
+            WaveformPeaksLeft.Clear();
+            WaveformPeaksRight.Clear();
+            foreach (var p in leftPeaks)
+                WaveformPeaksLeft.Add(p);
+            foreach (var p in rightPeaks)
+                WaveformPeaksRight.Add(p);
+            WaveformPeaks.Clear();
+        }
+        else
+        {
+            var level = _waveformPyramid.GetLevel(levelIndex);
+            var peaksToShow = level.Count < desiredBars
+                ? UpsampleToBarCount(level, desiredBars)
+                : DownsampleToBarCount(level, desiredBars);
+            WaveformPeaks.Clear();
+            foreach (var p in peaksToShow)
+                WaveformPeaks.Add(p);
+            WaveformPeaksLeft.Clear();
+            WaveformPeaksRight.Clear();
+        }
+        
         OnPropertyChanged(nameof(IsWaveformEmpty));
+        UpdateTimelineTicks();
     }
+
+
+    private void UpdateTimelineTicks()
+    {
+        TimelineTicks.Clear();
+        var durationSeconds = _totalDurationSeconds;
+        if (durationSeconds <= 0) return;
+
+        var viewWidth = _waveformViewWidth > 0 ? _waveformViewWidth : 800;
+        var zoom = Math.Max(0.25, ZoomLevel);
+        var contentWidth = viewWidth * zoom;
+        var desiredSpacingPx = 80.0;
+        var majorCount = Math.Max(2, (int)Math.Round(contentWidth / desiredSpacingPx));
+        var step = durationSeconds / (majorCount - 1);
+
+        for (var i = 0; i < majorCount; i++)
+        {
+            var seconds = step * i;
+            var ratio = durationSeconds > 0 ? seconds / durationSeconds : 0;
+            TimelineTicks.Add(new WaveformTimelineTick(ratio, FormatTimelineLabel(seconds)));
+        }
+    }
+
+    private static string FormatTimelineLabel(double seconds)
+    {
+        if (seconds < 0) seconds = 0;
+        var ts = TimeSpan.FromSeconds(seconds);
+        if (ts.TotalHours >= 1)
+            return $"{(int)ts.TotalHours:D2}:{ts.Minutes:D2}:{ts.Seconds:D2}";
+        return $"{ts.Minutes:D2}:{ts.Seconds:D2}.{(ts.Milliseconds / 10):D2}";
+    }
+
+    public sealed record WaveformTimelineTick(double PositionRatio, string Label);
 
     /// <summary>Returns at most targetBarCount peaks (downsampling by taking max over segments if level has more).</summary>
     private static List<double> DownsampleToBarCount(IReadOnlyList<double> level, int targetBarCount)
@@ -158,6 +246,32 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
             for (var i = start; i < end; i++)
                 if (level[i] > max) max = level[i];
             result.Add(max);
+        }
+        return result;
+    }
+
+    /// <summary>Returns exactly targetBarCount peaks by linear interpolation when level has fewer bars.</summary>
+    private static List<double> UpsampleToBarCount(IReadOnlyList<double> level, int targetBarCount)
+    {
+        if (targetBarCount <= 0) return new List<double>();
+        if (level.Count == 0) return new List<double>();
+        if (level.Count == 1)
+        {
+            var single = new List<double>(targetBarCount);
+            for (var i = 0; i < targetBarCount; i++) single.Add(level[0]);
+            return single;
+        }
+
+        var result = new List<double>(targetBarCount);
+        var maxIndex = level.Count - 1;
+        for (var j = 0; j < targetBarCount; j++)
+        {
+            var pos = (double)j * maxIndex / (targetBarCount - 1);
+            var i0 = (int)Math.Floor(pos);
+            var i1 = Math.Min(i0 + 1, maxIndex);
+            var t = pos - i0;
+            var v = level[i0] + (level[i1] - level[i0]) * t;
+            result.Add(v);
         }
         return result;
     }
@@ -195,6 +309,9 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
                     if (pyramid == null || pyramid.Levels.Count == 0)
                     {
                         WaveformPeaks.Clear();
+                        WaveformPeaksLeft.Clear();
+                        WaveformPeaksRight.Clear();
+                        IsStereoWaveform = false;
                         OnPropertyChanged(nameof(IsWaveformEmpty));
                         if (pyramid == null)
                             StatusMessage = "No waveform data (check file format or BASS).";
@@ -239,11 +356,13 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
                 _totalDurationSeconds = RecEditorService.GetFileLengthSeconds(path);
                 CurrentTime = AudioPlaybackService.FormatTime(_totalDurationSeconds);
                 PlayheadPositionRatio = 1.0;
+                UpdateTimelineTicks();
             }
             else
             {
                 CurrentTime = "00:00.000";
                 PlayheadPositionRatio = 0;
+                TimelineTicks.Clear();
             }
         });
     }
@@ -328,7 +447,11 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
         SelectionEnd = "00:00.000";
         _waveformPyramid = null;
         WaveformPeaks.Clear();
+        WaveformPeaksLeft.Clear();
+        WaveformPeaksRight.Clear();
+        IsStereoWaveform = false;
         OnPropertyChanged(nameof(IsWaveformEmpty));
+        TimelineTicks.Clear();
         StatusMessage = "New document ready.";
     }
 
@@ -351,11 +474,13 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
                 {
                     _totalDurationSeconds = RecEditorService.GetFileLengthSeconds(path);
                     TotalLength = AudioPlaybackService.FormatTime(_totalDurationSeconds);
+                    UpdateTimelineTicks();
                 }
                 catch
                 {
                     _totalDurationSeconds = 0;
                     TotalLength = "00:00.000";
+                    TimelineTicks.Clear();
                 }
                 PlayheadPositionRatio = 0;
                 StatusMessage = "Loading waveform...";
@@ -410,6 +535,7 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
                 RefreshSelection();
                 _totalDurationSeconds = RecEditorService.GetFileLengthSeconds(path);
                 TotalLength = AudioPlaybackService.FormatTime(_totalDurationSeconds);
+                UpdateTimelineTicks();
                 await LoadWaveformFromFileAsync(path).ConfigureAwait(true);
             }
         }
@@ -509,7 +635,11 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
         SelectionEnd = "00:00.000";
         _waveformPyramid = null;
         WaveformPeaks.Clear();
+        WaveformPeaksLeft.Clear();
+        WaveformPeaksRight.Clear();
+        IsStereoWaveform = false;
         OnPropertyChanged(nameof(IsWaveformEmpty));
+        TimelineTicks.Clear();
     }
 
     [RelayCommand]
@@ -540,6 +670,7 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
             IsRecording = false;
             if (path != null)
                 _totalDurationSeconds = RecEditorService.GetFileLengthSeconds(path);
+            UpdateTimelineTicks();
             PlayheadPositionRatio = _totalDurationSeconds > 0
                 ? Math.Clamp(AudioPlaybackService.GetPositionSeconds() / _totalDurationSeconds, 0, 1)
                 : 0;
@@ -569,6 +700,7 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
                 SoundTitle = System.IO.Path.GetFileNameWithoutExtension(path);
                 _totalDurationSeconds = RecEditorService.GetFileLengthSeconds(path);
                 TotalLength = AudioPlaybackService.FormatTime(_totalDurationSeconds);
+                UpdateTimelineTicks();
                 PlayheadPositionRatio = 0;
                 RefreshSelection();
                 _ = LoadWaveformFromFileAsync(path);
@@ -600,7 +732,11 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
             RightLevel = 0;
             _waveformPyramid = null;
             WaveformPeaks.Clear();
+            WaveformPeaksLeft.Clear();
+            WaveformPeaksRight.Clear();
+            IsStereoWaveform = false;
             OnPropertyChanged(nameof(IsWaveformEmpty));
+            TimelineTicks.Clear();
             _recordingStartTime = DateTime.UtcNow;
             if (string.IsNullOrEmpty(SoundTitle))
                 SoundTitle = $"voice {DateTime.Now:yyyy.MM.dd HH:mm:ss}";
