@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using ManagedBass;
 
@@ -66,6 +67,71 @@ public static class AudioEditService
         catch (Exception ex)
         {
             SoundBrowserErrorLog.ErrorLogWrite("ERR", $"AudioEditService ExtractSegment: {ex.Message}");
+            return (false, ex.Message);
+        }
+        finally
+        {
+            if (handle != 0) Bass.StreamFree(handle);
+        }
+    }
+
+    /// <summary>Insert silence of durationMs milliseconds at positionSec. Overwrites file. Returns (ok, message).</summary>
+    public static (bool Ok, string Message) InsertSilence(string sourcePath, double positionSec, int durationMs)
+    {
+        if (string.IsNullOrEmpty(sourcePath) || !File.Exists(sourcePath))
+            return (false, "File not found.");
+        if (!EnsureBass())
+            return (false, "Could not initialize audio.");
+        if (durationMs <= 0 || durationMs > 3600000)
+            return (false, "Duration must be 1–3600000 ms.");
+
+        int handle = 0;
+        try
+        {
+            handle = Bass.CreateStream(sourcePath, 0, 0, BassFlags.Decode);
+            if (handle == 0)
+                return (false, $"Could not open: {Bass.LastError}");
+            if (!Bass.ChannelGetInfo(handle, out var info))
+                return (false, "Could not get stream info.");
+
+            var ch = Math.Max(1, info.Channels);
+            var freq = (int)info.Frequency;
+            var bytesPerSample = ch * 2;
+            var silenceBytes = (int)((durationMs / 1000.0) * freq * bytesPerSample) * 2 / 2;
+            if (silenceBytes <= 0)
+                return (false, "Invalid duration.");
+
+            var totalLen = Bass.ChannelGetLength(handle, PositionFlags.Bytes);
+            if (totalLen <= 0)
+                return (false, "Could not get length.");
+            var totalBytes = (int)totalLen;
+            var posBytes = (int)(positionSec * freq * bytesPerSample) * 2 / 2;
+            posBytes = Math.Max(0, Math.Min(posBytes, totalBytes));
+
+            var before = new byte[posBytes];
+            var beforeRead = posBytes > 0 ? Bass.ChannelGetData(handle, before, posBytes) : 0;
+            Bass.ChannelSetPosition(handle, posBytes, PositionFlags.Bytes);
+            var afterLen = totalBytes - posBytes;
+            var after = afterLen > 0 ? new byte[afterLen] : Array.Empty<byte>();
+            var afterRead = afterLen > 0 ? Bass.ChannelGetData(handle, after, afterLen) : 0;
+
+            var silence = new byte[silenceBytes];
+            var total = (beforeRead > 0 ? beforeRead : 0) + silenceBytes + (afterRead > 0 ? afterRead : 0);
+            var tempPath = Path.Combine(Path.GetTempPath(), "Surfer_rec_insert_silence_" + Guid.NewGuid().ToString("N") + ".wav");
+            using (var fs = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                WriteWavHeader(fs, total, freq, (short)ch);
+                if (beforeRead > 0) fs.Write(before, 0, beforeRead);
+                fs.Write(silence, 0, silenceBytes);
+                if (afterRead > 0) fs.Write(after, 0, afterRead);
+            }
+            File.Copy(tempPath, sourcePath, overwrite: true);
+            try { File.Delete(tempPath); } catch { }
+            return (true, $"Inserted {durationMs} ms silence.");
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"AudioEditService InsertSilence: {ex.Message}");
             return (false, ex.Message);
         }
         finally
@@ -317,6 +383,114 @@ public static class AudioEditService
         {
             if (h1 != 0) Bass.StreamFree(h1);
             if (h2 != 0) Bass.StreamFree(h2);
+        }
+    }
+
+    /// <summary>Trim silence: remove regions below volume threshold (1-100) with length &gt;= minLengthMs. Returns (ok, message).</summary>
+    public static (bool Ok, string Message) TrimSilence(string sourcePath, int volumeThreshold, int minLengthMs)
+    {
+        if (string.IsNullOrEmpty(sourcePath) || !File.Exists(sourcePath))
+            return (false, "File not found.");
+        if (!EnsureBass())
+            return (false, "Could not initialize audio.");
+        volumeThreshold = Math.Clamp(volumeThreshold, 1, 100);
+        minLengthMs = Math.Max(0, minLengthMs);
+
+        int handle = 0;
+        try
+        {
+            handle = Bass.CreateStream(sourcePath, 0, 0, BassFlags.Decode);
+            if (handle == 0)
+                return (false, $"Could not open: {Bass.LastError}");
+            if (!Bass.ChannelGetInfo(handle, out var info))
+                return (false, "Could not get stream info.");
+
+            var ch = Math.Max(1, info.Channels);
+            var freq = (int)info.Frequency;
+            var threshold = volumeThreshold / 100.0;
+            var minSamples = (int)((minLengthMs / 1000.0) * freq) * ch;
+
+            var len = Bass.ChannelGetLength(handle, PositionFlags.Bytes);
+            if (len <= 0)
+                return (false, "Could not get length.");
+            var buffer = new short[(int)len / 2];
+            var read = Bass.ChannelGetData(handle, buffer, (int)len);
+            if (read <= 0)
+                return (false, "Could not read audio.");
+            var count = read / 2;
+
+            var keepRanges = new List<(int Start, int End)>();
+            var i = 0;
+            while (i < count)
+            {
+                var peak = 0.0;
+                while (i < count)
+                {
+                    var v = Math.Abs(buffer[i] / 32768.0);
+                    if (v > peak) peak = v;
+                    if (v > threshold) break;
+                    i++;
+                }
+                if (i >= count) break;
+                var audStart = i;
+                while (i < count)
+                {
+                    var v = Math.Abs(buffer[i] / 32768.0);
+                    if (v <= threshold)
+                    {
+                        var gapStart = i;
+                        var gapPeak = 0.0;
+                        while (i < count)
+                        {
+                            var v2 = Math.Abs(buffer[i] / 32768.0);
+                            if (v2 > gapPeak) gapPeak = v2;
+                            if (v2 > threshold) break;
+                            i++;
+                        }
+                        var gapLen = i - gapStart;
+                        if (gapPeak <= threshold && gapLen >= minSamples)
+                        {
+                            keepRanges.Add((audStart, gapStart));
+                            break;
+                        }
+                        continue;
+                    }
+                    i++;
+                }
+                if (i >= count)
+                    keepRanges.Add((audStart, count));
+            }
+
+            var outBuffer = new List<short>();
+            foreach (var range in keepRanges)
+            {
+                for (var j = range.Start; j < range.End && j < count; j++)
+                    outBuffer.Add(buffer[j]);
+            }
+            if (outBuffer.Count == 0)
+                return (false, "All audio would be removed.");
+
+            var outBytes = outBuffer.Count * 2;
+            var tempPath = Path.Combine(Path.GetTempPath(), "Surfer_rec_trim_" + Guid.NewGuid().ToString("N") + ".wav");
+            using (var fs = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                WriteWavHeader(fs, outBytes, freq, (short)ch);
+                var bytes = new byte[outBytes];
+                Buffer.BlockCopy(outBuffer.ToArray(), 0, bytes, 0, outBytes);
+                fs.Write(bytes, 0, outBytes);
+            }
+            File.Copy(tempPath, sourcePath, overwrite: true);
+            try { File.Delete(tempPath); } catch { }
+            return (true, "Trim silence applied.");
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"AudioEditService TrimSilence: {ex.Message}");
+            return (false, ex.Message);
+        }
+        finally
+        {
+            if (handle != 0) Bass.StreamFree(handle);
         }
     }
 

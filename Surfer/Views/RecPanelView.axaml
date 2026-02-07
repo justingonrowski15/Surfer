@@ -7,8 +7,8 @@
              x:Name="Root"
              Background="#1c1c1f">
   <Grid RowDefinitions="Auto,Auto,*" Margin="0">
-    <!-- Row 0: Sound title (narrow) + Toolbar (icon over text) + Rec tools -->
-    <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,6">
+    <!-- Row 0: Sound title (narrow) + Toolbar (icon over text) -->
+    <Grid Grid.Row="0" ColumnDefinitions="Auto,*" Margin="0,0,0,6">
       <StackPanel Grid.Column="0" Width="280" Margin="0,0,8,0">
         <TextBlock Text="{Binding CaptionSoundTitle}" Foreground="#a8a8b2" FontSize="10" Margin="0,0,0,2"/>
         <TextBox Text="{Binding SoundTitle}" Watermark="Title..."
@@ -123,38 +123,9 @@
           </StackPanel>
         </ScrollViewer>
       </Border>
-      <!-- Rec tools moved to toolbar area; compact style -->
-      <Border Grid.Column="2" Background="#252526" CornerRadius="4" Padding="6" Margin="8,0,0,0" VerticalAlignment="Center">
-        <StackPanel Spacing="4">
-          <StackPanel Orientation="Horizontal" Spacing="4">
-            <Button Command="{Binding ContinueRecordingCommand}" Content="{Binding CaptionContinueRecording}"
-                    Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" FontSize="10"/>
-            <Button Command="{Binding NewRecordingCommand}" Content="{Binding CaptionNewRecording}"
-                    Background="#4a4a2a" Foreground="#d4d4a8" Padding="6,4" FontSize="10" FontWeight="SemiBold"/>
-            <Border Width="1" Background="#3d3d44" Margin="2,0"/>
-            <Button Command="{Binding EffectsCommand}" Content="{Binding CaptionEffects}"
-                    Background="#4a4a2a" Foreground="#d4d4a8" Padding="6,4" FontSize="10"/>
-            <Button Command="{Binding MarkersCommand}" Content="{Binding CaptionMarkers}"
-                    Background="#4a4a2a" Foreground="#d4d4a8" Padding="6,4" FontSize="10"/>
-            <Button Command="{Binding NormalizeCommand}" Content="{Binding CaptionNormalize}"
-                    Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" FontSize="10"/>
-          </StackPanel>
-          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-            <CheckBox Content="Loop" IsChecked="{Binding IsLoopEnabled}" Foreground="#a8a8b2" FontSize="10" VerticalAlignment="Center"/>
-            <TextBlock Text="{Binding CaptionTempo}" Foreground="#6c6c74" FontSize="10" VerticalAlignment="Center"/>
-            <Slider Minimum="0.5" Maximum="2" Value="{Binding PlaybackTempo}" Width="100" VerticalAlignment="Center"/>
-            <TextBlock Text="{Binding PlaybackTempoDisplay}" Foreground="#6c6c74" FontSize="10" VerticalAlignment="Center"/>
-            <Border Width="1" Background="#3d3d44" Margin="2,0"/>
-            <Button Command="{Binding VolumeCommand}" Content="{Binding CaptionVolume}" Background="#4a4a2a" Foreground="#d4d4a8" Padding="6,4" FontSize="10"/>
-            <Button Command="{Binding SilenceCommand}" Content="{Binding CaptionSilence}" Background="#2f2f35" Foreground="#a8a8b2" Padding="6,4" FontSize="10"/>
-            <Button Command="{Binding EQCommand}" Content="{Binding CaptionEQ}" Background="#2f2f35" Foreground="#a8a8b2" Padding="6,4" FontSize="10"/>
-            <Button Command="{Binding TempoCommand}" Content="{Binding CaptionTempo}" Background="#2f2f35" Foreground="#a8a8b2" Padding="6,4" FontSize="10"/>
-          </StackPanel>
-        </StackPanel>
-      </Border>
     </Grid>
 
-    <!-- Row 1: Playback controls + time display -->
+    <!-- Row 1: Playback controls + time display + right-side tools -->
     <Grid Grid.Row="1" ColumnDefinitions="*,Auto,*" Margin="0,0,0,6">
       <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
         <Button Command="{Binding PlayCommand}" Content="▶" Background="#2f2f35" Foreground="#5b9bd5" Padding="10,6" FontSize="12" ToolTip.Tip="{Binding CaptionPlay}"/>
@@ -179,12 +150,23 @@
           <TextBlock Text="/" Foreground="#6c6c74" FontSize="11" Margin="4,0,0,0"/>
           <TextBlock Text="{Binding TotalLength}" Foreground="#6c6c74" FontSize="11" FontFamily="Consolas"/>
         </StackPanel>
+        <Border Width="1" Background="#3d3d44" Height="20"/>
+        <StackPanel Orientation="Horizontal" Spacing="2">
+          <Button Command="{Binding ContinueRecordingCommand}" Content="⏵" ToolTip.Tip="{Binding CaptionContinueRecording}"
+                  Background="#2f2f35" Foreground="#a8a8b2" Padding="8,4" FontSize="12" MinWidth="32"/>
+          <Button Command="{Binding NewRecordingCommand}" Content="●" ToolTip.Tip="{Binding CaptionNewRecording}"
+                  Background="#2f2f35" Foreground="#a8a8b2" Padding="8,4" FontSize="12" MinWidth="32"/>
+          <Button Command="{Binding EffectsCommand}" Content="✦" ToolTip.Tip="{Binding CaptionEffects}"
+                  Background="#2f2f35" Foreground="#a8a8b2" Padding="8,4" FontSize="12" MinWidth="32"/>
+          <Button Command="{Binding MarkersCommand}" Content="⌖" ToolTip.Tip="{Binding CaptionMarkers}"
+                  Background="#2f2f35" Foreground="#a8a8b2" Padding="8,4" FontSize="12" MinWidth="32"/>
+        </StackPanel>
       </StackPanel>
     </Grid>
 
-    <!-- Row 2: Waveform (full width) – height follows panel -->
-    <Grid Grid.Row="2" ColumnDefinitions="*">
-      <Border Grid.Column="0" Background="#000000" CornerRadius="4" Margin="0" MinHeight="60" VerticalAlignment="Stretch">
+    <!-- Row 2: Waveform (left) and right panel (right) – independent row height -->
+    <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
+      <Border Grid.Column="0" Background="#000000" CornerRadius="4" Margin="0,0,8,0" MinHeight="60" VerticalAlignment="Stretch">
         <Grid RowDefinitions="*,Auto">
           <Grid Grid.Row="0" ColumnDefinitions="Auto,*" RowDefinitions="*,Auto" Margin="4">
             <Grid Grid.Row="0" Grid.Column="0" RowDefinitions="*,*,*,*,*,*,*" Margin="0,0,6,0">
@@ -196,7 +178,7 @@
               <TextBlock Grid.Row="5" Text="-48" Foreground="#6c6c74" FontSize="9" VerticalAlignment="Center"/>
               <TextBlock Grid.Row="6" Text="-96" Foreground="#6c6c74" FontSize="9" VerticalAlignment="Bottom"/>
             </Grid>
-            <Grid Grid.Row="0" Grid.Column="1" x:Name="WaveformContainer">
+            <Grid Grid.Row="0" Grid.Column="1" x:Name="WaveformContainer" Background="Transparent">
               <Grid RowDefinitions="*,*,*,*,*,*,*" ZIndex="0">
                 <Border Grid.Row="0" BorderBrush="#1f1f22" BorderThickness="0,0,0,1"/>
                 <Border Grid.Row="1" BorderBrush="#1f1f22" BorderThickness="0,0,0,1"/>
@@ -213,7 +195,7 @@
                   </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
-                  <DataTemplate>
+                  <DataTemplate x:DataType="vm:WaveformTimelineTick">
                     <Border Width="1" Background="#1f1f22"
                             Height="{Binding Bounds.Height, RelativeSource={RelativeSource AncestorType=Canvas}}">
                       <Canvas.Left>
@@ -302,6 +284,24 @@
               </ScrollViewer>
               <!-- Vertical playhead bar (passes through waveform); non-hit-test so waveform/scroll still work -->
               <Canvas x:Name="WaveformCanvas" IsHitTestVisible="False" Background="Transparent" ClipToBounds="True" ZIndex="2">
+                <Border Height="{Binding Bounds.Height, RelativeSource={RelativeSource AncestorType=Canvas}}"
+                        Background="#33FFFF00"
+                        IsVisible="{Binding HasSelectionRange}">
+                  <Border.Margin>
+                    <MultiBinding Converter="{StaticResource RatioRangeToLeftMarginConverter}">
+                      <Binding Path="SelectionStartRatio"/>
+                      <Binding Path="SelectionEndRatio"/>
+                      <Binding Path="Bounds.Width" RelativeSource="{RelativeSource AncestorType=Canvas}"/>
+                    </MultiBinding>
+                  </Border.Margin>
+                  <Border.Width>
+                    <MultiBinding Converter="{StaticResource RatioRangeToWidthConverter}">
+                      <Binding Path="SelectionStartRatio"/>
+                      <Binding Path="SelectionEndRatio"/>
+                      <Binding Path="Bounds.Width" RelativeSource="{RelativeSource AncestorType=Canvas}"/>
+                    </MultiBinding>
+                  </Border.Width>
+                </Border>
                 <Border Width="2" HorizontalAlignment="Left" Background="#5b9bd5" Opacity="0.95"
                         Height="{Binding Bounds.Height, RelativeSource={RelativeSource AncestorType=Canvas}}"
                         IsVisible="{Binding IsWaveformEmpty, Converter={StaticResource StringEqualsConverter}, ConverterParameter=False}">
@@ -324,15 +324,17 @@
                 </StackPanel>
               </Border>
             </Grid>
-            <Canvas Grid.Row="1" Grid.Column="1" Height="18" Margin="0,4,0,0" ClipToBounds="True">
-              <ItemsControl ItemsSource="{Binding TimelineTicks}">
+            <Canvas x:Name="TimelineCanvas" Grid.Row="1" Grid.Column="1" Height="18" Margin="0,4,0,0" ClipToBounds="True">
+              <ItemsControl x:Name="TimelineItems" ItemsSource="{Binding TimelineTicks}"
+                            Width="{Binding Bounds.Width, ElementName=TimelineCanvas}"
+                            Height="{Binding Bounds.Height, ElementName=TimelineCanvas}">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
                     <Canvas/>
                   </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
-                  <DataTemplate>
+                  <DataTemplate x:DataType="vm:WaveformTimelineTick">
                     <TextBlock Text="{Binding Label}" Foreground="#6c6c74" FontSize="10">
                       <Canvas.Left>
                         <MultiBinding Converter="{StaticResource RatioWidthToLeftConverter}">
@@ -355,6 +357,181 @@
             </StackPanel>
             <TextBlock Grid.Column="1" Text="{Binding CurrentTime}" Foreground="#6c6c74" FontSize="10" FontFamily="Consolas"/>
           </Grid>
+        </Grid>
+      </Border>
+      <!-- Right panel: modern design with card-style tabs and content -->
+      <Border Grid.Column="1" Background="#1e1e22" CornerRadius="8" Padding="0" MinWidth="220" Width="240" VerticalAlignment="Stretch"
+              BorderBrush="#2d2d33" BorderThickness="1" BoxShadow="0 2 12 0 #0d0d0f">
+        <Grid RowDefinitions="Auto,Auto,*">
+          <!-- Tab strip: pill-style buttons -->
+          <Border Grid.Row="0" Background="#252529" CornerRadius="6" Margin="10,10,10,0" Padding="4">
+            <Grid ColumnDefinitions="*,*,*,*">
+              <Button Grid.Column="0" Command="{Binding SelectVolumeTabCommand}" ToolTip.Tip="{Binding CaptionVolume}"
+                      Background="{Binding RightPanelTab, Converter={StaticResource TabToBrushConverter}, ConverterParameter=Volume}"
+                      Foreground="{Binding RightPanelTab, Converter={StaticResource TabToForegroundConverter}, ConverterParameter=Volume}"
+                      Padding="6,6" FontSize="11" CornerRadius="4" BorderThickness="0">
+                <TextBlock Text="🔊" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Button>
+              <Button Grid.Column="1" Command="{Binding SelectSilenceTabCommand}" ToolTip.Tip="{Binding CaptionSilence}"
+                      Background="{Binding RightPanelTab, Converter={StaticResource TabToBrushConverter}, ConverterParameter=Silence}"
+                      Foreground="{Binding RightPanelTab, Converter={StaticResource TabToForegroundConverter}, ConverterParameter=Silence}"
+                      Padding="6,6" FontSize="11" CornerRadius="4" BorderThickness="0">
+                <TextBlock Text="🔇" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Button>
+              <Button Grid.Column="2" Command="{Binding SelectEQTabCommand}" ToolTip.Tip="{Binding CaptionEQ}"
+                      Background="{Binding RightPanelTab, Converter={StaticResource TabToBrushConverter}, ConverterParameter=EQ}"
+                      Foreground="{Binding RightPanelTab, Converter={StaticResource TabToForegroundConverter}, ConverterParameter=EQ}"
+                      Padding="6,6" FontSize="11" CornerRadius="4" BorderThickness="0">
+                <TextBlock Text="≡" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Button>
+              <Button Grid.Column="3" Command="{Binding SelectTempoTabCommand}" ToolTip.Tip="{Binding CaptionTempo}"
+                      Background="{Binding RightPanelTab, Converter={StaticResource TabToBrushConverter}, ConverterParameter=Tempo}"
+                      Foreground="{Binding RightPanelTab, Converter={StaticResource TabToForegroundConverter}, ConverterParameter=Tempo}"
+                      Padding="6,6" FontSize="11" CornerRadius="4" BorderThickness="0">
+                <TextBlock Text="⏱" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Button>
+            </Grid>
+          </Border>
+          <!-- Divider -->
+          <Border Grid.Row="1" Height="1" Background="#2d2d33" Margin="10,8,10,0"/>
+          <!-- Tab content -->
+          <ScrollViewer Grid.Row="2" Margin="10,10,10,10" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="14">
+              <!-- Volume tab -->
+              <StackPanel IsVisible="{Binding RightPanelTab, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Volume}" Spacing="12">
+                <!-- Master section -->
+                <Border Background="#252529" CornerRadius="6" Padding="10" BorderBrush="#2d2d33" BorderThickness="1">
+                  <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                        <TextBlock Text="Master" Foreground="#b0b0b8" FontSize="11" FontWeight="SemiBold"/>
+                        <Button Command="{Binding ToggleFadersLinkedCommand}" Content="{Binding FadersLinkedPadlockIcon}" Padding="4,2" FontSize="10"
+                                Background="Transparent" BorderThickness="0" Foreground="#6eb56e" ToolTip.Tip="Lock/Unlock faders"/>
+                      </StackPanel>
+                      <Button Grid.Column="1" Command="{Binding NormalizeCommand}" Content="Normalize" ToolTip.Tip="{Binding CaptionNormalize}"
+                              Background="#3a7bd5" Foreground="#ffffff" Padding="10,5" FontSize="10" CornerRadius="4"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto">
+                      <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding MasterLeftDbDisplay}" Foreground="#7a7a84" FontSize="10" HorizontalAlignment="Center"/>
+                      <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding MasterRightDbDisplay}" Foreground="#7a7a84" FontSize="10" HorizontalAlignment="Center"/>
+                      <Slider Grid.Row="1" Grid.Column="0" Minimum="0" Maximum="1" Value="{Binding LeftFaderLevel}" Orientation="Vertical" Height="64" Width="28" Margin="4" Foreground="#3a7bd5"/>
+                      <Slider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding RightFaderLevel}" Orientation="Vertical" Height="64" Width="28" Margin="4" Foreground="#3a7bd5"/>
+                    </Grid>
+                  </StackPanel>
+                </Border>
+                <!-- Tracks section -->
+                <Border Background="#252529" CornerRadius="6" Padding="10" BorderBrush="#2d2d33" BorderThickness="1">
+                  <StackPanel Spacing="6">
+                    <TextBlock Text="Tracks" Foreground="#b0b0b8" FontSize="11" FontWeight="SemiBold"/>
+                    <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto">
+                      <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding Track1DbDisplay}" Foreground="#7a7a84" FontSize="9" HorizontalAlignment="Center"/>
+                      <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Track2DbDisplay}" Foreground="#7a7a84" FontSize="9" HorizontalAlignment="Center"/>
+                      <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding Track3DbDisplay}" Foreground="#7a7a84" FontSize="9" HorizontalAlignment="Center"/>
+                      <Slider Grid.Row="1" Grid.Column="0" Minimum="0" Maximum="1" Value="{Binding Track1FaderLevel}" Orientation="Vertical" Height="56" Width="24" Margin="2" Foreground="#6eb56e"/>
+                      <Slider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding Track2FaderLevel}" Orientation="Vertical" Height="56" Width="24" Margin="2" Foreground="#6eb56e"/>
+                      <Slider Grid.Row="1" Grid.Column="2" Minimum="0" Maximum="1" Value="{Binding Track3FaderLevel}" Orientation="Vertical" Height="56" Width="24" Margin="2" Foreground="#6eb56e"/>
+                    </Grid>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+              <!-- Silence tab -->
+              <StackPanel IsVisible="{Binding RightPanelTab, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Silence}" Spacing="12">
+                <Border Background="#252529" CornerRadius="6" Padding="10" BorderBrush="#2d2d33" BorderThickness="1">
+                  <StackPanel Spacing="8">
+                    <TextBlock Text="Insert silence" Foreground="#b0b0b8" FontSize="11" FontWeight="SemiBold"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                      <TextBox Text="{Binding InsertSilenceMsText}" Width="64" Padding="8,6" FontSize="11" Background="#1a1a1e" Foreground="#e0e0e6" CornerRadius="4" BorderBrush="#3d3d44" BorderThickness="1"/>
+                      <TextBlock Text="ms" Foreground="#7a7a84" FontSize="10" VerticalAlignment="Center"/>
+                      <Button Command="{Binding InsertSilenceCommand}" Content="Apply" Background="#3a7bd5" Foreground="#ffffff" Padding="12,6" FontSize="10" CornerRadius="4"/>
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+                <Border Background="#252529" CornerRadius="6" Padding="10" BorderBrush="#2d2d33" BorderThickness="1">
+                  <StackPanel Spacing="10">
+                    <TextBlock Text="Trim silence" Foreground="#b0b0b8" FontSize="11" FontWeight="SemiBold"/>
+                    <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="Auto,*">
+                      <TextBlock Grid.Row="0" Grid.Column="0" Text="Threshold" Foreground="#7a7a84" FontSize="10" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                      <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                        <TextBox Text="{Binding TrimVolumeText}" Width="52" Padding="8,6" FontSize="11" Background="#1a1a1e" Foreground="#e0e0e6" CornerRadius="4" BorderBrush="#3d3d44" BorderThickness="1"/>
+                        <TextBlock Text="(1–100)" Foreground="#5a5a64" FontSize="9" VerticalAlignment="Center"/>
+                      </StackPanel>
+                      <TextBlock Grid.Row="1" Grid.Column="0" Text="Min length" Foreground="#7a7a84" FontSize="10" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                      <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                        <TextBox Text="{Binding TrimMinLengthMsText}" Width="64" Padding="8,6" FontSize="11" Background="#1a1a1e" Foreground="#e0e0e6" CornerRadius="4" BorderBrush="#3d3d44" BorderThickness="1"/>
+                        <TextBlock Text="ms" Foreground="#7a7a84" FontSize="10" VerticalAlignment="Center"/>
+                      </StackPanel>
+                      <Button Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Command="{Binding TrimSilenceCommand}" Content="Trim silence" Background="#3a7bd5" Foreground="#ffffff" Padding="12,6" FontSize="10" CornerRadius="4" HorizontalAlignment="Left"/>
+                    </Grid>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+              <!-- EQ tab -->
+              <StackPanel IsVisible="{Binding RightPanelTab, Converter={StaticResource StringEqualsConverter}, ConverterParameter=EQ}" Spacing="12">
+                <Border Background="#252529" CornerRadius="6" Padding="10" BorderBrush="#2d2d33" BorderThickness="1">
+                  <StackPanel Spacing="10">
+                    <TextBlock Text="10-band EQ" Foreground="#b0b0b8" FontSize="11" FontWeight="SemiBold"/>
+                    <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowDefinitions="Auto,*">
+                      <TextBlock Grid.Row="0" Grid.Column="0" Text="80" Foreground="#7a7a84" FontSize="8" HorizontalAlignment="Center"/>
+                      <TextBlock Grid.Row="0" Grid.Column="1" Text="170" Foreground="#7a7a84" FontSize="8" HorizontalAlignment="Center"/>
+                      <TextBlock Grid.Row="0" Grid.Column="2" Text="310" Foreground="#7a7a84" FontSize="8" HorizontalAlignment="Center"/>
+                      <TextBlock Grid.Row="0" Grid.Column="3" Text="600" Foreground="#7a7a84" FontSize="8" HorizontalAlignment="Center"/>
+                      <TextBlock Grid.Row="0" Grid.Column="4" Text="1k" Foreground="#7a7a84" FontSize="8" HorizontalAlignment="Center"/>
+                      <TextBlock Grid.Row="0" Grid.Column="5" Text="3k" Foreground="#7a7a84" FontSize="8" HorizontalAlignment="Center"/>
+                      <TextBlock Grid.Row="0" Grid.Column="6" Text="6k" Foreground="#7a7a84" FontSize="8" HorizontalAlignment="Center"/>
+                      <TextBlock Grid.Row="0" Grid.Column="7" Text="12k" Foreground="#7a7a84" FontSize="8" HorizontalAlignment="Center"/>
+                      <TextBlock Grid.Row="0" Grid.Column="8" Text="14k" Foreground="#7a7a84" FontSize="8" HorizontalAlignment="Center"/>
+                      <TextBlock Grid.Row="0" Grid.Column="9" Text="16k" Foreground="#7a7a84" FontSize="8" HorizontalAlignment="Center"/>
+                      <Slider Grid.Row="1" Grid.Column="0" Minimum="0" Maximum="1" Value="{Binding EqBand0}" Orientation="Vertical" Height="72" Width="14" Margin="1,4" Foreground="#e07c50" Background="#1a1a1e"/>
+                      <Slider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="1" Value="{Binding EqBand1}" Orientation="Vertical" Height="72" Width="14" Margin="1,4" Foreground="#e07c50" Background="#1a1a1e"/>
+                      <Slider Grid.Row="1" Grid.Column="2" Minimum="0" Maximum="1" Value="{Binding EqBand2}" Orientation="Vertical" Height="72" Width="14" Margin="1,4" Foreground="#e07c50" Background="#1a1a1e"/>
+                      <Slider Grid.Row="1" Grid.Column="3" Minimum="0" Maximum="1" Value="{Binding EqBand3}" Orientation="Vertical" Height="72" Width="14" Margin="1,4" Foreground="#e07c50" Background="#1a1a1e"/>
+                      <Slider Grid.Row="1" Grid.Column="4" Minimum="0" Maximum="1" Value="{Binding EqBand4}" Orientation="Vertical" Height="72" Width="14" Margin="1,4" Foreground="#e07c50" Background="#1a1a1e"/>
+                      <Slider Grid.Row="1" Grid.Column="5" Minimum="0" Maximum="1" Value="{Binding EqBand5}" Orientation="Vertical" Height="72" Width="14" Margin="1,4" Foreground="#e07c50" Background="#1a1a1e"/>
+                      <Slider Grid.Row="1" Grid.Column="6" Minimum="0" Maximum="1" Value="{Binding EqBand6}" Orientation="Vertical" Height="72" Width="14" Margin="1,4" Foreground="#e07c50" Background="#1a1a1e"/>
+                      <Slider Grid.Row="1" Grid.Column="7" Minimum="0" Maximum="1" Value="{Binding EqBand7}" Orientation="Vertical" Height="72" Width="14" Margin="1,4" Foreground="#e07c50" Background="#1a1a1e"/>
+                      <Slider Grid.Row="1" Grid.Column="8" Minimum="0" Maximum="1" Value="{Binding EqBand8}" Orientation="Vertical" Height="72" Width="14" Margin="1,4" Foreground="#e07c50" Background="#1a1a1e"/>
+                      <Slider Grid.Row="1" Grid.Column="9" Minimum="0" Maximum="1" Value="{Binding EqBand9}" Orientation="Vertical" Height="72" Width="14" Margin="1,4" Foreground="#e07c50" Background="#1a1a1e"/>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <ComboBox ItemsSource="{Binding EqPresets}" SelectedItem="{Binding EqPreset}" Width="100" Padding="8,6" FontSize="10" Background="#1a1a1e" Foreground="#e0e0e6" CornerRadius="4" BorderBrush="#3d3d44" BorderThickness="1"/>
+                      <Button Command="{Binding ApplyEqCommand}" Content="Apply" Background="#3a7bd5" Foreground="#ffffff" Padding="12,6" FontSize="10" CornerRadius="4"/>
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+              <!-- Tempo tab -->
+              <StackPanel IsVisible="{Binding RightPanelTab, Converter={StaticResource StringEqualsConverter}, ConverterParameter=Tempo}" Spacing="12">
+                <Border Background="#252529" CornerRadius="6" Padding="10" BorderBrush="#2d2d33" BorderThickness="1">
+                  <StackPanel Spacing="12">
+                    <TextBlock Text="Change tempo" Foreground="#b0b0b8" FontSize="11" FontWeight="SemiBold"/>
+                    <Grid ColumnDefinitions="Auto,*">
+                      <StackPanel Grid.Column="0" Orientation="Vertical" Spacing="4" Margin="0,0,12,0">
+                        <TextBlock Text="{Binding TempoChangePercentDisplay}" Foreground="#e0e0e6" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                        <Slider Minimum="0.5" Maximum="2" Value="{Binding PlaybackTempo}" Orientation="Vertical" Height="88" Width="28" Foreground="#9b59b6"/>
+                      </StackPanel>
+                      <StackPanel Grid.Column="1" Spacing="10">
+                        <StackPanel Spacing="4">
+                          <TextBlock Text="Current" Foreground="#7a7a84" FontSize="10"/>
+                          <Border Background="#1a1a1e" BorderBrush="#3d3d44" BorderThickness="1" Padding="8,6" CornerRadius="4">
+                            <TextBlock Text="{Binding CurrentLengthDisplay}" Foreground="#e0e0e6" FontSize="11" FontFamily="Consolas"/>
+                          </Border>
+                        </StackPanel>
+                        <StackPanel Spacing="4">
+                          <TextBlock Text="Needed" Foreground="#7a7a84" FontSize="10"/>
+                          <Border Background="#1a1a1e" BorderBrush="#3d3d44" BorderThickness="1" Padding="8,6" CornerRadius="4">
+                            <TextBlock Text="{Binding NeededLengthDisplay}" Foreground="#e0e0e6" FontSize="11" FontFamily="Consolas"/>
+                          </Border>
+                        </StackPanel>
+                      </StackPanel>
+                    </Grid>
+                    <Border Background="#1a1a1e" CornerRadius="4" Padding="8">
+                      <CheckBox Content="Loop playback" IsChecked="{Binding IsLoopEnabled}" Foreground="#b0b0b8" FontSize="11"/>
+                    </Border>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </StackPanel>
+          </ScrollViewer>
         </Grid>
       </Border>
     </Grid>

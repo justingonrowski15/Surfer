@@ -694,6 +694,26 @@ public static class RecEditorService
         return AudioEditService.ApplyGain(_loadedFilePath, start, end, gain);
     }
 
+    /// <summary>Insert silence of durationMs at selection start (or 0 if no selection).</summary>
+    public static (bool Ok, string Message) InsertSilence(int durationMs)
+    {
+        if (string.IsNullOrEmpty(_loadedFilePath) || !File.Exists(_loadedFilePath))
+            return (false, "Import a file first.");
+        var (start, _) = GetSelection();
+        var posSec = start;
+        CreateBackupForUndo();
+        return AudioEditService.InsertSilence(_loadedFilePath, posSec, durationMs);
+    }
+
+    /// <summary>Trim silence: remove regions below volume (1-100) with length &gt;= minLengthMs.</summary>
+    public static (bool Ok, string Message) TrimSilence(int volumeThreshold, int minLengthMs)
+    {
+        if (string.IsNullOrEmpty(_loadedFilePath) || !File.Exists(_loadedFilePath))
+            return (false, "Import a file first.");
+        CreateBackupForUndo();
+        return AudioEditService.TrimSilence(_loadedFilePath, volumeThreshold, minLengthMs);
+    }
+
     /// <summary>Replace selection with silence.</summary>
     public static (bool Ok, string Message) ReplaceSelectionWithSilence()
     {

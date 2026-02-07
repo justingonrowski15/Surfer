@@ -17,6 +17,8 @@ namespace Surfer.ViewModels;
 /// </summary>
 public partial class RecPanelViewModel : ViewModelBase, IDisposable
 {
+    private const double MinZoom = 1.0;
+    private const double MaxZoom = 16.0;
     [ObservableProperty]
     private string _soundTitle = string.Empty;
 
@@ -36,10 +38,73 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
     private string _selectionEnd = "00:00.000";
 
     [ObservableProperty]
+    private double _selectionStartRatio;
+
+    [ObservableProperty]
+    private double _selectionEndRatio;
+
+    public bool HasSelectionRange => SelectionEndRatio > SelectionStartRatio;
+
+    [ObservableProperty]
     private double _leftFaderLevel = 1.0;
 
     [ObservableProperty]
     private double _rightFaderLevel = 1.0;
+
+    [ObservableProperty]
+    private bool _fadersLinked = true;
+
+    public string FadersLinkedPadlockIcon => FadersLinked ? "🔒" : "🔓";
+
+    [ObservableProperty]
+    private double _track1FaderLevel = 1.0;
+
+    [ObservableProperty]
+    private double _track2FaderLevel = 1.0;
+
+    [ObservableProperty]
+    private double _track3FaderLevel = 1.0;
+
+    /// <summary>dB display for master faders: "0 dB".</summary>
+    public string MasterLeftDbDisplay => "0 dB";
+
+    /// <summary>dB display for master faders: "0 dB".</summary>
+    public string MasterRightDbDisplay => "0 dB";
+
+    /// <summary>dB display for track faders, format (x,x) dB.</summary>
+    public string Track1DbDisplay => FormatTrackDb(Track1FaderLevel);
+
+    /// <summary>dB display for track faders, format (x,x) dB.</summary>
+    public string Track2DbDisplay => FormatTrackDb(Track2FaderLevel);
+
+    /// <summary>dB display for track faders, format (x,x) dB.</summary>
+    public string Track3DbDisplay => FormatTrackDb(Track3FaderLevel);
+
+    private static string FormatTrackDb(double level)
+    {
+        var db = Math.Clamp((level - 0.5) * 20, -9.9, 9.9);
+        var whole = (int)db;
+        var frac = (int)(Math.Abs(db - whole) * 10);
+        return $"({whole},{frac}) dB";
+    }
+
+    private bool _updatingLinkedFaders;
+
+    partial void OnLeftFaderLevelChanged(double value)
+    {
+        if (FadersLinked && !_updatingLinkedFaders) { _updatingLinkedFaders = true; RightFaderLevel = value; _updatingLinkedFaders = false; }
+    }
+
+    partial void OnRightFaderLevelChanged(double value)
+    {
+        if (FadersLinked && !_updatingLinkedFaders) { _updatingLinkedFaders = true; LeftFaderLevel = value; _updatingLinkedFaders = false; }
+    }
+
+    partial void OnTrack1FaderLevelChanged(double value) => OnPropertyChanged(nameof(Track1DbDisplay));
+
+    partial void OnTrack2FaderLevelChanged(double value) => OnPropertyChanged(nameof(Track2DbDisplay));
+
+    partial void OnTrack3FaderLevelChanged(double value) => OnPropertyChanged(nameof(Track3DbDisplay));
 
     [ObservableProperty]
     private bool _isRecording;
@@ -85,6 +150,36 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     private double _zoomLevel = 1.0;
 
+    /// <summary>Active tab in the right panel (Volume, Silence, EQ, Tempo).</summary>
+    [ObservableProperty]
+    private RightPanelTab _rightPanelTab = RightPanelTab.Volume;
+
+    [ObservableProperty]
+    private string _insertSilenceMsText = "5000";
+
+    [ObservableProperty]
+    private string _trimVolumeText = "10";
+
+    [ObservableProperty]
+    private string _trimMinLengthMsText = "5000";
+
+    /// <summary>EQ band gains 0–1 (0.5 = unity). Bands: 80, 170, 310, 600, 1k, 3k, 6k, 12k, 14k, 16k Hz.</summary>
+    [ObservableProperty] private double _eqBand0 = 0.5;
+    [ObservableProperty] private double _eqBand1 = 0.5;
+    [ObservableProperty] private double _eqBand2 = 0.5;
+    [ObservableProperty] private double _eqBand3 = 0.5;
+    [ObservableProperty] private double _eqBand4 = 0.5;
+    [ObservableProperty] private double _eqBand5 = 0.5;
+    [ObservableProperty] private double _eqBand6 = 0.5;
+    [ObservableProperty] private double _eqBand7 = 0.5;
+    [ObservableProperty] private double _eqBand8 = 0.5;
+    [ObservableProperty] private double _eqBand9 = 0.5;
+
+    [ObservableProperty]
+    private string _eqPreset = "Not set";
+
+    public string[] EqPresets { get; } = { "Not set" };
+
     /// <summary>Loop playback when it reaches the end (Rec panel).</summary>
     public bool IsLoopEnabled
     {
@@ -102,24 +197,52 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
             if (Math.Abs(AudioPlaybackService.Tempo - v) < 0.001f) return;
             AudioPlaybackService.SetTempo(v);
             OnPropertyChanged(nameof(PlaybackTempoDisplay));
+            OnPropertyChanged(nameof(TempoChangePercentDisplay));
+            OnPropertyChanged(nameof(NeededLengthDisplay));
         }
     }
 
     /// <summary>Display string for tempo (e.g. "100%").</summary>
     public string PlaybackTempoDisplay => $"{(int)(PlaybackTempo * 100)}%";
 
+    /// <summary>Tempo change in percent: 0% = normal, +50% = 1.5x, -50% = 0.5x.</summary>
+    public string TempoChangePercentDisplay => $"{(int)((PlaybackTempo - 1) * 100)}%";
+
+    /// <summary>Current audio length for Tempo tab (HH:MM:SS.fff).</summary>
+    public string CurrentLengthDisplay => FormatLengthHms(TotalDurationSeconds);
+
+    /// <summary>Needed length after tempo change (HH:MM:SS.fff).</summary>
+    public string NeededLengthDisplay => FormatLengthHms(TotalDurationSeconds / PlaybackTempo);
+
+    private static string FormatLengthHms(double seconds)
+    {
+        if (seconds < 0) seconds = 0;
+        var totalMs = (long)(seconds * 1000);
+        var h = totalMs / 3600000;
+        var m = (totalMs % 3600000) / 60000;
+        var s = (totalMs % 60000) / 1000;
+        var frac = totalMs % 1000;
+        return $"{h:D2}:{m:D2}:{s:D2}.{frac:D3}";
+    }
+
     /// <summary>Multi-resolution pyramid when loaded from file; null when recording or no file.</summary>
     private WaveformPyramid? _waveformPyramid;
 
+    public double TotalDurationSeconds => _totalDurationSeconds;
+
     /// <summary>Approximate waveform area width in pixels for level selection; fallback used if 0.</summary>
     private double _waveformViewWidth = 800;
+
+    private double _waveformViewOffsetPx;
+    private double _waveformViewExtentPx;
+    private double _waveformViewViewportPx;
 
     /// <summary>Waveform area height in pixels (for scaling peaks to panel size).</summary>
     [ObservableProperty]
     private double _waveformViewHeight = 120;
 
-    /// <summary>Set from view when waveform area size changes. Reloads displayed peaks for the new width (and zoom).</summary>
-    public void SetWaveformViewSize(double width, double height)
+    /// <summary>Set from view when waveform area size/scroll changes. Reloads peaks and timeline.</summary>
+    public void SetWaveformViewState(double width, double height, double offsetPx, double extentPx, double viewportPx)
     {
         var w = width > 0 ? width : 800;
         var widthChanged = Math.Abs(_waveformViewWidth - w) >= 1;
@@ -132,6 +255,11 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
 
         if (height > 0 && Math.Abs(_waveformViewHeight - height) >= 1)
             WaveformViewHeight = height;
+
+        _waveformViewOffsetPx = Math.Max(0, offsetPx);
+        _waveformViewExtentPx = Math.Max(0, extentPx);
+        _waveformViewViewportPx = Math.Max(0, viewportPx);
+        UpdateTimelineTicks();
     }
 
     partial void OnZoomLevelChanged(double value)
@@ -200,17 +328,27 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
         if (durationSeconds <= 0) return;
 
         var viewWidth = _waveformViewWidth > 0 ? _waveformViewWidth : 800;
-        var zoom = Math.Max(0.25, ZoomLevel);
+        var zoom = Math.Max(1.0, ZoomLevel);
         var contentWidth = viewWidth * zoom;
-        var desiredSpacingPx = 80.0;
-        var majorCount = Math.Max(2, (int)Math.Round(contentWidth / desiredSpacingPx));
-        var step = durationSeconds / (majorCount - 1);
+        var viewport = _waveformViewViewportPx > 0 ? _waveformViewViewportPx : viewWidth;
+        var extent = _waveformViewExtentPx > 0 ? _waveformViewExtentPx : contentWidth;
+        var offset = Math.Clamp(_waveformViewOffsetPx, 0, Math.Max(0, extent - viewport));
 
-        for (var i = 0; i < majorCount; i++)
+        var visibleStartRatio = extent > 0 ? offset / extent : 0;
+        var visibleDurationRatio = extent > 0 ? viewport / extent : 1;
+        var visibleStartSec = visibleStartRatio * durationSeconds;
+        var visibleDurationSec = Math.Max(0.001, visibleDurationRatio * durationSeconds);
+
+        // Always show 10 labels across the visible range
+        var tickCount = 10;
+        var step = visibleDurationSec / (tickCount - 1);
+        for (var i = 0; i < tickCount; i++)
         {
-            var seconds = step * i;
-            var ratio = durationSeconds > 0 ? seconds / durationSeconds : 0;
-            TimelineTicks.Add(new WaveformTimelineTick(ratio, FormatTimelineLabel(seconds)));
+            var seconds = visibleStartSec + step * i;
+            var positionRatio = visibleDurationSec > 0
+                ? Math.Clamp((seconds - visibleStartSec) / visibleDurationSec, 0, 1)
+                : 0;
+            TimelineTicks.Add(new WaveformTimelineTick(positionRatio, seconds, FormatTimelineLabel(seconds)));
         }
     }
 
@@ -219,11 +357,9 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
         if (seconds < 0) seconds = 0;
         var ts = TimeSpan.FromSeconds(seconds);
         if (ts.TotalHours >= 1)
-            return $"{(int)ts.TotalHours:D2}:{ts.Minutes:D2}:{ts.Seconds:D2}";
-        return $"{ts.Minutes:D2}:{ts.Seconds:D2}.{(ts.Milliseconds / 10):D2}";
+            return $"{(int)ts.TotalHours:D2}:{ts.Minutes:D2}:{ts.Seconds:D2}.{ts.Milliseconds / 100:D1}";
+        return $"{ts.Minutes:D2}:{ts.Seconds:D2}.{ts.Milliseconds / 100:D1}";
     }
-
-    public sealed record WaveformTimelineTick(double PositionRatio, string Label);
 
     /// <summary>Returns at most targetBarCount peaks (downsampling by taking max over segments if level has more).</summary>
     private static List<double> DownsampleToBarCount(IReadOnlyList<double> level, int targetBarCount)
@@ -281,6 +417,44 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
         var (start, end) = RecEditorService.GetSelection();
         SelectionStart = AudioPlaybackService.FormatTime(start);
         SelectionEnd = AudioPlaybackService.FormatTime(end);
+        UpdateSelectionRatios(start, end);
+    }
+
+    public void UpdateSelectionFromSeconds(double startSec, double endSec)
+    {
+        var duration = _totalDurationSeconds;
+        if (duration <= 0) return;
+        var start = Math.Clamp(startSec, 0, duration);
+        var end = Math.Clamp(endSec, 0, duration);
+        RecEditorService.SetSelection(start, end);
+        SelectionStart = AudioPlaybackService.FormatTime(start);
+        SelectionEnd = AudioPlaybackService.FormatTime(end);
+        UpdateSelectionRatios(start, end);
+    }
+
+    private void UpdateSelectionRatios(double startSec, double endSec)
+    {
+        var duration = _totalDurationSeconds;
+        if (duration <= 0)
+        {
+            SelectionStartRatio = 0;
+            SelectionEndRatio = 0;
+            OnPropertyChanged(nameof(HasSelectionRange));
+            return;
+        }
+        var min = Math.Max(0, Math.Min(startSec, endSec));
+        var max = Math.Max(0, Math.Max(startSec, endSec));
+        SelectionStartRatio = Math.Clamp(min / duration, 0, 1);
+        SelectionEndRatio = Math.Clamp(max / duration, 0, 1);
+        OnPropertyChanged(nameof(HasSelectionRange));
+    }
+
+    private void SetTotalDurationSeconds(double value)
+    {
+        _totalDurationSeconds = value;
+        OnPropertyChanged(nameof(TotalDurationSeconds));
+        OnPropertyChanged(nameof(CurrentLengthDisplay));
+        OnPropertyChanged(nameof(NeededLengthDisplay));
     }
 
     private async Task LoadWaveformFromFileAsync(string path)
@@ -353,7 +527,7 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
             var path = RecEditorService.LoadedFilePath;
             if (path != null)
             {
-                _totalDurationSeconds = RecEditorService.GetFileLengthSeconds(path);
+                SetTotalDurationSeconds(RecEditorService.GetFileLengthSeconds(path));
                 CurrentTime = AudioPlaybackService.FormatTime(_totalDurationSeconds);
                 PlayheadPositionRatio = 1.0;
                 UpdateTimelineTicks();
@@ -364,6 +538,7 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
                 PlayheadPositionRatio = 0;
                 TimelineTicks.Clear();
             }
+            UpdateSelectionRatios(0, 0);
         });
     }
 
@@ -441,10 +616,11 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
         SoundTitle = string.Empty;
         CurrentTime = "00:00.000";
         TotalLength = "00:00.000";
-        _totalDurationSeconds = 0;
+        SetTotalDurationSeconds(0);
         PlayheadPositionRatio = 0;
         SelectionStart = "00:00.000";
         SelectionEnd = "00:00.000";
+        UpdateSelectionRatios(0, 0);
         _waveformPyramid = null;
         WaveformPeaks.Clear();
         WaveformPeaksLeft.Clear();
@@ -472,13 +648,13 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
                 StatusMessage = "Importing...";
                 try
                 {
-                    _totalDurationSeconds = RecEditorService.GetFileLengthSeconds(path);
+                SetTotalDurationSeconds(RecEditorService.GetFileLengthSeconds(path));
                     TotalLength = AudioPlaybackService.FormatTime(_totalDurationSeconds);
                     UpdateTimelineTicks();
                 }
                 catch
                 {
-                    _totalDurationSeconds = 0;
+                    SetTotalDurationSeconds(0);
                     TotalLength = "00:00.000";
                     TimelineTicks.Clear();
                 }
@@ -533,7 +709,7 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
             if (!string.IsNullOrEmpty(path))
             {
                 RefreshSelection();
-                _totalDurationSeconds = RecEditorService.GetFileLengthSeconds(path);
+                SetTotalDurationSeconds(RecEditorService.GetFileLengthSeconds(path));
                 TotalLength = AudioPlaybackService.FormatTime(_totalDurationSeconds);
                 UpdateTimelineTicks();
                 await LoadWaveformFromFileAsync(path).ConfigureAwait(true);
@@ -581,35 +757,47 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     private void ZoomIn()
     {
-        ZoomLevel = Math.Min(4.0, ZoomLevel * 1.25);
+        ZoomLevel = Math.Min(MaxZoom, ZoomLevel * 1.25);
         StatusMessage = $"Zoom {(int)(ZoomLevel * 100)}%";
     }
 
     [RelayCommand]
     private void ZoomOut()
     {
-        ZoomLevel = Math.Max(0.25, ZoomLevel / 1.25);
+        ZoomLevel = Math.Max(MinZoom, ZoomLevel / 1.25);
         StatusMessage = $"Zoom {(int)(ZoomLevel * 100)}%";
     }
 
     [RelayCommand]
     private void ZoomTo()
     {
-        ZoomLevel = 1.0;
-        StatusMessage = "Zoom 100%";
+        var (start, end) = RecEditorService.GetSelection();
+        var duration = _totalDurationSeconds;
+        var selDuration = end - start;
+        if (duration > 0 && selDuration > 0 && selDuration < duration)
+        {
+            var desiredZoom = duration / selDuration;
+            ZoomLevel = Math.Clamp(desiredZoom, MinZoom, MaxZoom);
+            StatusMessage = "Zoom to selection.";
+        }
+        else
+        {
+            ZoomLevel = MinZoom;
+            StatusMessage = "Zoom 100%";
+        }
     }
 
     [RelayCommand]
     private void ToAll()
     {
-        ZoomLevel = 1.0;
+        ZoomLevel = MinZoom;
         StatusMessage = "Zoom to all.";
     }
 
     [RelayCommand]
     private void All()
     {
-        ZoomLevel = 1.0;
+        ZoomLevel = MinZoom;
         StatusMessage = "View all.";
     }
 
@@ -629,10 +817,11 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
         SoundTitle = string.Empty;
         CurrentTime = "00:00.000";
         TotalLength = "00:00.000";
-        _totalDurationSeconds = 0;
+        SetTotalDurationSeconds(0);
         PlayheadPositionRatio = 0;
         SelectionStart = "00:00.000";
         SelectionEnd = "00:00.000";
+        UpdateSelectionRatios(0, 0);
         _waveformPyramid = null;
         WaveformPeaks.Clear();
         WaveformPeaksLeft.Clear();
@@ -669,7 +858,7 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
             IsPlaying = true;
             IsRecording = false;
             if (path != null)
-                _totalDurationSeconds = RecEditorService.GetFileLengthSeconds(path);
+                SetTotalDurationSeconds(RecEditorService.GetFileLengthSeconds(path));
             UpdateTimelineTicks();
             PlayheadPositionRatio = _totalDurationSeconds > 0
                 ? Math.Clamp(AudioPlaybackService.GetPositionSeconds() / _totalDurationSeconds, 0, 1)
@@ -698,7 +887,7 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
             if (!string.IsNullOrEmpty(path))
             {
                 SoundTitle = System.IO.Path.GetFileNameWithoutExtension(path);
-                _totalDurationSeconds = RecEditorService.GetFileLengthSeconds(path);
+                SetTotalDurationSeconds(RecEditorService.GetFileLengthSeconds(path));
                 TotalLength = AudioPlaybackService.FormatTime(_totalDurationSeconds);
                 UpdateTimelineTicks();
                 PlayheadPositionRatio = 0;
@@ -736,6 +925,7 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
             WaveformPeaksRight.Clear();
             IsStereoWaveform = false;
             OnPropertyChanged(nameof(IsWaveformEmpty));
+            UpdateSelectionRatios(0, 0);
             TimelineTicks.Clear();
             _recordingStartTime = DateTime.UtcNow;
             if (string.IsNullOrEmpty(SoundTitle))
@@ -854,6 +1044,36 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
     }
 
     [RelayCommand]
+    private void InsertSilence()
+    {
+        if (!int.TryParse(InsertSilenceMsText, out var ms)) ms = 5000;
+        ms = Math.Clamp(ms, 1, 3600000);
+        var (ok, msg) = RecEditorService.InsertSilence(ms);
+        StatusMessage = msg;
+        if (ok)
+        {
+            var path = RecEditorService.LoadedFilePath;
+            if (!string.IsNullOrEmpty(path)) _ = LoadWaveformFromFileAsync(path);
+        }
+    }
+
+    [RelayCommand]
+    private void TrimSilence()
+    {
+        if (!int.TryParse(TrimVolumeText, out var vol)) vol = 10;
+        if (!int.TryParse(TrimMinLengthMsText, out var ms)) ms = 5000;
+        vol = Math.Clamp(vol, 1, 100);
+        ms = Math.Max(0, ms);
+        var (ok, msg) = RecEditorService.TrimSilence(vol, ms);
+        StatusMessage = msg;
+        if (ok)
+        {
+            var path = RecEditorService.LoadedFilePath;
+            if (!string.IsNullOrEmpty(path)) _ = LoadWaveformFromFileAsync(path);
+        }
+    }
+
+    [RelayCommand]
     private void Silence()
     {
         var (ok, msg) = RecEditorService.ReplaceSelectionWithSilence();
@@ -873,9 +1093,34 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
     }
 
     [RelayCommand]
+    private void ApplyEq()
+    {
+        StatusMessage = "EQ effect: requires DSP integration.";
+    }
+
+    [RelayCommand]
     private void Tempo()
     {
         StatusMessage = $"Tempo: {PlaybackTempoDisplay} (use slider below). Change applies to next play or current if using tempo.";
+    }
+
+    [RelayCommand]
+    private void SelectVolumeTab() => RightPanelTab = RightPanelTab.Volume;
+
+    [RelayCommand]
+    private void SelectSilenceTab() => RightPanelTab = RightPanelTab.Silence;
+
+    [RelayCommand]
+    private void SelectEQTab() => RightPanelTab = RightPanelTab.EQ;
+
+    [RelayCommand]
+    private void SelectTempoTab() => RightPanelTab = RightPanelTab.Tempo;
+
+    [RelayCommand]
+    private void ToggleFadersLinked()
+    {
+        FadersLinked = !FadersLinked;
+        OnPropertyChanged(nameof(FadersLinkedPadlockIcon));
     }
 
     [RelayCommand]
@@ -936,3 +1181,7 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
         CurrentTime = $"{min:D2}:{(sec % 60):D2}.{frac:D3}";
     }
 }
+
+public enum RightPanelTab { Volume, Silence, EQ, Tempo }
+
+public sealed record WaveformTimelineTick(double PositionRatio, double Seconds, string Label);

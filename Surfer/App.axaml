@@ -13,6 +13,9 @@
         <conv:HexToBrushConverter x:Key="HexToBrushConverter"/>
         <conv:PeakToHeightConverter x:Key="PeakToHeightConverter"/>
         <conv:PeakToHalfHeightConverter x:Key="PeakToHalfHeightConverter"/>
+        <conv:TimeToLeftConverter x:Key="TimeToLeftConverter"/>
+        <conv:RatioRangeToLeftMarginConverter x:Key="RatioRangeToLeftMarginConverter"/>
+        <conv:RatioRangeToWidthConverter x:Key="RatioRangeToWidthConverter"/>
         <conv:RatioWidthToLeftMarginConverter x:Key="RatioWidthToLeftMarginConverter"/>
         <conv:RatioWidthToLeftConverter x:Key="RatioWidthToLeftConverter"/>
         <conv:BoolToBrushConverter x:Key="BoolToBrushConverter"/>
