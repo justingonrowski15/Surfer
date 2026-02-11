@@ -35,7 +35,8 @@ public static class SettingsService
             DefApplicationDataCommon = Path.Combine(localAppData, "42net") + Path.DirectorySeparatorChar;
             DefDocumentsDataCommon = Path.Combine(commonDocs.Replace("\0", ""), "42net") + Path.DirectorySeparatorChar;
 
-            DefLocalSettingsPath = Path.Combine(DefApplicationDataCommon, "localsettings") + Path.DirectorySeparatorChar;
+            // Local settings (INI, cache, etc.) are stored in the application directory
+            DefLocalSettingsPath = ConfigService.LocalSettingsPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
             ConfigService.EnsureDirectory(DefLocalSettingsPath);
 
             DefLocalTmpPath = Path.Combine(DefApplicationDataCommon, "data-tmp") + Path.DirectorySeparatorChar;

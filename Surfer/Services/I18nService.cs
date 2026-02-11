@@ -79,6 +79,15 @@ public static class I18nService
     private static void SetLanguageEnglish()
     {
         Captions.Clear();
+        Captions["Login.Title"] = "42NET LOG IN";
+        Captions["Login.Name"] = "NAME:";
+        Captions["Login.Password"] = "PASSWORD:";
+        Captions["Login.UsernameWatermark"] = "Username";
+        Captions["Login.PasswordWatermark"] = "Password";
+        Captions["Login.SkipPreload"] = "Skip preload";
+        Captions["Login.LoginButton"] = "Login";
+        Captions["Login.CancelButton"] = "Cancel";
+        Captions["Login.Settings"] = "Settings";
         Captions["Login.PleaseUsername"] = "Please enter username.";
         Captions["Login.PleasePassword"] = "Please enter password.";
         Captions["Login.InvalidCredentials"] = "Invalid username or password.";
@@ -210,6 +219,15 @@ public static class I18nService
     private static void SetLanguageHungarian()
     {
         Captions.Clear();
+        Captions["Login.Title"] = "42NET BEJELENTKEZÉS";
+        Captions["Login.Name"] = "NÉV:";
+        Captions["Login.Password"] = "JELSZÓ:";
+        Captions["Login.UsernameWatermark"] = "Felhasználónév";
+        Captions["Login.PasswordWatermark"] = "Jelszó";
+        Captions["Login.SkipPreload"] = "Előbetöltés kihagyása";
+        Captions["Login.LoginButton"] = "Bejelentkezés";
+        Captions["Login.CancelButton"] = "Mégse";
+        Captions["Login.Settings"] = "Beállítások";
         Captions["Login.PleaseUsername"] = "Kérjük, adja meg a felhasználónevet.";
         Captions["Login.PleasePassword"] = "Kérjük, adja meg a jelszót.";
         Captions["Login.InvalidCredentials"] = "Érvénytelen felhasználónév vagy jelszó.";

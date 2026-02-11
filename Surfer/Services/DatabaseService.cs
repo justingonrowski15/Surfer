@@ -12,14 +12,48 @@ public static class DatabaseService
 {
     public static string DatabaseFolderPath { get; private set; } = string.Empty;
 
-    // MSSQL credentials
-    public const string MssqlServer = "localhost";
-    public const string MssqlUser = "SA";
-    public const string MssqlPassword = "NET42SQL99327001!";
+    // MSSQL credentials - configurable properties with defaults
+    private static string _mssqlServer = "localhost";
+    private static string _mssqlUser = "SA";
+    private static string _mssqlPassword = "NET42SQL99327001!";
+
+    public static string MssqlServer => _mssqlServer;
+    public static string MssqlUser => _mssqlUser;
+    public static string MssqlPassword => _mssqlPassword;
 
     public static void SetDatabaseFolder(string path)
     {
         DatabaseFolderPath = path ?? string.Empty;
+    }
+
+    public static void SetMssqlServer(string server)
+    {
+        _mssqlServer = string.IsNullOrWhiteSpace(server) ? "localhost" : server;
+    }
+
+    public static void SetMssqlUser(string user)
+    {
+        _mssqlUser = string.IsNullOrWhiteSpace(user) ? "SA" : user;
+    }
+
+    public static void SetMssqlPassword(string password)
+    {
+        _mssqlPassword = password ?? "NET42SQL99327001!";
+    }
+
+    /// <summary>Load database connection settings from INI file.</summary>
+    public static void LoadDatabaseSettings()
+    {
+        try
+        {
+            _mssqlServer = ConfigService.ReadIni(ConfigService.SurferIniPath, "Database", "Server", "localhost");
+            _mssqlUser = ConfigService.ReadIni(ConfigService.SurferIniPath, "Database", "User", "SA");
+            _mssqlPassword = ConfigService.ReadIni(ConfigService.SurferIniPath, "Database", "Password", "NET42SQL99327001!");
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("DATABASE", $"LoadDatabaseSettings: {ex.Message}");
+        }
     }
 
     /// <summary>
@@ -50,7 +84,7 @@ public static class DatabaseService
     /// <param name="progressStart">Start of progress range (0-100). Use with progressEnd to merge with other phases.</param>
     /// <param name="progressEnd">End of progress range (0-100). DB phase fills this range.</param>
     public static async Task<DatabaseInitResult> InitializeDatabaseAsync(
-        IProgress<DatabaseProgress>? progress = null,
+        System.IProgress<DatabaseProgress>? progress = null,
         CancellationToken cancellationToken = default,
         int progressStart = 0,
         int progressEnd = 100)
@@ -145,7 +179,7 @@ public static class DatabaseService
         }
     }
 
-    private static void Report(IProgress<DatabaseProgress>? progress, int percent, string message)
+    private static void Report(System.IProgress<DatabaseProgress>? progress, int percent, string message)
     {
         progress?.Report(new DatabaseProgress(percent, message));
     }

@@ -30,12 +30,26 @@ public partial class App : Application
         {
             DisableAvaloniaDataAnnotationValidation();
             SetDatabaseFolderFromAppBase();
+            DatabaseService.LoadDatabaseSettings();
             _ = ConfigService.ReadIniStartupAsync();
-            desktop.ShutdownRequested += (_, _) =>
+            desktop.ShutdownRequested += async (_, e) =>
             {
                 AudioPlaybackService.Stop();
                 AudioRecordingService.StopRecording();
                 BassDeviceService.Shutdown();
+                
+                // Save cache before shutdown
+                try
+                {
+                    if (desktop.MainWindow?.DataContext is MainViewModel mainVm)
+                    {
+                        await mainVm.SaveCacheBeforeExitAsync();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    SoundBrowserErrorLog.ErrorLogWrite("CACHE", $"Failed to save cache on exit: {ex.Message}");
+                }
             };
             try
             {
@@ -135,7 +149,7 @@ public partial class App : Application
             splash.Activate();
             loginWindow.Close();
 
-            var progress = new Progress<DatabaseProgress>(p =>
+            System.IProgress<DatabaseProgress> progress = new System.Progress<DatabaseProgress>(p =>
             {
                 splashVm.StatusMessage = p.Message;
                 splashVm.ProgressPercent = p.Percent;
@@ -159,27 +173,34 @@ public partial class App : Application
                 }
 
                 var mainVm = new MainViewModel();
-                if (!loginVm.SkipPreload)
-                    await mainVm.PreloadAllDataAsync(progress, progressStart: dbPhaseEnd);
-                else
+
+                if (CacheService.CacheExists())
+                {
+                    // Cache exists: load from cache only and show main window immediately (skip preload screen)
+                    await mainVm.LoadFromCacheOnlyAsync();
                     await Dispatcher.UIThread.InvokeAsync(() =>
                     {
-                        splashVm.StatusMessage = "Skipping preload...";
-                        splashVm.ProgressPercent = 100;
-                        splashVm.IsIndeterminate = false;
+                        var mainWindow = new MainWindow { DataContext = mainVm };
+                        desktop.MainWindow = mainWindow;
+                        mainWindow.Show();
+                        mainWindow.Activate();
+                        splash.Close();
                     });
-
-                await Dispatcher.UIThread.InvokeAsync(() =>
+                }
+                else
                 {
-                    var mainWindow = new MainWindow
+                    // No cache: show processing screen and preload from database (do not save empty cache first, so PreloadAllDataAsync loads from DB)
+                    progress.Report(new DatabaseProgress(dbPhaseEnd + 1, "Loading..."));
+                    await mainVm.PreloadAllDataAsync(progress, progressStart: dbPhaseEnd);
+                    await Dispatcher.UIThread.InvokeAsync(() =>
                     {
-                        DataContext = mainVm
-                    };
-                    desktop.MainWindow = mainWindow;
-                    mainWindow.Show();
-                    mainWindow.Activate();
-                    splash.Close();
-                });
+                        var mainWindow = new MainWindow { DataContext = mainVm };
+                        desktop.MainWindow = mainWindow;
+                        mainWindow.Show();
+                        mainWindow.Activate();
+                        splash.Close();
+                    });
+                }
             }
             catch (Exception)
             {

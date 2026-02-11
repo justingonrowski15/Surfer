@@ -18,7 +18,7 @@ public static class ConfigService
 
     private static string? _localSettingsPath;
 
-    /// <summary>Base path for local settings (e.g. AppData\Local\42net\localsettings\).</summary>
+    /// <summary>Base path for local settings: localsettings folder in the application directory.</summary>
     public static string LocalSettingsPath => _localSettingsPath ??= GetLocalSettingsPath();
 
     /// <summary>Full path to common INI (e.g. ...\localsettings\42Player.ini).</summary>
@@ -36,10 +36,10 @@ public static class ConfigService
 
     private static string GetLocalSettingsPath()
     {
-        var basePath = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        if (string.IsNullOrEmpty(basePath))
-            basePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config");
-        var path = Path.Combine(basePath, "42net", "localsettings");
+        var appDir = AppContext.BaseDirectory;
+        if (string.IsNullOrEmpty(appDir))
+            appDir = Path.GetDirectoryName(Environment.ProcessPath) ?? ".";
+        var path = Path.Combine(appDir, "localsettings");
         EnsureDirectory(path);
         return path;
     }

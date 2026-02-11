@@ -875,8 +875,23 @@ public static class D42DataService
         }
     }
 
-    /// <summary>Core: new song INSERT – insert row with Title, ShortInfo, Year, Version; returns new id or 0.</summary>
-    public static async Task<(long NewId, string? ErrorMessage)> InsertSongAsync(string title, string shortInfo, string year, string version, CancellationToken cancellationToken = default)
+    /// <summary>Resolve title to ID for a lookup table. Returns 0 if not found.</summary>
+    private static async Task<long> ResolveIdFromTitleAsync(SqlConnection connection, string tableName, string? title, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(title)) return 0;
+        try
+        {
+            var sql = $"SELECT ID FROM [{tableName}] WHERE title = @t";
+            await using var cmd = new SqlCommand(sql, connection);
+            cmd.Parameters.AddWithValue("@t", title.Trim());
+            var o = await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false);
+            return o != null && o != DBNull.Value ? Convert.ToInt64(o) : 0L;
+        }
+        catch { return 0; }
+    }
+
+    /// <summary>Core: new song INSERT – insert row using form data; returns new id or 0.</summary>
+    public static async Task<(long NewId, string? ErrorMessage)> InsertSongAsync(MAMDataGet.InsertSongFormData form, CancellationToken cancellationToken = default)
     {
         try
         {
@@ -896,27 +911,120 @@ public static class D42DataService
                 schema = new SongDetailSchemaInfo(tableName, keyCol, false, hasVersionCol, hasShortInfoCol, false, hasYearCol, false, false, false, false, false, false, false, false, false, false, false);
                 lock (SchemaLock) { _songDetailSchema ??= schema; }
             }
-            var cols = new List<string> { "md_00_Title" };
-            var vals = new List<string> { "@Title" };
+            // dataID is not identity; we must supply it. Include all required cols per Core AddNewSound_Song.
+            var nowUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            var cols = new List<string>
+            {
+                schema.KeyCol, "md_00_TitleType", "md_00_Perf1ID", "md_00_Perf2ID", "md_00_Perf3ID", "md_00_PerfRole",
+                "md_00_Editor1", "md_00_Editor2", "md_00_Language", "md_00_M_Origin", "md_00_Media", "md_00_MSLength",
+                "md_00_Volume", "md_00_FirstDay", "md_00_LastDay", "md_00_DayOfDeletion", "md_00_Publisher",
+                "md_00_Author1", "md_00_Author2", "md_00_Author3", "md_03_RecordDate", "md_03_RecordModifyDate",
+                "md_07_PrimCat", "md_07_Intro1", "md_07_StartCue", "md_07_EndCue", "md_07_NextCue", "md_07_FadeCue",
+                "md_07_LoopStart", "md_07_LoopEnd", "md_07_NoPlay", "md_00_Title"
+            };
+            var vals = new List<string>
+            {
+                "@NextId", "@TitleType", "@Perf1ID", "@Perf2ID", "@Perf3ID", "@PerfRole",
+                "@Editor1", "@Editor2", "@Language", "@MOrigin", "@Media", "@MSLength",
+                "@Volume", "@FirstDay", "@LastDay", "@DayOfDeletion", "@Publisher",
+                "@Author1", "@Author2", "@Author3", "@RecordDate", "@RecordModifyDate",
+                "@PrimCat", "@Intro1", "@StartCue", "@EndCue", "@NextCue", "@FadeCue",
+                "@LoopStart", "@LoopEnd", "@NoPlay", "@Title"
+            };
             if (schema.HasShortInfoCol) { cols.Add("md_01_ShortInfo"); vals.Add("@ShortInfo"); }
-            if (schema.HasYearCol) { cols.Add("md_00_Year"); vals.Add("@Year"); }
+            if (schema.HasYearCol) { cols.Add("md_00_Year"); vals.Add("@Year"); cols.Add("md_00_Month"); vals.Add("@Month"); }
             if (schema.HasVersionCol) { cols.Add("md_00_Version"); vals.Add("@Version"); }
             var colList = string.Join(", ", cols);
             var valList = string.Join(", ", vals);
-            var sql = $"INSERT INTO [{schema.TableName}] ({colList}) OUTPUT INSERTED.[{schema.KeyCol}] VALUES ({valList})";
+            var insertSql = $"INSERT INTO [{schema.TableName}] ({colList}) VALUES ({valList})";
             await using var connection = new SqlConnection(ConnectionString);
+            // #region agent log
+            try { var log1 = System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object?> { ["location"] = "D42DataService.InsertSongAsync", ["message"] = "About to open connection", ["timestamp"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ["hypothesisId"] = "H4" }) + "\n"; System.IO.File.AppendAllText(@"c:\Users\Administrator\Documents\NET\Surfer\.cursor\debug.log", log1); } catch { }
+            // #endregion
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-            await using var cmd = new SqlCommand(sql, connection);
-            cmd.Parameters.AddWithValue("@Title", (object?)title ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@ShortInfo", (object?)shortInfo ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@Year", (object?)year ?? DBNull.Value);
-            cmd.Parameters.AddWithValue("@Version", (object?)version ?? DBNull.Value);
-            var result = await cmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
-            var newId = result != null && result != DBNull.Value ? Convert.ToInt64(result) : 0L;
-            return (newId, newId > 0 ? null : "Insert did not return id.");
+            // #region agent log
+            try { var log2 = System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object?> { ["location"] = "D42DataService.InsertSongAsync", ["message"] = "Connection opened, getting next ID", ["timestamp"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ["hypothesisId"] = "H4" }) + "\n"; System.IO.File.AppendAllText(@"c:\Users\Administrator\Documents\NET\Surfer\.cursor\debug.log", log2); } catch { }
+            // #endregion
+            // Get next ID first
+            await using var cmdNext = new SqlCommand($"SELECT ISNULL(MAX([{schema.KeyCol}]), 0) + 1 FROM [{schema.TableName}]", connection);
+            var nextIdObj = await cmdNext.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+            var nextId = nextIdObj != null && nextIdObj != DBNull.Value ? Convert.ToInt64(nextIdObj) : 1L;
+            // Resolve form titles to IDs
+            var perf1Id = await ResolveIdFromTitleAsync(connection, "tblMDPerformer", form.Performer, cancellationToken).ConfigureAwait(false);
+            var pubId = await ResolveIdFromTitleAsync(connection, "tblMDPublisher", form.Publisher, cancellationToken).ConfigureAwait(false);
+            var auth1Id = await ResolveIdFromTitleAsync(connection, "tblMDAuthor", form.Author1, cancellationToken).ConfigureAwait(false);
+            var auth2Id = await ResolveIdFromTitleAsync(connection, "tblMDAuthor", form.Author2, cancellationToken).ConfigureAwait(false);
+            var auth3Id = await ResolveIdFromTitleAsync(connection, "tblMDAuthor", form.Author3, cancellationToken).ConfigureAwait(false);
+            var primCatId = await ResolveIdFromTitleAsync(connection, "tblMDSongCategory", form.SongCategory, cancellationToken).ConfigureAwait(false);
+            var langId = await ResolveIdFromTitleAsync(connection, "tblMDLanguage", form.Language, cancellationToken).ConfigureAwait(false);
+            var mOrigin = form.Origin?.Trim() switch { "Foreign" => 2, "Domestic" => 1, _ => 0 };
+            // #region agent log
+            try { var log3 = System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object?> { ["location"] = "D42DataService.InsertSongAsync", ["message"] = "Got next ID", ["data"] = new Dictionary<string, object?> { ["nextId"] = nextId }, ["timestamp"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ["hypothesisId"] = "H4" }) + "\n"; System.IO.File.AppendAllText(@"c:\Users\Administrator\Documents\NET\Surfer\.cursor\debug.log", log3); } catch { }
+            // #endregion
+            await using var cmd = new SqlCommand(insertSql, connection);
+            cmd.Parameters.AddWithValue("@NextId", nextId);
+            cmd.Parameters.AddWithValue("@TitleType", 0);
+            cmd.Parameters.AddWithValue("@Perf1ID", perf1Id);
+            cmd.Parameters.AddWithValue("@Perf2ID", 0);
+            cmd.Parameters.AddWithValue("@Perf3ID", 0);
+            cmd.Parameters.AddWithValue("@PerfRole", 0);
+            cmd.Parameters.AddWithValue("@Editor1", 0);
+            cmd.Parameters.AddWithValue("@Editor2", 0);
+            cmd.Parameters.AddWithValue("@Language", langId);
+            cmd.Parameters.AddWithValue("@MOrigin", mOrigin);
+            cmd.Parameters.AddWithValue("@Media", 0);
+            cmd.Parameters.AddWithValue("@MSLength", form.MsLength);
+            cmd.Parameters.AddWithValue("@Volume", form.Volume);
+            cmd.Parameters.AddWithValue("@FirstDay", nowUnix);
+            cmd.Parameters.AddWithValue("@LastDay", nowUnix);
+            cmd.Parameters.AddWithValue("@DayOfDeletion", nowUnix);
+            cmd.Parameters.AddWithValue("@Publisher", pubId);
+            cmd.Parameters.AddWithValue("@Author1", auth1Id);
+            cmd.Parameters.AddWithValue("@Author2", auth2Id);
+            cmd.Parameters.AddWithValue("@Author3", auth3Id);
+            cmd.Parameters.AddWithValue("@RecordDate", nowUnix);
+            cmd.Parameters.AddWithValue("@RecordModifyDate", nowUnix);
+            cmd.Parameters.AddWithValue("@PrimCat", primCatId);
+            cmd.Parameters.AddWithValue("@Intro1", form.Intro1Ms);
+            cmd.Parameters.AddWithValue("@StartCue", form.StartCueMs);
+            cmd.Parameters.AddWithValue("@EndCue", form.EndCueMs);
+            cmd.Parameters.AddWithValue("@NextCue", form.NextCueMs);
+            cmd.Parameters.AddWithValue("@FadeCue", form.FadeCueMs);
+            cmd.Parameters.AddWithValue("@LoopStart", form.LoopStartMs);
+            cmd.Parameters.AddWithValue("@LoopEnd", form.LoopEndMs);
+            cmd.Parameters.AddWithValue("@NoPlay", 0);
+            cmd.Parameters.AddWithValue("@Title", (object?)form.Title ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@ShortInfo", (object?)form.ShortInfo ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@Year", (object?)form.Year ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@Month", 0);
+            cmd.Parameters.AddWithValue("@Version", (object?)form.Version ?? DBNull.Value);
+            // #region agent log
+            try { var log4 = System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object?> { ["location"] = "D42DataService.InsertSongAsync", ["message"] = "About to ExecuteNonQuery", ["timestamp"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ["hypothesisId"] = "H4" }) + "\n"; System.IO.File.AppendAllText(@"c:\Users\Administrator\Documents\NET\Surfer\.cursor\debug.log", log4); } catch { }
+            // #endregion
+            await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            // #region agent log
+            try { var log5 = System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object?> { ["location"] = "D42DataService.InsertSongAsync", ["message"] = "Insert completed", ["data"] = new Dictionary<string, object?> { ["nextId"] = nextId }, ["timestamp"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ["hypothesisId"] = "H4" }) + "\n"; System.IO.File.AppendAllText(@"c:\Users\Administrator\Documents\NET\Surfer\.cursor\debug.log", log5); } catch { }
+            // #endregion
+            return (nextId, nextId > 0 ? null : "Insert did not return id.");
         }
         catch (Exception ex)
         {
+            // #region agent log
+            try
+            {
+                var payload = new Dictionary<string, object?>
+                {
+                    ["location"] = "D42DataService.InsertSongAsync",
+                    ["message"] = "Insert threw",
+                    ["data"] = new Dictionary<string, object?> { ["error"] = ex.Message, ["type"] = ex.GetType().Name },
+                    ["timestamp"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                    ["hypothesisId"] = "H4"
+                };
+                var line = System.Text.Json.JsonSerializer.Serialize(payload) + "\n";
+                System.IO.File.AppendAllText(@"c:\Users\Administrator\Documents\NET\Surfer\.cursor\debug.log", line);
+            }
+            catch { }
+            // #endregion
             SoundBrowserErrorLog.ErrorLogWrite("ERR", $"D42DataService InsertSong: {ex.Message}");
             return (0, ex.Message);
         }

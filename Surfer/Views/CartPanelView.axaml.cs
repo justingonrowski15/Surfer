@@ -22,6 +22,7 @@ public partial class CartPanelView : UserControl
         InitializeComponent();
         _viewModel = new CartPanelViewModel();
         DataContext = _viewModel;
+        Unloaded += (_, _) => _viewModel.Dispose();
     }
 
     private void OnCartCellDragOver(object? sender, DragEventArgs e)

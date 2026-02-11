@@ -1,0 +1,57 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:Surfer.ViewModels"
+        mc:Ignorable="d" d:DesignWidth="500" d:DesignHeight="400"
+        x:Class="Surfer.Views.LoginSettingsWindow"
+        x:DataType="vm:LoginSettingsViewModel"
+        Title="Settings"
+        Width="500" Height="400" MinWidth="400" MinHeight="350"
+        WindowStartupLocation="CenterOwner"
+        Background="#1c1c1f">
+  <Grid RowDefinitions="Auto,Auto,*,Auto" ColumnDefinitions="*" Margin="16">
+    <TextBlock Grid.Row="0" Text="Settings" Foreground="#e8e8ec" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,16"/>
+    
+    <!-- Language Section -->
+    <StackPanel Grid.Row="1" Spacing="4" Margin="0,0,0,16">
+      <TextBlock Text="Language" Foreground="#a8a8b2" FontSize="11" Margin="0,0,0,4"/>
+      <ComboBox ItemsSource="{Binding LanguageOptions}" SelectedIndex="{Binding LanguageIndex}" MinWidth="140"
+                Background="#2f2f35" Foreground="#e8e8ec" Padding="8,6"/>
+    </StackPanel>
+
+    <!-- Database Settings Section -->
+    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+      <StackPanel Spacing="12">
+        <TextBlock Text="Database Settings" Foreground="#e8e8ec" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,8"/>
+        
+        <StackPanel Spacing="4">
+          <TextBlock Text="SQL Server" Foreground="#a8a8b2" FontSize="11"/>
+          <TextBox Text="{Binding MssqlServer}" Background="#2f2f35" Foreground="#e8e8ec" Padding="8,6"
+                   Watermark="localhost"/>
+        </StackPanel>
+        
+        <StackPanel Spacing="4">
+          <TextBlock Text="SQL Username" Foreground="#a8a8b2" FontSize="11"/>
+          <TextBox Text="{Binding MssqlUser}" Background="#2f2f35" Foreground="#e8e8ec" Padding="8,6"
+                   Watermark="SA"/>
+        </StackPanel>
+        
+        <StackPanel Spacing="4">
+          <TextBlock Text="SQL Password" Foreground="#a8a8b2" FontSize="11"/>
+          <TextBox Text="{Binding MssqlPassword}" Background="#2f2f35" Foreground="#e8e8ec" Padding="8,6"
+                   PasswordChar="*" Watermark="Password"/>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- Footer with buttons -->
+    <Border Grid.Row="3" Padding="0,12,0,0" BorderBrush="#3d3d44" BorderThickness="0,1,0,0">
+      <Grid ColumnDefinitions="*,Auto,Auto">
+        <TextBlock Grid.Column="0" Text="{Binding StatusMessage}" Foreground="#8c8c94" FontSize="11" VerticalAlignment="Center"/>
+        <Button Grid.Column="1" Content="Cancel" Command="{Binding CancelCommand}" Background="#2f2f35" Foreground="#e8e8ec" Padding="12,6" Margin="0,0,8,0"/>
+        <Button Grid.Column="2" Content="Save" Command="{Binding SaveCommand}" Background="#5b9bd5" Foreground="Black" Padding="12,6"/>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

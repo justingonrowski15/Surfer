@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Surfer.Services;
@@ -91,6 +92,12 @@ public partial class MainViewModel : ViewModelBase
 
     /// <summary>Cancellation for debounced search; when SearchText changes, previous pending reload is cancelled.</summary>
     private CancellationTokenSource? _searchDebounceCts;
+
+    /// <summary>True while PreloadAllDataAsync is running. Prevents OnSelectedCategoryItemChanged from starting a second LoadSongsForCategoryAsync (which would race and can double the song count).</summary>
+    private bool _isPreloading;
+
+    /// <summary>Cache sync service for background synchronization</summary>
+    private CacheSyncService? _cacheSyncService;
 
     /// <summary>Order dropdown options: Performer, Title, Length, Modify, Intro, Loop, Teaser, Bpm.</summary>
     public IReadOnlyList<string> SortOptions { get; } = new[] { "Performer", "Title", "Length", "Modify", "Intro", "Loop", "Teaser", "Bpm" };
@@ -198,10 +205,42 @@ public partial class MainViewModel : ViewModelBase
         I18nService.LanguageChanged += (_, _) => NotifyAllCaptionProperties();
     }
 
+    /// <summary>
+    /// Save cache before application exit
+    /// </summary>
+    public async Task SaveCacheBeforeExitAsync()
+    {
+        try
+        {
+            _cacheSyncService?.StopSync();
+            
+            var cacheData = new CacheService.CacheData
+            {
+                Categories = Categories.ToList(),
+                Songs = Songs.ToList(),
+                JingleCategories = JingleCategories.ToList(),
+                Jingles = Jingles.ToList(),
+                CLXCategories = CLXCategories.ToList(),
+                CLXItems = CLXItems.ToList(),
+                VoiceCategories = VoiceCategories.ToList(),
+                VoiceItems = VoiceItems.ToList(),
+                WavFolders = WavFolders.ToList(),
+                SongDetails = new Dictionary<long, SongDetailDto>(_songDetailCache)
+            };
+            
+            await CacheService.SaveCacheAsync(cacheData);
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("CACHE", $"SaveCacheBeforeExitAsync error: {ex.Message}");
+        }
+    }
+
     private void NotifyAllCaptionProperties()
     {
         OnPropertyChanged(nameof(CaptionToolsMenu));
         OnPropertyChanged(nameof(CaptionToolsSettings));
+        OnPropertyChanged(nameof(CaptionSettings));
         OnPropertyChanged(nameof(CaptionToolsPlaylistEditor));
         OnPropertyChanged(nameof(CaptionToolsFadeEditor));
         OnPropertyChanged(nameof(CaptionToolsCueEditor));
@@ -278,7 +317,8 @@ public partial class MainViewModel : ViewModelBase
     private double _bottomPanelHeight = 220;
 
     public const double MinBottomPanelHeight = 120;
-    public const double MaxBottomPanelHeight = 500;
+    /// <summary>Max total panel height so that content area (below grip + tab row) can be up to 500.</summary>
+    public const double MaxBottomPanelHeight = 544; // 500 content + 8 grip + ~36 tab/close row
 
     /// <summary>Set bottom panel height (clamped). Called from view when user drags the resize grip.</summary>
     public void SetBottomPanelHeight(double value)
@@ -308,6 +348,35 @@ public partial class MainViewModel : ViewModelBase
         {
             WindowStartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner
         };
+        if (dialog.MAMViewModel != null)
+        {
+            dialog.MAMViewModel.SongDetailSaved += (songId, dto) =>
+            {
+                _songDetailCache[songId] = dto;
+                if (SelectedSong?.Id == songId)
+                {
+                    ApplySongDetail(dto);
+                    DetailPerformer = dto.Performer;
+                    DetailTitle = dto.Title;
+                    DetailRecordTimestamp = dto.LastModified;
+                    var idx = Songs.ToList().FindIndex(s => s?.Id == songId);
+                    if (idx >= 0 && SelectedSong is { } song)
+                    {
+                        var updated = new SongItem(song.Id, dto.Performer, dto.Title, song.Length, song.LengthMs, dto.LastModified, song.Intro, song.Loop, song.Teaser, song.Bpm);
+                        Songs.RemoveAt(idx);
+                        Songs.Insert(idx, updated);
+                        SelectedSong = updated;
+                    }
+                }
+            };
+            dialog.MAMViewModel.SongDeleted += songId =>
+            {
+                _songDetailCache.Remove(songId);
+                var song = Songs.FirstOrDefault(s => s?.Id == songId);
+                if (song != null)
+                    Songs.Remove(song);
+            };
+        }
         await dialog.ShowDialog(owner!);
     }
 
@@ -381,12 +450,30 @@ public partial class MainViewModel : ViewModelBase
         return (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
     }
 
+    public string CaptionSettings => I18nService.GetCaption("Login.Settings");
+
     [RelayCommand]
-    private void OpenSettings()
+    private async Task OpenLoginSettings()
     {
-        var owner = GetMainWindow();
-        var w = new SettingsWindow { WindowStartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner };
-        if (owner != null) w.Show(owner); else w.Show();
+        try
+        {
+            var settingsWindow = new LoginSettingsWindow();
+            var owner = GetMainWindow();
+            if (owner != null)
+            {
+                settingsWindow.WindowStartupLocation = Avalonia.Controls.WindowStartupLocation.CenterOwner;
+                await settingsWindow.ShowDialog(owner);
+            }
+            else
+            {
+                settingsWindow.WindowStartupLocation = Avalonia.Controls.WindowStartupLocation.CenterScreen;
+                await settingsWindow.ShowDialog(null);
+            }
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("MAIN", $"OpenLoginSettings: {ex.Message}");
+        }
     }
 
     [RelayCommand]
@@ -582,7 +669,7 @@ public partial class MainViewModel : ViewModelBase
         JingleSortAscending = !JingleSortAscending;
     }
 
-    /// <summary>Load categories and songs from d42Database. Call when main window is shown.</summary>
+    /// <summary>Load categories and songs: get cache first; get from DB only when cache does not exist or is empty.</summary>
     public async Task LoadDataAsync(bool forceFullLoad = true)
     {
         if (forceFullLoad)
@@ -596,98 +683,307 @@ public partial class MainViewModel : ViewModelBase
         SelectedSong = null;
         ListTitle = string.Empty;
 
-        // Sound Browser: Core-style GetSongCategory (SoundBrowserDataGet)
-        var (categories, catError) = await SoundBrowserDataGet.GetSongCategoryAsync();
-        if (catError != null)
+        // Categories: cache first, then DB if not exist
+        if (CacheService.CacheExists(CacheService.CacheType.Categories))
         {
-            CategoriesLoadError = "failed db connect for getting categories";
-            SongsLoadError = "failed db connect for getting song list";
-            StatusMessage = "Error: failed db connect for getting categories";
-            return;
+            var catCache = await CacheService.LoadCacheAsync<List<CategoryItem>>(CacheService.CacheType.Categories);
+            if (catCache != null && catCache.Count > 0)
+            {
+                Categories.Add(new CategoryItem("All song", false));
+                var catNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "All song" };
+                foreach (var c in catCache.Where(x => x != null))
+                {
+                    if (!string.Equals(c!.Name, "All song", StringComparison.OrdinalIgnoreCase) && catNames.Add(c.Name))
+                        Categories.Add(c);
+                }
+                SelectedCategoryItem = Categories.Count > 0 ? Categories[0] : null;
+                SelectedCategory = SelectedCategoryItem?.Name ?? string.Empty;
+            }
         }
-        Categories.Add(new CategoryItem("All song", false));
-        foreach (var c in categories)
+        if (Categories.Count <= 1)
         {
-            if (!string.Equals(c.Name, "All song", StringComparison.OrdinalIgnoreCase))
-                Categories.Add(c);
+            var (categories, catError) = await SoundBrowserDataGet.GetSongCategoryAsync();
+            if (catError != null)
+            {
+                CategoriesLoadError = "failed db connect for getting categories";
+                SongsLoadError = "failed db connect for getting song list";
+                StatusMessage = "Error: " + catError;
+                return;
+            }
+            Categories.Clear();
+            Categories.Add(new CategoryItem("All song", false));
+            foreach (var c in categories)
+            {
+                if (!string.Equals(c.Name, "All song", StringComparison.OrdinalIgnoreCase))
+                    Categories.Add(c);
+            }
+            SelectedCategoryItem = Categories.Count > 0 ? Categories[0] : null;
+            SelectedCategory = SelectedCategoryItem?.Name ?? string.Empty;
+            await CacheService.SaveCacheAsync(CacheService.CacheType.Categories, categories.ToList());
         }
-        SelectedCategoryItem = Categories.Count > 0 ? Categories[0] : null;
-        SelectedCategory = SelectedCategoryItem?.Name ?? string.Empty;
 
-        // Load all songs for initial "All song" selection (Core-style LoadSongs)
-        await LoadSongsForCategoryAsync(SelectedCategoryItem?.Name, limit: forceFullLoad ? null : PreloadSongLimit);
-        if (string.IsNullOrEmpty(SongsLoadError) && string.IsNullOrEmpty(CategoriesLoadError))
-            StatusMessage = "Ready";
+        // Songs: cache first, then DB if not exist
+        if (CacheService.CacheExists(CacheService.CacheType.Songs))
+        {
+            var songsCache = await CacheService.LoadCacheAsync<List<SongItem>>(CacheService.CacheType.Songs);
+            if (songsCache != null && songsCache.Count > 0)
+            {
+                var toAdd = (forceFullLoad ? songsCache : songsCache.Take(PreloadSongLimit)).Where(s => s != null).ToList();
+                var songIds = new HashSet<long>();
+                foreach (var s in toAdd)
+                {
+                    if (songIds.Add(s!.Id))
+                        Songs.Add(s);
+                }
+                ApplySort();
+                if (Songs.Count > 0)
+                    SelectedSong = Songs[0];
+                var label = SelectedCategoryItem?.Name ?? "All song";
+                ListTitle = $"All radios / {label} ({Songs.Count} items)";
+            }
+        }
+        if (Songs.Count == 0)
+        {
+            await LoadSongsForCategoryAsync(SelectedCategoryItem?.Name, limit: forceFullLoad ? null : PreloadSongLimit);
+        }
+
+        // Song details: load from cache when present
+        if (CacheService.CacheExists(CacheService.CacheType.SongDetails))
+        {
+            var details = await CacheService.LoadCacheAsync<Dictionary<long, SongDetailDto>>(CacheService.CacheType.SongDetails);
+            if (details != null)
+                foreach (var kvp in details)
+                    if (kvp.Value != null)
+                        _songDetailCache[kvp.Key] = kvp.Value;
+        }
+
+        NeedsFullLoadOnOpen = true;
+        StatusMessage = "Ready";
+
+        if (_cacheSyncService == null)
+        {
+            _cacheSyncService = new CacheSyncService
+            {
+                StatusUpdateCallback = (msg) => StatusMessage = msg
+            };
+            _cacheSyncService.StartSync();
+        }
     }
 
-    /// <summary>Preload categories, songs, jingles, CLX, and voice during progress screen so first page shows instantly.</summary>
+    /// <summary>Preload data during progress screen. Loads from cache for types that are cached; fetches from database only for uncached types.</summary>
     /// <param name="progressStart">Start of progress range (0-100). Preload phase fills progressStart to 100.</param>
-    public async Task PreloadAllDataAsync(IProgress<DatabaseProgress>? progress, int progressStart = 25)
+    public async Task PreloadAllDataAsync(System.IProgress<DatabaseProgress>? progress, int progressStart = 25)
     {
-        var range = 100 - progressStart;
-        void Report(int step, int totalSteps, string message)
+        _isPreloading = true;
+        try
         {
-            var percent = progressStart + (int)(range * step / (double)totalSteps);
-            progress?.Report(new DatabaseProgress(percent, message));
-        }
+            Categories.Clear();
+            Songs.Clear();
+            SelectedSong = null;
+            SelectedCategoryItem = null;
+            ListTitle = string.Empty;
 
-        const int totalSteps = 7;
-        Report(0, totalSteps, "Loading categories...");
-        // Sound Browser: Core-style GetSongCategory (SoundBrowserDataGet)
-        var (categories, catError) = await SoundBrowserDataGet.GetSongCategoryAsync();
-        if (catError != null)
+            var range = 100 - progressStart;
+            var step = 0;
+            const int totalSteps = 8; // categories, songs, MAM x4, song detail, ready
+            void Report(int s, string message)
+            {
+                var percent = progressStart + (int)(range * s / (double)totalSteps);
+                progress?.Report(new DatabaseProgress(percent, message));
+            }
+
+            // ---- Categories ----
+            if (CacheService.CacheExists(CacheService.CacheType.Categories))
+            {
+                Report(++step, "Loading categories from cache...");
+                var cat = await CacheService.LoadCacheAsync<List<CategoryItem>>(CacheService.CacheType.Categories);
+                if (cat != null && cat.Count > 0)
+                {
+                    Categories.Add(new CategoryItem("All song", false));
+                    var catNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "All song" };
+                    foreach (var c in cat)
+                    {
+                        if (c != null && !string.Equals(c.Name, "All song", StringComparison.OrdinalIgnoreCase) && catNames.Add(c.Name))
+                            Categories.Add(c);
+                }
+                SelectedCategoryItem = Categories.Count > 0 ? Categories[0] : null;
+                    SelectedCategory = SelectedCategoryItem?.Name ?? string.Empty;
+                }
+            }
+            else
+            {
+                Report(++step, "Loading categories from database...");
+                var (categories, catError) = await SoundBrowserDataGet.GetSongCategoryAsync();
+                if (catError != null)
+                {
+                    CategoriesLoadError = "failed db connect for getting categories";
+                    SongsLoadError = "failed db connect for getting song list";
+                    Report(totalSteps, "Load failed - " + catError);
+                    return;
+                }
+                Categories.Clear();
+                Categories.Add(new CategoryItem("All song", false));
+                foreach (var c in categories)
+                {
+                    if (!string.Equals(c.Name, "All song", StringComparison.OrdinalIgnoreCase))
+                        Categories.Add(c);
+                }
+                SelectedCategoryItem = Categories.Count > 0 ? Categories[0] : null;
+                SelectedCategory = SelectedCategoryItem?.Name ?? string.Empty;
+                await CacheService.SaveCacheAsync(CacheService.CacheType.Categories, categories.ToList());
+            }
+
+            // ---- Songs ----
+            if (CacheService.CacheExists(CacheService.CacheType.Songs))
+            {
+                Report(++step, "Loading songs from cache...");
+                var songs = await CacheService.LoadCacheAsync<List<SongItem>>(CacheService.CacheType.Songs);
+                if (songs != null && songs.Count > 0)
+                {
+                    var songIds = new HashSet<long>();
+                    foreach (var s in songs.Take(PreloadSongLimit))
+                    {
+                        if (s != null && songIds.Add(s.Id))
+                            Songs.Add(s);
+                    }
+                    ApplySort();
+                    if (Songs.Count > 0)
+                        SelectedSong = Songs[0];
+                    var label = SelectedCategoryItem?.Name ?? "All song";
+                    ListTitle = $"All radios / {label} ({Songs.Count} items)";
+                }
+            }
+            else
+            {
+                Report(++step, "Loading songs from database...");
+                await LoadSongsForCategoryAsync(SelectedCategoryItem?.Name, setSelectedSong: false, limit: PreloadSongLimit);
+                await CacheService.SaveCacheAsync(CacheService.CacheType.Songs, Songs.ToList());
+            }
+            NeedsFullLoadOnOpen = true;
+
+            // ---- Song details (from cache if present) ----
+            var details = await CacheService.LoadCacheAsync<Dictionary<long, SongDetailDto>>(CacheService.CacheType.SongDetails);
+            if (details != null && details.Count > 0)
+            {
+                foreach (var kvp in details)
+                    _songDetailCache[kvp.Key] = kvp.Value;
+            }
+
+            // ---- MAM dropdowns (always from database; not cached per type yet) ----
+            Report(++step, "Preloading MAM dropdowns (Song)...");
+            var (_, mamSongError) = await MAMDataGet.LoadAllDropdownDataForMAMAsync("Song");
+            if (!string.IsNullOrEmpty(mamSongError))
+                Report(step, "MAM Song preload failed - " + mamSongError);
+
+            Report(++step, "Preloading MAM dropdowns (Jingles)...");
+            var (_, mamJingleError) = await MAMDataGet.LoadAllDropdownDataForMAMAsync("Jingles");
+            if (!string.IsNullOrEmpty(mamJingleError))
+                Report(step, "MAM Jingles preload failed - " + mamJingleError);
+
+            Report(++step, "Preloading MAM dropdowns (CLX)...");
+            var (_, mamClxError) = await MAMDataGet.LoadAllDropdownDataForMAMAsync("CLX");
+            if (!string.IsNullOrEmpty(mamClxError))
+                Report(step, "MAM CLX preload failed - " + mamClxError);
+
+            Report(++step, "Preloading MAM dropdowns (Voice)...");
+            var (_, mamVoiceError) = await MAMDataGet.LoadAllDropdownDataForMAMAsync("Voice");
+            if (!string.IsNullOrEmpty(mamVoiceError))
+                Report(step, "MAM Voice preload failed - " + mamVoiceError);
+
+            if (Songs.Count > 0)
+            {
+                var firstDetail = await D42DataService.LoadSongDetailAsync(Songs[0].Id);
+                if (firstDetail != null)
+                {
+                    _songDetailCache[Songs[0].Id] = firstDetail;
+                    var dict = new Dictionary<long, SongDetailDto>(_songDetailCache);
+                    await CacheService.SaveCacheAsync(CacheService.CacheType.SongDetails, dict);
+                }
+                SelectedSong = Songs[0];
+            }
+
+            Report(totalSteps, "Ready.");
+
+            if (_cacheSyncService == null)
+            {
+                _cacheSyncService = new CacheSyncService
+                {
+                    StatusUpdateCallback = (msg) => StatusMessage = msg
+                };
+                _cacheSyncService.StartSync();
+            }
+        }
+        finally
         {
-            CategoriesLoadError = "failed db connect for getting categories";
-            SongsLoadError = "failed db connect for getting song list";
-            Report(totalSteps, totalSteps, "Load failed - " + catError);
-            return;
+            _isPreloading = false;
         }
-        Categories.Add(new CategoryItem("All song", false));
-        foreach (var c in categories)
+    }
+
+    /// <summary>Load only from cache (no DB). Used when cache exists to skip the processing screen and show main window immediately.</summary>
+    public async Task LoadFromCacheOnlyAsync()
+    {
+        _isPreloading = true;
+        try
         {
-            if (!string.Equals(c.Name, "All song", StringComparison.OrdinalIgnoreCase))
-                Categories.Add(c);
+            StatusMessage = "Loading from cache...";
+            var cache = await CacheService.LoadCacheAsync();
+            if (cache == null || cache.Categories.Count == 0)
+            {
+                StatusMessage = "Ready";
+                return;
+            }
+
+            Categories.Clear();
+            Songs.Clear();
+            SelectedSong = null;
+            ListTitle = string.Empty;
+            CategoriesLoadError = null;
+            SongsLoadError = null;
+
+            Categories.Add(new CategoryItem("All song", false));
+            var categoryNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "All song" };
+            foreach (var c in cache.Categories)
+            {
+                if (c != null && !string.Equals(c.Name, "All song", StringComparison.OrdinalIgnoreCase) && categoryNames.Add(c.Name))
+                    Categories.Add(c);
+            }
+            SelectedCategoryItem = Categories.Count > 0 ? Categories[0] : null;
+            SelectedCategory = SelectedCategoryItem?.Name ?? string.Empty;
+
+            if (cache.Songs.Count > 0)
+            {
+                var songIds = new HashSet<long>();
+                foreach (var s in cache.Songs.Where(s => s != null))
+                {
+                    if (songIds.Add(s!.Id))
+                        Songs.Add(s);
+                }
+                ApplySort();
+                if (Songs.Count > 0)
+                    SelectedSong = Songs[0];
+                var label = SelectedCategoryItem?.Name ?? "All song";
+                ListTitle = $"All radios / {label} ({Songs.Count} items)";
+            }
+
+            foreach (var kvp in cache.SongDetails)
+                _songDetailCache[kvp.Key] = kvp.Value;
+
+            NeedsFullLoadOnOpen = true;
+            StatusMessage = "Ready";
+
+            if (_cacheSyncService == null)
+            {
+                _cacheSyncService = new CacheSyncService
+                {
+                    StatusUpdateCallback = (msg) => StatusMessage = msg
+                };
+                _cacheSyncService.StartSync();
+            }
         }
-        SelectedCategoryItem = Categories.Count > 0 ? Categories[0] : null;
-        SelectedCategory = SelectedCategoryItem?.Name ?? string.Empty;
-
-        Report(1, totalSteps, "Loading songs...");
-        // Core-style LoadSongs via SoundBrowserDataGet (limit initial list for faster startup)
-        await LoadSongsForCategoryAsync(SelectedCategoryItem?.Name, setSelectedSong: false, limit: PreloadSongLimit);
-        NeedsFullLoadOnOpen = true;
-
-        Report(2, totalSteps, "Preloading MAM dropdowns (Song)...");
-        var (_, mamSongError) = await MAMDataGet.LoadAllDropdownDataForMAMAsync("Song");
-        if (!string.IsNullOrEmpty(mamSongError))
-            Report(2, totalSteps, "MAM Song preload failed - " + mamSongError);
-
-        Report(3, totalSteps, "Preloading MAM dropdowns (Jingles)...");
-        var (_, mamJingleError) = await MAMDataGet.LoadAllDropdownDataForMAMAsync("Jingles");
-        if (!string.IsNullOrEmpty(mamJingleError))
-            Report(3, totalSteps, "MAM Jingles preload failed - " + mamJingleError);
-
-        Report(4, totalSteps, "Preloading MAM dropdowns (CLX)...");
-        var (_, mamClxError) = await MAMDataGet.LoadAllDropdownDataForMAMAsync("CLX");
-        if (!string.IsNullOrEmpty(mamClxError))
-            Report(4, totalSteps, "MAM CLX preload failed - " + mamClxError);
-
-        Report(5, totalSteps, "Preloading MAM dropdowns (Voice)...");
-        var (_, mamVoiceError) = await MAMDataGet.LoadAllDropdownDataForMAMAsync("Voice");
-        if (!string.IsNullOrEmpty(mamVoiceError))
-            Report(5, totalSteps, "MAM Voice preload failed - " + mamVoiceError);
-
-        if (Songs.Count > 0)
+        finally
         {
-            Report(6, totalSteps, "Loading first song details...");
-            var firstDetail = await D42DataService.LoadSongDetailAsync(Songs[0].Id);
-            if (firstDetail != null)
-                _songDetailCache[Songs[0].Id] = firstDetail;
-            SelectedSong = Songs[0];
+            _isPreloading = false;
         }
-        else
-            Report(6, totalSteps, "Loading first song details...");
-
-        Report(totalSteps, totalSteps, "Ready.");
     }
 
     private async Task PreloadJinglesAsync()
@@ -744,7 +1040,7 @@ public partial class MainViewModel : ViewModelBase
         NotifyVoiceVisibility();
     }
 
-    /// <summary>Load song list from t42Song filtered by category and optional search text. Core: QUERY_FastSearch.</summary>
+    /// <summary>Load song list: use cache when available (All song, no search); otherwise load from DB. Core: QUERY_FastSearch.</summary>
     private async Task LoadSongsForCategoryAsync(string? categoryName, string? searchText = null, bool setSelectedSong = true, int? limit = null)
     {
         Songs.Clear();
@@ -753,13 +1049,41 @@ public partial class MainViewModel : ViewModelBase
         IsSongsLoading = true;
         StatusMessage = "Loading...";
         NotifySongsContentVisibility();
+
+        var filter = string.IsNullOrWhiteSpace(categoryName) || string.Equals(categoryName, "All song", StringComparison.OrdinalIgnoreCase)
+            ? null
+            : categoryName;
+        var search = string.IsNullOrWhiteSpace(searchText) ? null : searchText.Trim();
+        var isAllSongNoSearch = filter == null && string.IsNullOrEmpty(search);
+
         try
         {
-            var filter = string.IsNullOrWhiteSpace(categoryName) || string.Equals(categoryName, "All song", StringComparison.OrdinalIgnoreCase)
-                ? null
-                : categoryName;
-            var search = string.IsNullOrWhiteSpace(searchText) ? null : searchText.Trim();
-            // Sound Browser: Core-style LoadSongs (SoundBrowserDataGet, QUERY_FastSearch)
+            // Use cache when we have it and request matches (All song, no search)
+            if (isAllSongNoSearch && CacheService.CacheExists(CacheService.CacheType.Songs))
+            {
+                var cached = await CacheService.LoadCacheAsync<List<SongItem>>(CacheService.CacheType.Songs);
+                if (cached != null && cached.Count > 0)
+                {
+                    var toShow = (limit.HasValue && limit.Value > 0 ? cached.Take(limit.Value) : cached).Where(s => s != null).ToList();
+                    var songIds = new HashSet<long>();
+                    foreach (var s in toShow)
+                    {
+                        if (songIds.Add(s!.Id))
+                            Songs.Add(s);
+                    }
+                    ApplySort();
+                    if (setSelectedSong && Songs.Count > 0)
+                        SelectedSong = Songs[0];
+                    var label = "All song";
+                    ListTitle = limit.HasValue && limit.Value > 0 && Songs.Count >= limit.Value
+                        ? $"All radios / {label} (first {Songs.Count} items)"
+                        : $"All radios / {label} ({Songs.Count} items)";
+                    StatusMessage = "Ready";
+                    return;
+                }
+            }
+
+            // No cache or different category/search: load from database
             var (songs, songsError) = await SoundBrowserDataGet.LoadSongsAsync(categoryName: filter, searchText: search, limit: limit);
             if (songsError != null)
             {
@@ -768,16 +1092,24 @@ public partial class MainViewModel : ViewModelBase
                 StatusMessage = "Error: " + songsError;
                 return;
             }
+            var seenIds = new HashSet<long>();
             foreach (var s in songs)
-                Songs.Add(s);
+            {
+                if (seenIds.Add(s.Id))
+                    Songs.Add(s);
+            }
             ApplySort();
             if (setSelectedSong && Songs.Count > 0)
                 SelectedSong = Songs[0];
-            var label = string.IsNullOrWhiteSpace(filter) || filter == "All song" ? "All song" : filter;
+            var listLabel = string.IsNullOrWhiteSpace(filter) || filter == "All song" ? "All song" : filter;
             if (limit.HasValue && limit.Value > 0 && Songs.Count >= limit.Value)
-                ListTitle = $"All radios / {label} (first {Songs.Count} items)";
+                ListTitle = $"All radios / {listLabel} (first {Songs.Count} items)";
             else
-                ListTitle = $"All radios / {label} ({Songs.Count} items)";
+                ListTitle = $"All radios / {listLabel} ({Songs.Count} items)";
+
+            // Save to cache when we loaded "All song" with no search so next time we can use cache
+            if (isAllSongNoSearch && Songs.Count > 0)
+                await CacheService.SaveCacheAsync(CacheService.CacheType.Songs, Songs.ToList());
         }
         finally
         {
@@ -879,7 +1211,20 @@ public partial class MainViewModel : ViewModelBase
         Jingles.Clear();
         SelectedJingle = null;
         JinglesLoadError = null;
-        // Sound Browser: Core-style GetJingleCategories (SoundBrowserDataGet)
+
+        if (CacheService.CacheExists(CacheService.CacheType.JingleCategories))
+        {
+            var cached = await CacheService.LoadCacheAsync<List<JingleCategoryItem>>(CacheService.CacheType.JingleCategories);
+            if (cached != null && cached.Count > 0)
+            {
+                foreach (var c in cached)
+                    JingleCategories.Add(c);
+                SelectedJingleCategory = JingleCategories.Count > 0 ? JingleCategories[0] : null;
+                NotifyJinglesVisibility();
+                return;
+            }
+        }
+
         var (categories, err) = await SoundBrowserDataGet.GetJingleCategoriesAsync();
         if (err != null)
         {
@@ -890,6 +1235,8 @@ public partial class MainViewModel : ViewModelBase
         foreach (var c in categories)
             JingleCategories.Add(c);
         SelectedJingleCategory = JingleCategories.Count > 0 ? JingleCategories[0] : null;
+        if (categories.Count > 0)
+            await CacheService.SaveCacheAsync(CacheService.CacheType.JingleCategories, categories.ToList());
         NotifyJinglesVisibility();
     }
 
@@ -902,7 +1249,7 @@ public partial class MainViewModel : ViewModelBase
         NotifyJinglesVisibility();
         try
         {
-            // Sound Browser: Core-style LoadJingles (SoundBrowserDataGet)
+            // Always load from DB: cache is a single list (last-loaded category); using it for another category would show wrong count.
             var (jingles, err) = await SoundBrowserDataGet.LoadJinglesAsync(categoryId);
             if (err != null)
             {
@@ -915,9 +1262,11 @@ public partial class MainViewModel : ViewModelBase
             ApplyJingleSort();
             if (Jingles.Count > 0)
                 SelectedJingle = Jingles[0];
-            var label = SelectedJingleCategory?.Name ?? "Total";
+            var listLabel = SelectedJingleCategory?.Name ?? "Total";
             var count = Jingles.Count;
-            JingleListTitle = count == 1 ? $"{label} (1 item)" : $"{label} ({count} items)";
+            JingleListTitle = count == 1 ? $"{listLabel} (1 item)" : $"{listLabel} ({count} items)";
+            if (jingles.Count > 0)
+                await CacheService.SaveCacheAsync(CacheService.CacheType.Jingles, jingles.ToList());
         }
         finally
         {
@@ -1042,7 +1391,20 @@ public partial class MainViewModel : ViewModelBase
         CLXItems.Clear();
         SelectedCLXItem = null;
         ClxLoadError = null;
-        // Sound Browser: Core-style GetCLXCategories (SoundBrowserDataGet)
+
+        if (CacheService.CacheExists(CacheService.CacheType.CLXCategories))
+        {
+            var cached = await CacheService.LoadCacheAsync<List<CLXCategoryItem>>(CacheService.CacheType.CLXCategories);
+            if (cached != null && cached.Count > 0)
+            {
+                foreach (var c in cached)
+                    CLXCategories.Add(c);
+                SelectedCLXCategory = CLXCategories.Count > 0 ? CLXCategories[0] : null;
+                NotifyCLXVisibility();
+                return;
+            }
+        }
+
         var (categories, err) = await SoundBrowserDataGet.GetCLXCategoriesAsync();
         if (err != null)
         {
@@ -1053,6 +1415,8 @@ public partial class MainViewModel : ViewModelBase
         foreach (var c in categories)
             CLXCategories.Add(c);
         SelectedCLXCategory = CLXCategories.Count > 0 ? CLXCategories[0] : null;
+        if (categories.Count > 0)
+            await CacheService.SaveCacheAsync(CacheService.CacheType.CLXCategories, categories.ToList());
         NotifyCLXVisibility();
     }
 
@@ -1065,7 +1429,7 @@ public partial class MainViewModel : ViewModelBase
         NotifyCLXVisibility();
         try
         {
-            // Sound Browser: Core-style LoadCLXItems (SoundBrowserDataGet)
+            // Always load from DB: cache is a single list (last-loaded category); using it for another category would show wrong count.
             var (items, err) = await SoundBrowserDataGet.LoadCLXItemsAsync(categoryId);
             if (err != null)
             {
@@ -1078,9 +1442,11 @@ public partial class MainViewModel : ViewModelBase
             ApplyCLXSort();
             if (CLXItems.Count > 0)
                 SelectedCLXItem = CLXItems[0];
-            var label = SelectedCLXCategory?.Name ?? "CLX";
+            var listLabel = SelectedCLXCategory?.Name ?? "CLX";
             var count = CLXItems.Count;
-            ClxListTitle = count == 1 ? $"{label} (1 item)" : $"{label} ({count} items)";
+            ClxListTitle = count == 1 ? $"{listLabel} (1 item)" : $"{listLabel} ({count} items)";
+            if (items.Count > 0)
+                await CacheService.SaveCacheAsync(CacheService.CacheType.CLXItems, items.ToList());
         }
         finally
         {
@@ -1197,7 +1563,20 @@ public partial class MainViewModel : ViewModelBase
         VoiceItems.Clear();
         SelectedVoiceItem = null;
         VoiceLoadError = null;
-        // Sound Browser: Core-style GetVoiceCategories (SoundBrowserDataGet)
+
+        if (CacheService.CacheExists(CacheService.CacheType.VoiceCategories))
+        {
+            var cached = await CacheService.LoadCacheAsync<List<VoiceCategoryItem>>(CacheService.CacheType.VoiceCategories);
+            if (cached != null && cached.Count > 0)
+            {
+                foreach (var c in cached)
+                    VoiceCategories.Add(c);
+                SelectedVoiceCategory = VoiceCategories.Count > 0 ? VoiceCategories[0] : null;
+                NotifyVoiceVisibility();
+                return;
+            }
+        }
+
         var (categories, err) = await SoundBrowserDataGet.GetVoiceCategoriesAsync();
         if (err != null)
         {
@@ -1208,6 +1587,8 @@ public partial class MainViewModel : ViewModelBase
         foreach (var c in categories)
             VoiceCategories.Add(c);
         SelectedVoiceCategory = VoiceCategories.Count > 0 ? VoiceCategories[0] : null;
+        if (categories.Count > 0)
+            await CacheService.SaveCacheAsync(CacheService.CacheType.VoiceCategories, categories.ToList());
         NotifyVoiceVisibility();
     }
 
@@ -1220,7 +1601,7 @@ public partial class MainViewModel : ViewModelBase
         NotifyVoiceVisibility();
         try
         {
-            // Sound Browser: Core-style LoadVoiceItems (SoundBrowserDataGet)
+            // Always load from DB: cache is a single list (last-loaded category); using it for another category would show wrong count.
             var (items, err) = await SoundBrowserDataGet.LoadVoiceItemsAsync(categoryId);
             if (err != null)
             {
@@ -1247,9 +1628,11 @@ public partial class MainViewModel : ViewModelBase
             ApplyVoiceSort();
             if (VoiceItems.Count > 0)
                 SelectedVoiceItem = VoiceItems[0];
-            var label = SelectedVoiceCategory?.Name ?? "Total";
+            var listLabel = SelectedVoiceCategory?.Name ?? "Total";
             var count = VoiceItems.Count;
-            VoiceListTitle = count == 1 ? $"{label} (1 item)" : $"{label} ({count} items)";
+            VoiceListTitle = count == 1 ? $"{listLabel} (1 item)" : $"{listLabel} ({count} items)";
+            if (!VoiceOnlyToday && !VoiceLast1000 && items.Count > 0)
+                await CacheService.SaveCacheAsync(CacheService.CacheType.VoiceItems, items.ToList());
         }
         finally
         {
@@ -1327,7 +1710,20 @@ public partial class MainViewModel : ViewModelBase
         WavItems.Clear();
         SelectedWavItem = null;
         WavsLoadError = null;
-        // Sound Browser: Core-style GetWavFolders (SoundBrowserDataGet)
+
+        if (CacheService.CacheExists(CacheService.CacheType.WavFolders))
+        {
+            var cached = await CacheService.LoadCacheAsync<List<WavFolderItem>>(CacheService.CacheType.WavFolders);
+            if (cached != null && cached.Count > 0)
+            {
+                foreach (var f in cached)
+                    WavFolders.Add(f);
+                SelectedWavFolder = WavFolders.Count > 0 ? WavFolders[0] : null;
+                NotifyWavsVisibility();
+                return;
+            }
+        }
+
         var (folders, err) = await SoundBrowserDataGet.GetWavFoldersAsync();
         if (err != null)
         {
@@ -1338,6 +1734,8 @@ public partial class MainViewModel : ViewModelBase
         foreach (var f in folders)
             WavFolders.Add(f);
         SelectedWavFolder = WavFolders.Count > 0 ? WavFolders[0] : null;
+        if (folders.Count > 0)
+            await CacheService.SaveCacheAsync(CacheService.CacheType.WavFolders, folders.ToList());
         NotifyWavsVisibility();
     }
 
@@ -1574,6 +1972,8 @@ public partial class MainViewModel : ViewModelBase
     partial void OnSelectedCategoryItemChanged(CategoryItem? value)
     {
         SelectedCategory = value?.Name ?? string.Empty;
+        if (_isPreloading)
+            return;
         _ = LoadSongsForCategoryAsync(value?.Name, SearchText);
     }
 
@@ -1629,9 +2029,12 @@ public partial class MainViewModel : ViewModelBase
         if (Songs.Count == 0) return;
         var field = SelectedSortField ?? "Performer";
         var asc = SortAscending;
-        var list = Songs.ToList();
+        var list = Songs.Where(s => s != null).ToList();
+        if (list.Count == 0) return;
         list.Sort((a, b) =>
         {
+            if (a == null) return b == null ? 0 : 1;
+            if (b == null) return -1;
             int c = 0;
             switch (field)
             {
@@ -1715,8 +2118,19 @@ public partial class MainViewModel : ViewModelBase
             ApplySongDetail(cachedDetail);
             return;
         }
+        if (CacheService.CacheExists(CacheService.CacheType.SongDetails))
+        {
+            var diskCache = await CacheService.LoadCacheAsync<Dictionary<long, SongDetailDto>>(CacheService.CacheType.SongDetails);
+            if (diskCache != null && diskCache.TryGetValue(songId, out var fromDisk))
+            {
+                _songDetailCache[songId] = fromDisk;
+                ApplySongDetail(fromDisk);
+                return;
+            }
+        }
         var detail = await D42DataService.LoadSongDetailAsync(songId);
         if (detail == null) return;
+        _songDetailCache[songId] = detail;
         ApplySongDetail(detail);
     }
 

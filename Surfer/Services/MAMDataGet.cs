@@ -68,12 +68,36 @@ public static class MAMDataGet
         }
     }
 
+    /// <summary>Form data for new song INSERT. Values from MAM dialog.</summary>
+    public sealed record InsertSongFormData(
+        string Title,
+        string ShortInfo,
+        string Year,
+        string Version,
+        string Performer,
+        string Publisher,
+        string Author1,
+        string Author2,
+        string Author3,
+        string SongCategory,
+        string Language,
+        string Origin,
+        long MsLength,
+        int Volume,
+        long Intro1Ms,
+        long StartCueMs,
+        long EndCueMs,
+        long NextCueMs,
+        long FadeCueMs,
+        long LoopStartMs,
+        long LoopEndMs);
+
     /// <summary>Core: new song INSERT – insert new song row; returns (newId, null) or (0, error).</summary>
-    public static async Task<(long NewId, string? ErrorMessage)> InsertSongForMAMAsync(string title, string shortInfo, string year, string version, CancellationToken cancellationToken = default)
+    public static async Task<(long NewId, string? ErrorMessage)> InsertSongForMAMAsync(InsertSongFormData form, CancellationToken cancellationToken = default)
     {
         try
         {
-            var (newId, error) = await D42DataService.InsertSongAsync(title ?? "", shortInfo ?? "", year ?? "", version ?? "", cancellationToken).ConfigureAwait(false);
+            var (newId, error) = await D42DataService.InsertSongAsync(form, cancellationToken).ConfigureAwait(false);
             return (newId, error);
         }
         catch (Exception ex)

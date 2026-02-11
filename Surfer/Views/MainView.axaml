@@ -32,23 +32,17 @@
                     Foreground="{Binding SelectedTopButton, Converter={StaticResource TabToForegroundConverter}, ConverterParameter=JinglePalette}"
                     Padding="12,4" FontSize="12" ToolTip.Tip="{Binding CaptionToolsJinglePalette}"/>
         </StackPanel>
-        <Menu Grid.Column="2" Background="Transparent" VerticalAlignment="Center">
-          <MenuItem Header="{Binding CaptionToolsMenu}" Foreground="#e8e8ec">
-            <MenuItem Header="{Binding CaptionToolsSettings}" Command="{Binding OpenSettingsCommand}" IsEnabled="{Binding CanOpenSettings}"/>
-            <MenuItem Header="{Binding CaptionToolsPlaylistEditor}" Command="{Binding OpenPlaylistEditorCommand}" IsEnabled="{Binding CanOpenPlaylistEditor}"/>
-            <MenuItem Header="{Binding CaptionToolsFadeEditor}" Command="{Binding OpenFadeEditorCommand}" IsEnabled="{Binding CanOpenFadeEditor}"/>
-            <MenuItem Header="{Binding CaptionToolsCueEditor}" Command="{Binding OpenCueEditorCommand}" IsEnabled="{Binding CanOpenCueEditor}"/>
-            <MenuItem Header="{Binding CaptionToolsRecEditor}" Command="{Binding OpenRecEditorCommand}" IsEnabled="{Binding CanOpenRecEditor}"/>
-            <MenuItem Header="{Binding CaptionToolsMusicScheduler}" Command="{Binding OpenMusicSchedulerCommand}" IsEnabled="{Binding CanOpenMusicScheduler}"/>
-            <MenuItem Header="{Binding CaptionToolsMetaDataSearch}" Command="{Binding OpenMetaDataSearchCommand}" IsEnabled="{Binding CanOpenMetaDataSearch}"/>
-            <MenuItem Header="{Binding CaptionToolsGrouping}" Command="{Binding OpenGroupingCommand}" IsEnabled="{Binding CanOpenGrouping}"/>
-            <MenuItem Header="{Binding CaptionToolsCategorization}" Command="{Binding OpenCategorizationCommand}" IsEnabled="{Binding CanOpenCategorization}"/>
-            <MenuItem Header="{Binding CaptionToolsSwitchOut}" Command="{Binding OpenSwitchOutCommand}" IsEnabled="{Binding CanOpenSwitchOut}"/>
-            <MenuItem Header="{Binding CaptionToolsCommercials}" Command="{Binding OpenCommercialsCommand}" IsEnabled="{Binding CanOpenCommercials}"/>
-            <MenuItem Header="{Binding CaptionToolsNews}" Command="{Binding OpenNewsCommand}" IsEnabled="{Binding CanOpenNews}"/>
-            <MenuItem Header="{Binding CaptionToolsUpdate}" Command="{Binding OpenUpdateCommand}" IsEnabled="{Binding CanOpenUpdate}"/>
-          </MenuItem>
-        </Menu>
+        <Button Grid.Column="2"
+                Command="{Binding OpenLoginSettingsCommand}"
+                Content="⚙"
+                Background="Transparent"
+                Foreground="#e8e8ec"
+                Padding="12,4"
+                FontSize="16"
+                Cursor="Hand"
+                ToolTip.Tip="{Binding CaptionSettings}"
+                VerticalAlignment="Center"
+                Margin="0,0,8,0"/>
         <Button Grid.Column="3" Content="{Binding CaptionOnAir}" Background="#c42b1c" Foreground="#e8e8ec" Padding="16,6" FontWeight="Bold"/>
       </Grid>
     </Border>
@@ -345,8 +339,7 @@
                       </StackPanel>
                       <Button Grid.Column="4" Content="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).CaptionMAM}" Background="#2f2f35" Foreground="#a8a8b2" Padding="10,6" FontSize="11" VerticalAlignment="Center"
                               Command="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).OpenMetadataEditorCommand}"
-                              CommandParameter="{Binding}"
-                              IsEnabled="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).CanOpenMAM}"/>
+                              CommandParameter="{Binding}"/>
                     </Grid>
                   </Border>
                 </DataTemplate>
@@ -370,30 +363,28 @@
             </StackPanel>
           </Grid>
         </Border>
-        <!-- Wavs: Wav list (reference: title/length/modify headers, only today) -->
+        <!-- Wavs: Wav list (same UI structure and header as Songs) -->
         <Border IsVisible="{Binding ShowWavsContent}" Background="#1e1e1e" Padding="8">
-          <Grid RowDefinitions="Auto,Auto,*">
-            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,4">
-              <TextBlock Grid.Column="0" Text="{Binding WavListTitle}" Foreground="#e8e8ec" FontSize="12" VerticalAlignment="Center"/>
-              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                <Button Command="{Binding SetWavSortFieldCommand}" CommandParameter="title"
-                        Background="#2f2f35" Foreground="#a8a8b2" Padding="6,4" FontSize="11"
-                        Content="title ▾"/>
-                <Button Command="{Binding SetWavSortFieldCommand}" CommandParameter="length"
-                        Background="#2f2f35" Foreground="#a8a8b2" Padding="6,4" FontSize="11"
-                        Content="length ▾"/>
-                <Button Command="{Binding SetWavSortFieldCommand}" CommandParameter="modify"
-                        Background="#2f2f35" Foreground="#a8a8b2" Padding="6,4" FontSize="11"
-                        Content="modify ▾"/>
-                <Button Command="{Binding ToggleWavSortDirectionCommand}"
-                        Background="#2f2f35" Foreground="#a8a8b2" Padding="6,4"
-                        Content="{Binding WavSortDirectionIcon}" FontSize="12"
-                        ToolTip.Tip="{Binding WavSortDirectionToolTip}"/>
-              </StackPanel>
-            </Grid>
-            <CheckBox Grid.Row="1" IsChecked="{Binding WavOnlyToday}" Content="only today"
-                      Foreground="#a8a8b2" FontSize="11" Margin="0,0,0,8"/>
-            <StackPanel Grid.Row="2"
+          <Grid RowDefinitions="Auto,*">
+            <Border Grid.Row="0" Background="#252526" BorderBrush="#3d3d44" BorderThickness="0,0,0,1" Padding="6,4" Margin="0,0,0,8">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="{Binding WavListTitle}" Foreground="#e8e8ec" FontSize="12" VerticalAlignment="Center"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding CaptionOrder}" Foreground="#a8a8b2" FontSize="12" VerticalAlignment="Center"/>
+                  <ComboBox ItemsSource="{Binding WavSortOptions}"
+                            SelectedItem="{Binding SelectedWavSortField}"
+                            Width="120"
+                            Background="#2f2f35"
+                            Foreground="#e8e8ec"
+                            FontSize="11"/>
+                  <Button Command="{Binding ToggleWavSortDirectionCommand}"
+                          Background="#2f2f35" Foreground="#a8a8b2" Padding="6,4"
+                          Content="{Binding WavSortDirectionIcon}" FontSize="12"
+                          ToolTip.Tip="{Binding WavSortDirectionToolTip}"/>
+                </StackPanel>
+              </Grid>
+            </Border>
+            <StackPanel Grid.Row="1"
                        IsVisible="{Binding IsWavsLoading}"
                        VerticalAlignment="Center"
                        HorizontalAlignment="Center"
@@ -407,7 +398,7 @@
                          HorizontalAlignment="Center"/>
             </StackPanel>
             <ListBox x:Name="WavsListBox"
-                     Grid.Row="2"
+                     Grid.Row="1"
                      ItemsSource="{Binding WavItems}"
                      SelectedItem="{Binding SelectedWavItem}"
                      IsVisible="{Binding ShowWavsListContent}"
@@ -430,7 +421,7 @@
                 </DataTemplate>
               </ListBox.ItemTemplate>
             </ListBox>
-            <StackPanel Grid.Row="2"
+            <StackPanel Grid.Row="1"
                        IsVisible="{Binding ShowWavsErrorContent}"
                        Spacing="8"
                        VerticalAlignment="Top"
@@ -448,22 +439,20 @@
             </StackPanel>
           </Grid>
         </Border>
-        <!-- Jingles: Jingle list (reference: title/length/modify, intro, MAM) -->
+        <!-- Jingles: Jingle list (same UI structure and header as Songs) -->
         <Border IsVisible="{Binding ShowJinglesContent}" Background="#1e1e1e" Padding="8">
           <Grid RowDefinitions="Auto,*">
             <Border Grid.Row="0" Background="#252526" BorderBrush="#3d3d44" BorderThickness="0,0,0,1" Padding="6,4" Margin="0,0,0,8">
               <Grid ColumnDefinitions="*,Auto">
                 <TextBlock Grid.Column="0" Text="{Binding JingleListTitle}" Foreground="#e8e8ec" FontSize="12" VerticalAlignment="Center"/>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                  <Button Command="{Binding SetJingleSortFieldCommand}" CommandParameter="title"
-                          Background="#2f2f35" Foreground="#a8a8b2" Padding="6,4" FontSize="11"
-                          Content="title ▾"/>
-                  <Button Command="{Binding SetJingleSortFieldCommand}" CommandParameter="length"
-                          Background="#2f2f35" Foreground="#a8a8b2" Padding="6,4" FontSize="11"
-                          Content="length ▾"/>
-                  <Button Command="{Binding SetJingleSortFieldCommand}" CommandParameter="modify"
-                          Background="#2f2f35" Foreground="#a8a8b2" Padding="6,4" FontSize="11"
-                          Content="modify ▾"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding CaptionOrder}" Foreground="#a8a8b2" FontSize="12" VerticalAlignment="Center"/>
+                  <ComboBox ItemsSource="{Binding JingleSortOptions}"
+                            SelectedItem="{Binding SelectedJingleSortField}"
+                            Width="120"
+                            Background="#2f2f35"
+                            Foreground="#e8e8ec"
+                            FontSize="11"/>
                   <Button Command="{Binding ToggleJingleSortDirectionCommand}"
                           Background="#2f2f35" Foreground="#a8a8b2" Padding="6,4"
                           Content="{Binding JingleSortDirectionIcon}" FontSize="12"
@@ -533,27 +522,27 @@
             </StackPanel>
           </Grid>
         </Border>
-        <!-- CLX: CLX list (title/length/modify, MAM) -->
+        <!-- CLX: CLX list (same UI structure and header as Songs) -->
         <Border IsVisible="{Binding ShowCLXContent}" Background="#1e1e1e" Padding="8">
           <Grid RowDefinitions="Auto,*">
-            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
-              <TextBlock Grid.Column="0" Text="{Binding ClxListTitle}" Foreground="#e8e8ec" FontSize="12" VerticalAlignment="Center"/>
-              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                <Button Command="{Binding SetCLXSortFieldCommand}" CommandParameter="title"
-                        Background="#2f2f35" Foreground="#a8a8b2" Padding="6,4" FontSize="11"
-                        Content="title ▾"/>
-                <Button Command="{Binding SetCLXSortFieldCommand}" CommandParameter="length"
-                        Background="#2f2f35" Foreground="#a8a8b2" Padding="6,4" FontSize="11"
-                        Content="length ▾"/>
-                <Button Command="{Binding SetCLXSortFieldCommand}" CommandParameter="modify"
-                        Background="#2f2f35" Foreground="#a8a8b2" Padding="6,4" FontSize="11"
-                        Content="modify ▾"/>
-                <Button Command="{Binding ToggleCLXSortDirectionCommand}"
-                        Background="#2f2f35" Foreground="#a8a8b2" Padding="6,4"
-                        Content="{Binding CLXSortDirectionIcon}" FontSize="12"
-                        ToolTip.Tip="{Binding CLXSortDirectionToolTip}"/>
-              </StackPanel>
-            </Grid>
+            <Border Grid.Row="0" Background="#252526" BorderBrush="#3d3d44" BorderThickness="0,0,0,1" Padding="6,4" Margin="0,0,0,8">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="{Binding ClxListTitle}" Foreground="#e8e8ec" FontSize="12" VerticalAlignment="Center"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding CaptionOrder}" Foreground="#a8a8b2" FontSize="12" VerticalAlignment="Center"/>
+                  <ComboBox ItemsSource="{Binding CLXSortOptions}"
+                            SelectedItem="{Binding SelectedCLXSortField}"
+                            Width="120"
+                            Background="#2f2f35"
+                            Foreground="#e8e8ec"
+                            FontSize="11"/>
+                  <Button Command="{Binding ToggleCLXSortDirectionCommand}"
+                          Background="#2f2f35" Foreground="#a8a8b2" Padding="6,4"
+                          Content="{Binding CLXSortDirectionIcon}" FontSize="12"
+                          ToolTip.Tip="{Binding CLXSortDirectionToolTip}"/>
+                </StackPanel>
+              </Grid>
+            </Border>
             <StackPanel Grid.Row="1"
                        IsVisible="{Binding IsCLXLoading}"
                        VerticalAlignment="Center"
@@ -610,34 +599,28 @@
             </StackPanel>
           </Grid>
         </Border>
-        <!-- Voice: Voice list (only today, last 1000, title/length/modify, audio format, state, MAM) -->
+        <!-- Voice: Voice list (same UI structure and header as Songs) -->
         <Border IsVisible="{Binding ShowVoiceContent}" Background="#1e1e1e" Padding="8">
-          <Grid RowDefinitions="Auto,Auto,*">
-            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
-              <TextBlock Grid.Column="0" Text="{Binding VoiceListTitle}" Foreground="#e8e8ec" FontSize="12" VerticalAlignment="Center"/>
-              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                <Button Command="{Binding SetVoiceSortFieldCommand}" CommandParameter="title"
-                        Background="#2f2f35" Foreground="#a8a8b2" Padding="6,4" FontSize="11"
-                        Content="title ▾"/>
-                <Button Command="{Binding SetVoiceSortFieldCommand}" CommandParameter="length"
-                        Background="#2f2f35" Foreground="#a8a8b2" Padding="6,4" FontSize="11"
-                        Content="length ▾"/>
-                <Button Command="{Binding SetVoiceSortFieldCommand}" CommandParameter="modify"
-                        Background="#2f2f35" Foreground="#a8a8b2" Padding="6,4" FontSize="11"
-                        Content="modify ▾"/>
-                <Button Command="{Binding ToggleVoiceSortDirectionCommand}"
-                        Background="#2f2f35" Foreground="#a8a8b2" Padding="6,4"
-                        Content="{Binding VoiceSortDirectionIcon}" FontSize="12"
-                        ToolTip.Tip="{Binding VoiceSortDirectionToolTip}"/>
-              </StackPanel>
-            </Grid>
-            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="16" Margin="0,0,0,8">
-              <CheckBox IsChecked="{Binding VoiceOnlyToday}" Content="only today"
-                        Foreground="#a8a8b2" FontSize="11"/>
-              <CheckBox IsChecked="{Binding VoiceLast1000}" Content="last 1000"
-                        Foreground="#a8a8b2" FontSize="11"/>
-            </StackPanel>
-            <StackPanel Grid.Row="2"
+          <Grid RowDefinitions="Auto,*">
+            <Border Grid.Row="0" Background="#252526" BorderBrush="#3d3d44" BorderThickness="0,0,0,1" Padding="6,4" Margin="0,0,0,8">
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="{Binding VoiceListTitle}" Foreground="#e8e8ec" FontSize="12" VerticalAlignment="Center"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding CaptionOrder}" Foreground="#a8a8b2" FontSize="12" VerticalAlignment="Center"/>
+                  <ComboBox ItemsSource="{Binding VoiceSortOptions}"
+                            SelectedItem="{Binding SelectedVoiceSortField}"
+                            Width="120"
+                            Background="#2f2f35"
+                            Foreground="#e8e8ec"
+                            FontSize="11"/>
+                  <Button Command="{Binding ToggleVoiceSortDirectionCommand}"
+                          Background="#2f2f35" Foreground="#a8a8b2" Padding="6,4"
+                          Content="{Binding VoiceSortDirectionIcon}" FontSize="12"
+                          ToolTip.Tip="{Binding VoiceSortDirectionToolTip}"/>
+                </StackPanel>
+              </Grid>
+            </Border>
+            <StackPanel Grid.Row="1"
                        IsVisible="{Binding IsVoiceLoading}"
                        VerticalAlignment="Center"
                        HorizontalAlignment="Center"
@@ -646,7 +629,7 @@
               <TextBlock Text="{Binding CaptionLoading}" Foreground="#a8a8b2" FontSize="12" HorizontalAlignment="Center"/>
             </StackPanel>
             <ListBox x:Name="VoiceListBox"
-                     Grid.Row="2"
+                     Grid.Row="1"
                      ItemsSource="{Binding VoiceItems}"
                      SelectedItem="{Binding SelectedVoiceItem}"
                      IsVisible="{Binding ShowVoiceListContent}"
@@ -674,7 +657,7 @@
                 </DataTemplate>
               </ListBox.ItemTemplate>
             </ListBox>
-            <StackPanel Grid.Row="2"
+            <StackPanel Grid.Row="1"
                        IsVisible="{Binding ShowVoiceErrorContent}"
                        Spacing="8"
                        VerticalAlignment="Top"
@@ -942,8 +925,8 @@
     </Grid>
     </Grid>
 
-    <!-- Bottom panel: Fade / Rec / Jingle – visible when one is active; height resizable via top grip -->
-    <Border x:Name="BottomPanel" Grid.Row="2" IsVisible="{Binding IsBottomPanelVisible}" Height="{Binding BottomPanelHeight}" MinHeight="120" MaxHeight="500" Background="#252526" BorderBrush="#3d3d44" BorderThickness="0,1,0,0">
+    <!-- Bottom panel: Fade / Rec / Jingle – visible when one is active; height resizable via top grip. Max height is for content only; grip + tab row are extra. -->
+    <Border x:Name="BottomPanel" Grid.Row="2" IsVisible="{Binding IsBottomPanelVisible}" Height="{Binding BottomPanelHeight}" MinHeight="120" MaxHeight="{x:Static vm:MainViewModel.MaxBottomPanelHeight}" Background="#252526" BorderBrush="#3d3d44" BorderThickness="0,1,0,0">
       <Grid RowDefinitions="8,Auto,*" Margin="0,0,8,6">
         <!-- Resize grip: hover = resize cursor, drag = change panel height -->
         <Border x:Name="BottomPanelResizeGrip" Grid.Row="0" Height="8" Background="Transparent" VerticalAlignment="Top" Margin="-8,0,0,0" Padding="8,0,8,0"/>
@@ -951,24 +934,34 @@
           <TextBlock Grid.Column="0" Text="{Binding SelectedTopButton}" Foreground="#a8a8b2" FontSize="12" VerticalAlignment="Center"/>
           <Button Grid.Column="1" Content="{Binding CaptionCloseButton}" Command="{Binding SelectTopButtonCommand}" CommandParameter="" Background="#2f2f35" Foreground="#e8e8ec" Padding="8,4" FontSize="11"/>
         </Grid>
-        <Border Grid.Row="2" Background="#1c1c1f" CornerRadius="4" Padding="12">
-          <Grid>
-            <StackPanel IsVisible="{Binding SelectedTopButton, Converter={StaticResource StringEqualsConverter}, ConverterParameter=FadeEditor}" Spacing="8">
-              <TextBlock Text="Fade Editor – tracks and waveform" Foreground="#e8e8ec" FontSize="12"/>
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <CheckBox Content="PFL active" Foreground="#a8a8b2" FontSize="11"/>
-                <TextBlock Text="Tracks: 1  2  3  4" Foreground="#8c8c94" FontSize="11" VerticalAlignment="Center"/>
-              </StackPanel>
-              <Border Background="#252526" CornerRadius="4" Padding="12" MinHeight="80">
-                <TextBlock Text="[ Waveform display ]" Foreground="#6c6c74" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-              </Border>
-            </StackPanel>
-            <views:RecPanelView IsVisible="{Binding SelectedTopButton, Converter={StaticResource StringEqualsConverter}, ConverterParameter=VoiceRecorder}"
-                                HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
-            <ScrollViewer IsVisible="{Binding SelectedTopButton, Converter={StaticResource StringEqualsConverter}, ConverterParameter=JinglePalette}"
-                          HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-              <views:CartPanelView/>
-            </ScrollViewer>
+        <!-- Content area: max 500 so tab+close row is always visible above -->
+        <Border Grid.Row="2" MaxHeight="500" Background="#1c1c1f" CornerRadius="4" Padding="12" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+          <Grid RowDefinitions="*" ColumnDefinitions="*" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+            <!-- ContentPresenter ensures invisible panels do not occupy space (Avalonia layout), so the visible panel gets the full cell -->
+            <ContentPresenter IsVisible="{Binding SelectedTopButton, Converter={StaticResource StringEqualsConverter}, ConverterParameter=FadeEditor}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+              <ContentPresenter.Content>
+                <StackPanel Spacing="8">
+                  <TextBlock Text="Fade Editor – tracks and waveform" Foreground="#e8e8ec" FontSize="12"/>
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <CheckBox Content="PFL active" Foreground="#a8a8b2" FontSize="11"/>
+                    <TextBlock Text="Tracks: 1  2  3  4" Foreground="#8c8c94" FontSize="11" VerticalAlignment="Center"/>
+                  </StackPanel>
+                  <Border Background="#252526" CornerRadius="4" Padding="12" MinHeight="80">
+                    <TextBlock Text="[ Waveform display ]" Foreground="#6c6c74" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Border>
+                </StackPanel>
+              </ContentPresenter.Content>
+            </ContentPresenter>
+            <ContentPresenter IsVisible="{Binding SelectedTopButton, Converter={StaticResource StringEqualsConverter}, ConverterParameter=VoiceRecorder}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+              <ContentPresenter.Content>
+                <views:RecPanelView HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+              </ContentPresenter.Content>
+            </ContentPresenter>
+            <ContentPresenter IsVisible="{Binding SelectedTopButton, Converter={StaticResource StringEqualsConverter}, ConverterParameter=JinglePalette}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+              <ContentPresenter.Content>
+                <views:CartPanelView HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+              </ContentPresenter.Content>
+            </ContentPresenter>
           </Grid>
         </Border>
       </Grid>
