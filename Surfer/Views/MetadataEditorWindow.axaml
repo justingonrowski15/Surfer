@@ -24,11 +24,16 @@
     <Border Grid.Row="0" Grid.Column="0" Background="#252529" Padding="10,6" BorderBrush="#3d3d44" BorderThickness="0,0,0,1">
       <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowDefinitions="Auto">
         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-          <Button Content="D" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,2" FontSize="10"/>
-          <Button Content="S" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,2" FontSize="10"/>
-          <Button Content="R" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,2" FontSize="10"/>
-          <Button Content="C" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,2" FontSize="10"/>
-          <Button Content="V" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,2" FontSize="10"/>
+          <Button Content="D" Background="{Binding FlagDBrush}" Foreground="#e8e8ec" Padding="4,2" FontSize="10"
+                  IsVisible="{Binding IsFlagDVisible}" ToolTip.Tip="Songs"/>
+          <Button Content="S" Background="{Binding FlagSBrush}" Foreground="#e8e8ec" Padding="4,2" FontSize="10"
+                  IsVisible="{Binding IsFlagSVisible}" ToolTip.Tip="Jingles"/>
+          <Button Content="R" Background="{Binding FlagRBrush}" Foreground="#e8e8ec" Padding="4,2" FontSize="10"
+                  IsVisible="{Binding IsFlagRVisible}" ToolTip.Tip="Commercials"/>
+          <Button Content="C" Background="{Binding FlagCBrush}" Foreground="#e8e8ec" Padding="4,2" FontSize="10"
+                  IsVisible="{Binding IsFlagCVisible}" ToolTip.Tip="CLX"/>
+          <Button Content="V" Background="{Binding FlagVBrush}" Foreground="#e8e8ec" Padding="4,2" FontSize="10"
+                  IsVisible="{Binding IsFlagVVisible}" ToolTip.Tip="Voice"/>
         </StackPanel>
         <TextBlock Grid.Column="1" Text="Title" Foreground="#d4d4d4" FontSize="11" VerticalAlignment="Center" Margin="10,0,2,0"/>
         <TextBlock Grid.Column="2" Text="{Binding ItemTitle}" Foreground="#e8e8ec" FontSize="11" VerticalAlignment="Center"/>
@@ -56,32 +61,45 @@
       <Border Grid.Column="0" Background="#1f1f23" BorderBrush="#3d3d44" BorderThickness="0,0,1,0" Padding="0,8,0,8" Margin="12,0,0,0">
         <StackPanel Spacing="2" MinWidth="110">
           <Button Content="Basic data" Command="{Binding SelectTabCommand}" CommandParameter="BasicData"
-                  Background="{Binding BasicDataTabBrush}" Foreground="#e8e8ec" Padding="10,8" FontSize="11" HorizontalContentAlignment="Center" HorizontalAlignment="Stretch"/>
+                  Background="{Binding BasicDataTabBrush}" Foreground="#e8e8ec" Padding="10,8" FontSize="11" HorizontalContentAlignment="Center" HorizontalAlignment="Stretch"
+                  IsEnabled="{Binding IsBasicDataTabEnabled}"/>
           <Button Content="Properties" Command="{Binding SelectTabCommand}" CommandParameter="Properties"
-                  Background="{Binding PropertiesTabBrush}" Foreground="#e8e8ec" Padding="10,8" FontSize="11" HorizontalContentAlignment="Center" HorizontalAlignment="Stretch"/>
+                  Background="{Binding PropertiesTabBrush}" Foreground="#e8e8ec" Padding="10,8" FontSize="11" HorizontalContentAlignment="Center" HorizontalAlignment="Stretch"
+                  IsEnabled="{Binding IsPropertiesTabEnabled}" IsVisible="{Binding AreAdvancedTabsEnabled}"/>
           <Button Content="Content" Command="{Binding SelectTabCommand}" CommandParameter="Content"
-                  Background="{Binding ContentTabBrush}" Foreground="#e8e8ec" Padding="10,8" FontSize="11" HorizontalContentAlignment="Center" HorizontalAlignment="Stretch"/>
+                  Background="{Binding ContentTabBrush}" Foreground="#e8e8ec" Padding="10,8" FontSize="11" HorizontalContentAlignment="Center" HorizontalAlignment="Stretch"
+                  IsEnabled="{Binding IsContentTabEnabled}" IsVisible="{Binding AreAdvancedTabsEnabled}"/>
           <Button Content="SCS" Command="{Binding SelectTabCommand}" CommandParameter="SCS"
-                  Background="{Binding ScsTabBrush}" Foreground="#e8e8ec" Padding="10,8" FontSize="11" HorizontalContentAlignment="Center" HorizontalAlignment="Stretch"/>
+                  Background="{Binding ScsTabBrush}" Foreground="#e8e8ec" Padding="10,8" FontSize="11" HorizontalContentAlignment="Center" HorizontalAlignment="Stretch"
+                  IsEnabled="{Binding IsScsTabEnabled}" IsVisible="{Binding AreAdvancedTabsEnabled}"/>
           <Button Content="Production" Command="{Binding SelectTabCommand}" CommandParameter="Production"
-                  Background="{Binding ProductionTabBrush}" Foreground="#e8e8ec" Padding="10,8" FontSize="11" HorizontalContentAlignment="Center" HorizontalAlignment="Stretch"/>
+                  Background="{Binding ProductionTabBrush}" Foreground="#e8e8ec" Padding="10,8" FontSize="11" HorizontalContentAlignment="Center" HorizontalAlignment="Stretch"
+                  IsEnabled="{Binding IsProductionTabEnabled}" IsVisible="{Binding AreAdvancedTabsEnabled}"/>
           <Button Content="On air" Command="{Binding SelectTabCommand}" CommandParameter="OnAir"
-                  Background="{Binding OnAirTabBrush}" Foreground="#e8e8ec" Padding="10,8" FontSize="11" HorizontalContentAlignment="Center" HorizontalAlignment="Stretch"/>
+                  Background="{Binding OnAirTabBrush}" Foreground="#e8e8ec" Padding="10,8" FontSize="11" HorizontalContentAlignment="Center" HorizontalAlignment="Stretch"
+                  IsEnabled="{Binding IsOnAirTabEnabled}" IsVisible="{Binding AreAdvancedTabsEnabled}"/>
           <Button Content="Connection" Command="{Binding SelectTabCommand}" CommandParameter="Connection"
-                  Background="{Binding ConnectionTabBrush}" Foreground="#e8e8ec" Padding="10,8" FontSize="11" HorizontalContentAlignment="Center" HorizontalAlignment="Stretch"/>
+                  Background="{Binding ConnectionTabBrush}" Foreground="#e8e8ec" Padding="10,8" FontSize="11" HorizontalContentAlignment="Center" HorizontalAlignment="Stretch"
+                  IsEnabled="{Binding IsConnectionTabEnabled}" IsVisible="{Binding AreAdvancedTabsEnabled}"/>
           <Button Content="Provys" Command="{Binding SelectTabCommand}" CommandParameter="Provys"
-                  Background="{Binding ProvysTabBrush}" Foreground="#e8e8ec" Padding="10,8" FontSize="11" HorizontalContentAlignment="Center" HorizontalAlignment="Stretch"/>
+                  Background="{Binding ProvysTabBrush}" Foreground="#e8e8ec" Padding="10,8" FontSize="11" HorizontalContentAlignment="Center" HorizontalAlignment="Stretch"
+                  IsEnabled="{Binding IsProvysTabEnabled}" IsVisible="{Binding AreAdvancedTabsEnabled}"/>
           <Button Content="Categories" Command="{Binding SelectTabCommand}" CommandParameter="Categories"
-                  Background="{Binding CategoriesTabBrush}" Foreground="#e8e8ec" Padding="10,8" FontSize="11" HorizontalContentAlignment="Center" HorizontalAlignment="Stretch"/>
+                  Background="{Binding CategoriesTabBrush}" Foreground="#e8e8ec" Padding="10,8" FontSize="11" HorizontalContentAlignment="Center" HorizontalAlignment="Stretch"
+                  IsEnabled="{Binding IsCategoriesTabEnabled}" IsVisible="{Binding AreAdvancedTabsEnabled}"/>
           <Border Height="32" Background="Transparent" Margin="0,4,0,0"/>
           <Button Content="Trash" Command="{Binding SelectTabCommand}" CommandParameter="Trash"
-                  Background="{Binding TrashTabBrush}" Foreground="#e8e8ec" Padding="10,8" FontSize="11" HorizontalContentAlignment="Center" HorizontalAlignment="Stretch"/>
+                  Background="{Binding TrashTabBrush}" Foreground="#e8e8ec" Padding="10,8" FontSize="11" HorizontalContentAlignment="Center" HorizontalAlignment="Stretch"
+                  IsEnabled="{Binding IsTrashTabEnabled}" IsVisible="{Binding AreAdvancedTabsEnabled}"/>
         </StackPanel>
       </Border>
       <!-- Col 1: Basic data (visible when ActiveTab = BasicData) -->
-      <Grid Grid.Column="1" IsVisible="{Binding ShowBasicDataContent}" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="2" ColumnDefinitions="90,*">
+      <Grid Grid.Column="1" IsVisible="{Binding ShowBasicDataContent}" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="2" ColumnDefinitions="90,*">
         <TextBlock Grid.Row="0" Grid.Column="0" Text="Title" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-        <TextBox x:Name="MamTitleTextBox" Grid.Row="0" Grid.Column="1" Text="{Binding Title}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+        <StackPanel Grid.Row="0" Grid.Column="1" Spacing="2">
+          <TextBlock Text="{Binding TitleValidationMessage}" Foreground="#e05555" FontSize="9" IsVisible="{Binding HasTitleValidationMessage}"/>
+          <TextBox x:Name="MamTitleTextBox" Text="{Binding Title}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" BorderBrush="{Binding TitleBorderBrush}" BorderThickness="1" IsReadOnly="{Binding AreFieldsReadOnly}"/>
+        </StackPanel>
         <TextBlock Grid.Row="1" Grid.Column="0" Text="Transl. title" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
         <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding TranslTitle}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
         <TextBlock Grid.Row="2" Grid.Column="0" Text="Altern. title" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
@@ -91,9 +109,15 @@
         <TextBlock Grid.Row="4" Grid.Column="0" Text="Classification" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
         <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding ClassificationItems}" SelectedItem="{Binding Classification}" Background="#2f2f35" Padding="4,2" FontSize="10"/>
         <TextBlock Grid.Row="5" Grid.Column="0" Text="Version" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-        <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding Version}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+        <StackPanel Grid.Row="5" Grid.Column="1" Spacing="2">
+          <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Version}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Version}"/>
+          <TextBox x:Name="MamVersionTextBox" Text="{Binding Version}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Version}" BorderThickness="1"/>
+        </StackPanel>
         <TextBlock Grid.Row="6" Grid.Column="0" Text="Year" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-        <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding Year}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+        <StackPanel Grid.Row="6" Grid.Column="1" Spacing="2">
+          <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Year}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Year}"/>
+          <TextBox x:Name="MamYearTextBox" Text="{Binding Year}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Year}" BorderThickness="1"/>
+        </StackPanel>
         <TextBlock Grid.Row="7" Grid.Column="0" Text="External ID" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
         <StackPanel Grid.Row="7" Grid.Column="1" Orientation="Horizontal" Spacing="4">
           <TextBox Text="{Binding ExternalId}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" Width="100"/>
@@ -101,35 +125,91 @@
           <TextBox Text="{Binding OpusNr}" Background="#26262a" Foreground="#6c6c74" Padding="4,3" FontSize="10" Width="50" IsReadOnly="True"/>
         </StackPanel>
         <TextBlock Grid.Row="8" Grid.Column="0" Text="Radio station" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-        <ComboBox Grid.Row="8" Grid.Column="1" ItemsSource="{Binding RadioStationItems}" SelectedItem="{Binding RadioStation}" Background="#2f2f35" Padding="4,2" FontSize="10"/>
+        <StackPanel Grid.Row="8" Grid.Column="1" Spacing="2">
+          <TextBlock Text="{Binding RadioStationValidationMessage}" Foreground="#e05555" FontSize="9" IsVisible="{Binding HasRadioStationValidationMessage}"/>
+          <ComboBox x:Name="MamRadioStationComboBox" ItemsSource="{Binding RadioStationItems}" SelectedItem="{Binding RadioStation}" Background="#2f2f35" Padding="4,2" FontSize="10" BorderBrush="{Binding RadioStationBorderBrush}" BorderThickness="1"/>
+        </StackPanel>
         <TextBlock Grid.Row="9" Grid.Column="0" Text="Song category" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-        <ComboBox Grid.Row="9" Grid.Column="1" ItemsSource="{Binding SongCategoryItems}" SelectedItem="{Binding SongCategory}" Background="#2f2f35" Padding="4,2" FontSize="10"/>
+        <StackPanel Grid.Row="9" Grid.Column="1" Spacing="2">
+          <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=SongCategory}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=SongCategory}"/>
+          <ComboBox x:Name="MamSongCategoryComboBox" ItemsSource="{Binding SongCategoryItems}" SelectedItem="{Binding SongCategory}" Background="#2f2f35" Padding="4,2" FontSize="10" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=SongCategory}" BorderThickness="1"/>
+        </StackPanel>
         <TextBlock Grid.Row="10" Grid.Column="0" Text="Style" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-        <ComboBox Grid.Row="10" Grid.Column="1" ItemsSource="{Binding StyleItems}" SelectedItem="{Binding Style}" Background="#2f2f35" Padding="4,2" FontSize="10"/>
+        <StackPanel Grid.Row="10" Grid.Column="1" Spacing="2">
+          <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Style}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Style}"/>
+          <ComboBox x:Name="MamStyleComboBox" ItemsSource="{Binding StyleItems}" SelectedItem="{Binding Style}" Background="#2f2f35" Padding="4,2" FontSize="10" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Style}" BorderThickness="1"/>
+        </StackPanel>
         <TextBlock Grid.Row="11" Grid.Column="0" Text="Tempo" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
         <TextBox Grid.Row="11" Grid.Column="1" Text="{Binding Tempo}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
         <TextBlock Grid.Row="12" Grid.Column="0" Text="Language" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-        <ComboBox Grid.Row="12" Grid.Column="1" ItemsSource="{Binding LanguageItems}" SelectedItem="{Binding Language}" Background="#2f2f35" Padding="4,2" FontSize="10"/>
+        <StackPanel Grid.Row="12" Grid.Column="1" Spacing="2">
+          <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Language}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Language}"/>
+          <ComboBox x:Name="MamLanguageComboBox" ItemsSource="{Binding LanguageItems}" SelectedItem="{Binding Language}" Background="#2f2f35" Padding="4,2" FontSize="10" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Language}" BorderThickness="1"/>
+        </StackPanel>
         <TextBlock Grid.Row="13" Grid.Column="0" Text="Origin" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-        <ComboBox Grid.Row="13" Grid.Column="1" ItemsSource="{Binding OriginItems}" SelectedItem="{Binding Origin}" Background="#2f2f35" Padding="4,2" FontSize="10"/>
+        <StackPanel Grid.Row="13" Grid.Column="1" Spacing="2">
+          <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Origin}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Origin}"/>
+          <ComboBox x:Name="MamOriginComboBox" ItemsSource="{Binding OriginItems}" SelectedItem="{Binding Origin}" Background="#2f2f35" Padding="4,2" FontSize="10" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Origin}" BorderThickness="1"/>
+        </StackPanel>
         <TextBlock Grid.Row="14" Grid.Column="0" Text="Ages" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-        <ComboBox Grid.Row="14" Grid.Column="1" ItemsSource="{Binding AgesItems}" SelectedItem="{Binding Ages}" Background="#2f2f35" Padding="4,2" FontSize="10"/>
+        <StackPanel Grid.Row="14" Grid.Column="1" Spacing="2">
+          <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Ages}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Ages}"/>
+          <ComboBox x:Name="MamAgesComboBox" ItemsSource="{Binding AgesItems}" SelectedItem="{Binding Ages}" Background="#2f2f35" Padding="4,2" FontSize="10" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Ages}" BorderThickness="1"/>
+        </StackPanel>
         <TextBlock Grid.Row="15" Grid.Column="0" Text="Mttv 83. §" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-        <ComboBox Grid.Row="15" Grid.Column="1" ItemsSource="{Binding MttvItems}" SelectedItem="{Binding Mttv}" Background="#2f2f35" Padding="4,2" FontSize="10"/>
+        <StackPanel Grid.Row="15" Grid.Column="1" Spacing="2">
+          <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Mttv}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Mttv}"/>
+          <ComboBox x:Name="MamMttvComboBox" ItemsSource="{Binding MttvItems}" SelectedItem="{Binding Mttv}" Background="#2f2f35" Padding="4,2" FontSize="10" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Mttv}" BorderThickness="1"/>
+        </StackPanel>
         <TextBlock Grid.Row="16" Grid.Column="0" Text="Own production" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-        <ComboBox Grid.Row="16" Grid.Column="1" ItemsSource="{Binding OwnProductionItems}" SelectedItem="{Binding OwnProduction}" Background="#2f2f35" Padding="4,2" FontSize="10"/>
+        <StackPanel Grid.Row="16" Grid.Column="1" Spacing="2">
+          <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=OwnProduction}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=OwnProduction}"/>
+          <ComboBox x:Name="MamOwnProductionComboBox" ItemsSource="{Binding OwnProductionItems}" SelectedItem="{Binding OwnProduction}" Background="#2f2f35" Padding="4,2" FontSize="10" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=OwnProduction}" BorderThickness="1"/>
+        </StackPanel>
         <TextBlock Grid.Row="17" Grid.Column="0" Text="Public media" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
         <ComboBox Grid.Row="17" Grid.Column="1" ItemsSource="{Binding PublicMediaItems}" SelectedItem="{Binding PublicMedia}" Background="#2f2f35" Padding="4,2" FontSize="10"/>
         <TextBlock Grid.Row="18" Grid.Column="0" Text="Length / Format" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-        <StackPanel Grid.Row="18" Grid.Column="1" Orientation="Horizontal" Spacing="8">
-          <TextBox Text="{Binding Length}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" Width="60"/>
-          <TextBox Text="{Binding Format}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" Width="100"/>
+        <StackPanel Grid.Row="18" Grid.Column="1" Spacing="2">
+          <TextBlock Text="{Binding LengthValidationMessage}" Foreground="#e05555" FontSize="9" IsVisible="{Binding HasLengthValidationMessage}"/>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBox x:Name="MamLengthTextBox" Text="{Binding Length}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" Width="60" BorderBrush="{Binding LengthBorderBrush}" BorderThickness="1"/>
+            <TextBox Text="{Binding Format}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" Width="100"/>
+          </StackPanel>
         </StackPanel>
         <TextBlock Grid.Row="19" Grid.Column="0" Text="Path" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-        <StackPanel Grid.Row="19" Grid.Column="1" Orientation="Horizontal" Spacing="4">
-          <TextBox x:Name="MamPathTextBox" Text="{Binding Path}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" HorizontalAlignment="Stretch"/>
-          <Button Content="Import" Background="#2f2f35" Foreground="#e8e8ec" Padding="6,2" FontSize="10" Click="ImportPath_OnClick"/>
+        <StackPanel Grid.Row="19" Grid.Column="1" Spacing="2">
+          <TextBlock Text="{Binding PathValidationMessage}" Foreground="#e05555" FontSize="9" IsVisible="{Binding HasPathValidationMessage}"/>
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <TextBox x:Name="MamPathTextBox" Text="{Binding Path}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" HorizontalAlignment="Stretch" BorderBrush="{Binding PathBorderBrush}" BorderThickness="1"/>
+            <Button Content="Import" Background="#2f2f35" Foreground="#e8e8ec" Padding="6,2" FontSize="10" Click="ImportPath_OnClick"/>
+          </StackPanel>
         </StackPanel>
+        <!-- Jingle Intro (visible only when SoundType = Jingles) -->
+        <TextBlock Grid.Row="20" Grid.Column="0" Text="Intro" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"
+                   IsVisible="{Binding ShowJingleIntroField}"/>
+        <StackPanel Grid.Row="20" Grid.Column="1" Spacing="2" IsVisible="{Binding ShowJingleIntroField}">
+          <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=JingleIntro}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=JingleIntro}"/>
+          <TextBox x:Name="MamJingleIntroTextBox" Text="{Binding JingleIntro}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=JingleIntro}" BorderThickness="1"/>
+        </StackPanel>
+        <!-- CLX composition (visible only when SoundType = CLX) -->
+        <TextBlock Grid.Row="21" Grid.Column="0" Text="Opener" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"
+                   IsVisible="{Binding ShowCLXCompositionFields}"/>
+        <TextBox Grid.Row="21" Grid.Column="1" Text="{Binding ClxOpener}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"
+                 IsVisible="{Binding ShowCLXCompositionFields}"/>
+        <TextBlock Grid.Row="22" Grid.Column="0" Text="Bed / Loop" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"
+                   IsVisible="{Binding ShowCLXCompositionFields}"/>
+        <TextBox Grid.Row="22" Grid.Column="1" Text="{Binding ClxBedLoop}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"
+                 IsVisible="{Binding ShowCLXCompositionFields}"/>
+        <TextBlock Grid.Row="23" Grid.Column="0" Text="Vish" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"
+                   IsVisible="{Binding ShowCLXCompositionFields}"/>
+        <TextBox Grid.Row="23" Grid.Column="1" Text="{Binding ClxVish}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"
+                 IsVisible="{Binding ShowCLXCompositionFields}"/>
+        <TextBlock Grid.Row="24" Grid.Column="0" Text="Closer" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"
+                   IsVisible="{Binding ShowCLXCompositionFields}"/>
+        <TextBox Grid.Row="24" Grid.Column="1" Text="{Binding ClxCloser}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"
+                 IsVisible="{Binding ShowCLXCompositionFields}"/>
+        <Border Grid.Row="1" Grid.RowSpan="19" Grid.Column="0" Grid.ColumnSpan="2"
+                IsVisible="{Binding IsOnlyTitleEditableMode}" Background="#00000000"/>
       </Grid>
 
       <!-- Col 1: Properties tab (visible when ActiveTab = Properties) — 2 columns, balanced and viewable -->
@@ -142,17 +222,23 @@
             <TextBlock Text="General" Foreground="#d4d4d4" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4"/>
             <Grid ColumnDefinitions="90,*" RowDefinitions="Auto,Auto" RowSpacing="4" ColumnSpacing="8">
               <TextBlock Grid.Row="0" Grid.Column="0" Text="Highlight" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-              <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding HighlightItems}" SelectedItem="{Binding Highlight}" Background="#2f2f35" Padding="4,2" FontSize="10" MinWidth="120"/>
+              <StackPanel Grid.Row="0" Grid.Column="1" Spacing="2">
+                <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Highlight}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Highlight}"/>
+                <ComboBox x:Name="MamHighlightComboBox" ItemsSource="{Binding HighlightItems}" SelectedItem="{Binding Highlight}" Background="#2f2f35" Padding="4,2" FontSize="10" MinWidth="120" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Highlight}" BorderThickness="1"/>
+              </StackPanel>
               <TextBlock Grid.Row="1" Grid.Column="0" Text="Fit" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-              <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="4">
-                <TextBox Text="{Binding Fit}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" Width="60"/>
-                <ComboBox ItemsSource="{Binding FitItems}" SelectedItem="{Binding Fit}" Background="#2f2f35" Padding="4,2" FontSize="10" Width="80"/>
+              <StackPanel Grid.Row="1" Grid.Column="1" Spacing="2">
+                <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Fit}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Fit}"/>
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <TextBox x:Name="MamFitTextBox" Text="{Binding Fit}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" Width="60" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Fit}" BorderThickness="1"/>
+                  <ComboBox ItemsSource="{Binding FitItems}" SelectedItem="{Binding Fit}" Background="#2f2f35" Padding="4,2" FontSize="10" Width="80"/>
+                </StackPanel>
               </StackPanel>
             </Grid>
             <Grid ColumnDefinitions="90,*" RowDefinitions="Auto" RowSpacing="4" ColumnSpacing="8">
               <TextBlock Grid.Row="0" Grid.Column="0" Text="Tempo" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
               <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="4">
-                <Button Content="..." Background="#2f2f35" Foreground="#e8e8ec" Padding="6,2" FontSize="10" Command="{Binding OpenTempoPickerCommand}"/>
+                <Button Content="..." Background="#2f2f35" Foreground="#e8e8ec" Padding="6,2" FontSize="10" Command="{Binding OpenTempoPickerCommand}" IsEnabled="{Binding AreExtendedSongFieldsEnabled}" IsVisible="{Binding AreExtendedSongFieldsEnabled}"/>
                 <TextBox Text="{Binding PropertiesTempoDisplay}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" MinWidth="100" IsReadOnly="True"/>
               </StackPanel>
             </Grid>
@@ -179,7 +265,10 @@
                   <TextBlock Grid.Row="0" Grid.Column="2" Text="total" Foreground="#a8a8b2" FontSize="10" VerticalAlignment="Center" Margin="0,0,8,0"/>
                   <TextBox Grid.Row="0" Grid.Column="3" Text="{Binding CueTotal}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" Width="90"/>
                   <TextBlock Grid.Row="1" Grid.Column="0" Text="intro" Foreground="#a8a8b2" FontSize="10" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                  <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding CueIntro}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" Width="90"/>
+                  <StackPanel Grid.Row="1" Grid.Column="1" Spacing="2">
+                    <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=CueIntro}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=CueIntro}"/>
+                    <TextBox x:Name="MamCueIntroTextBox" Text="{Binding CueIntro}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" Width="90" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=CueIntro}" BorderThickness="1"/>
+                  </StackPanel>
                   <TextBlock Grid.Row="1" Grid.Column="2" Text="volume" Foreground="#a8a8b2" FontSize="10" VerticalAlignment="Center" Margin="0,0,8,0"/>
                   <NumericUpDown Grid.Row="1" Grid.Column="3" Value="{Binding CueVolume}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" Width="90" Minimum="0" Maximum="100"/>
                   <TextBlock Grid.Row="2" Grid.Column="0" Text="next" Foreground="#a8a8b2" FontSize="10" VerticalAlignment="Center" Margin="0,0,8,0"/>
@@ -253,27 +342,40 @@
           <Grid Grid.Row="0" ColumnDefinitions="*,12,*" RowDefinitions="*" ColumnSpacing="0" Margin="0,0,0,12">
             <StackPanel Grid.Column="0">
               <TextBlock Text="Text" Foreground="#d4d4d4" FontSize="10" Margin="0,0,0,4"/>
-              <TextBox Text="{Binding ContentText}" Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" FontSize="10"
-                       AcceptsReturn="True" TextWrapping="Wrap" MinHeight="140" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+              <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ContentText}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ContentText}"/>
+              <TextBox x:Name="MamContentTextTextBox" Text="{Binding ContentText}" Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" FontSize="10"
+                       AcceptsReturn="True" TextWrapping="Wrap" MinHeight="140" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ContentText}" BorderThickness="1"/>
             </StackPanel>
             <StackPanel Grid.Column="2" Spacing="8">
               <Grid ColumnDefinitions="80,*" RowDefinitions="Auto" RowSpacing="4" ColumnSpacing="8">
                 <TextBlock Grid.Column="0" Text="Genre" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-                <TextBox Grid.Column="1" Text="{Binding ContentGenre}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+                <StackPanel Grid.Column="1" Spacing="2">
+                  <TextBlock Text="{Binding GenreValidationMessage}" Foreground="#e05555" FontSize="9" IsVisible="{Binding HasGenreValidationMessage}"/>
+                  <TextBox x:Name="MamContentGenreTextBox" Text="{Binding ContentGenre}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" BorderBrush="{Binding GenreBorderBrush}" BorderThickness="1"/>
+                </StackPanel>
               </Grid>
               <Grid ColumnDefinitions="80,*" RowDefinitions="Auto" RowSpacing="4" ColumnSpacing="8">
                 <TextBlock Grid.Column="0" Text="Keywords" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-                <TextBox Grid.Column="1" Text="{Binding ContentKeywords}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"
-                         AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48"/>
+                <StackPanel Grid.Column="1" Spacing="2">
+                  <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ContentKeywords}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ContentKeywords}"/>
+                  <TextBox x:Name="MamContentKeywordsTextBox" Text="{Binding ContentKeywords}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"
+                           AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ContentKeywords}" BorderThickness="1"/>
+                </StackPanel>
               </Grid>
               <Grid ColumnDefinitions="80,*" RowDefinitions="Auto" RowSpacing="4" ColumnSpacing="8">
                 <TextBlock Grid.Column="0" Text="Short info" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-                <TextBox Grid.Column="1" Text="{Binding ContentShortInfo}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+                <StackPanel Grid.Column="1" Spacing="2">
+                  <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ContentShortInfo}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ContentShortInfo}"/>
+                  <TextBox x:Name="MamContentShortInfoTextBox" Text="{Binding ContentShortInfo}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ContentShortInfo}" BorderThickness="1"/>
+                </StackPanel>
               </Grid>
               <Grid ColumnDefinitions="80,*" RowDefinitions="*" RowSpacing="4" ColumnSpacing="8">
                 <TextBlock Grid.Column="0" Text="Description" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Top" Margin="0,6,0,0"/>
-                <TextBox Grid.Column="1" Text="{Binding ContentDescription}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"
-                         AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80"/>
+                <StackPanel Grid.Column="1" Spacing="2">
+                  <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ContentDescription}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ContentDescription}"/>
+                  <TextBox x:Name="MamContentDescriptionTextBox" Text="{Binding ContentDescription}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"
+                           AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ContentDescription}" BorderThickness="1"/>
+                </StackPanel>
               </Grid>
             </StackPanel>
           </Grid>
@@ -284,7 +386,7 @@
               <Border Background="#252529" BorderBrush="#3d3d44" BorderThickness="1" Padding="8" CornerRadius="2" MinHeight="100">
                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6">
                   <Border Background="#1e1e1e" MinWidth="100" MinHeight="80" CornerRadius="2"/>
-                  <Button Content="..." Background="#2f2f35" Foreground="#e8e8ec" Padding="6,2" FontSize="10" Command="{Binding OpenOnlinePictureCommand}" HorizontalAlignment="Center"/>
+                  <Button Content="..." Background="#2f2f35" Foreground="#e8e8ec" Padding="6,2" FontSize="10" Command="{Binding OpenOnlinePictureCommand}" HorizontalAlignment="Center" IsEnabled="{Binding AreExtendedSongFieldsEnabled}" IsVisible="{Binding AreExtendedSongFieldsEnabled}"/>
                 </StackPanel>
               </Border>
             </StackPanel>
@@ -297,7 +399,7 @@
                   </Border>
                   <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
                     <Border Width="10" Height="10" Background="#5ab86c" CornerRadius="2"/>
-                    <Button Content="..." Background="#2f2f35" Foreground="#e8e8ec" Padding="6,2" FontSize="10" Command="{Binding OpenFirstPerformerPictureCommand}"/>
+                    <Button Content="..." Background="#2f2f35" Foreground="#e8e8ec" Padding="6,2" FontSize="10" Command="{Binding OpenFirstPerformerPictureCommand}" IsEnabled="{Binding AreExtendedSongFieldsEnabled}" IsVisible="{Binding AreExtendedSongFieldsEnabled}"/>
                   </StackPanel>
                 </StackPanel>
               </Border>
@@ -311,7 +413,7 @@
                   </Border>
                   <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
                     <Border Width="10" Height="10" Background="#5ab86c" CornerRadius="2"/>
-                    <Button Content="..." Background="#2f2f35" Foreground="#e8e8ec" Padding="6,2" FontSize="10" Command="{Binding OpenSongSinglePictureCommand}"/>
+                    <Button Content="..." Background="#2f2f35" Foreground="#e8e8ec" Padding="6,2" FontSize="10" Command="{Binding OpenSongSinglePictureCommand}" IsEnabled="{Binding AreExtendedSongFieldsEnabled}" IsVisible="{Binding AreExtendedSongFieldsEnabled}"/>
                   </StackPanel>
                 </StackPanel>
               </Border>
@@ -326,7 +428,10 @@
           <StackPanel Grid.Column="0" Spacing="8" HorizontalAlignment="Stretch" VerticalAlignment="Top">
             <Grid ColumnDefinitions="120,*" RowDefinitions="Auto" RowSpacing="4" ColumnSpacing="8">
               <TextBlock Grid.Column="0" Text="featuring" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-              <TextBox Grid.Column="1" Text="{Binding ScsFeaturing}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+              <StackPanel Grid.Column="1" Spacing="2">
+                <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ScsFeaturing}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ScsFeaturing}"/>
+                <TextBox x:Name="MamScsFeaturingTextBox" Text="{Binding ScsFeaturing}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ScsFeaturing}" BorderThickness="1"/>
+              </StackPanel>
             </Grid>
             <Grid ColumnDefinitions="120,*" RowDefinitions="Auto" RowSpacing="4" ColumnSpacing="8">
               <TextBlock Grid.Column="0" Text="featuring biographical data" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Top" Margin="0,6,0,0"/>
@@ -335,11 +440,17 @@
             </Grid>
             <Grid ColumnDefinitions="120,*" RowDefinitions="Auto" RowSpacing="4" ColumnSpacing="8">
               <TextBlock Grid.Column="0" Text="featuring role" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-              <TextBox Grid.Column="1" Text="{Binding ScsFeaturingRole}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+              <StackPanel Grid.Column="1" Spacing="2">
+                <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ScsFeaturingRole}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ScsFeaturingRole}"/>
+                <TextBox x:Name="MamScsFeaturingRoleTextBox" Text="{Binding ScsFeaturingRole}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ScsFeaturingRole}" BorderThickness="1"/>
+              </StackPanel>
             </Grid>
             <Grid ColumnDefinitions="120,*" RowDefinitions="Auto" RowSpacing="4" ColumnSpacing="8">
               <TextBlock Grid.Column="0" Text="Editor" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-              <TextBox Grid.Column="1" Text="{Binding ScsEditor}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+              <StackPanel Grid.Column="1" Spacing="2">
+                <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ScsEditor}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ScsEditor}"/>
+                <TextBox x:Name="MamScsEditorTextBox" Text="{Binding ScsEditor}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ScsEditor}" BorderThickness="1"/>
+              </StackPanel>
             </Grid>
             <Grid ColumnDefinitions="120,*" RowDefinitions="Auto" RowSpacing="4" ColumnSpacing="8">
               <TextBlock Grid.Column="0" Text="Editor 2" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
@@ -348,8 +459,9 @@
           </StackPanel>
           <StackPanel Grid.Column="2" Spacing="6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
             <TextBlock Text="Cast" Foreground="#d4d4d4" FontSize="10" Margin="0,0,0,4"/>
-            <TextBox Text="{Binding ScsCast}" Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" FontSize="10"
-                     AcceptsReturn="True" TextWrapping="Wrap" MinHeight="200" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+            <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ScsCast}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ScsCast}"/>
+            <TextBox x:Name="MamScsCastTextBox" Text="{Binding ScsCast}" Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" FontSize="10"
+                     AcceptsReturn="True" TextWrapping="Wrap" MinHeight="200" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ScsCast}" BorderThickness="1"/>
           </StackPanel>
         </Grid>
       </ScrollViewer>
@@ -361,13 +473,25 @@
             <TextBlock Text="Recording" Foreground="#e8e8ec" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4"/>
             <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
               <TextBlock Grid.Row="0" Grid.Column="0" Text="Time" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-              <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding RecordingTime}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+              <StackPanel Grid.Row="0" Grid.Column="1" Spacing="2">
+                <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=RecordingTime}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=RecordingTime}"/>
+                <TextBox x:Name="MamRecordingTimeTextBox" Text="{Binding RecordingTime}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=RecordingTime}" BorderThickness="1"/>
+              </StackPanel>
               <TextBlock Grid.Row="1" Grid.Column="0" Text="Place of recording" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-              <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding PlaceOfRecording}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+              <StackPanel Grid.Row="1" Grid.Column="1" Spacing="2">
+                <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=PlaceOfRecording}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=PlaceOfRecording}"/>
+                <TextBox x:Name="MamPlaceOfRecordingTextBox" Text="{Binding PlaceOfRecording}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=PlaceOfRecording}" BorderThickness="1"/>
+              </StackPanel>
               <TextBlock Grid.Row="2" Grid.Column="0" Text="Mode of recording" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-              <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding ModeOfRecording}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+              <StackPanel Grid.Row="2" Grid.Column="1" Spacing="2">
+                <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ModeOfRecording}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ModeOfRecording}"/>
+                <TextBox x:Name="MamModeOfRecordingTextBox" Text="{Binding ModeOfRecording}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ModeOfRecording}" BorderThickness="1"/>
+              </StackPanel>
               <TextBlock Grid.Row="3" Grid.Column="0" Text="Digitalizer" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-              <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Digitalizer}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+              <StackPanel Grid.Row="3" Grid.Column="1" Spacing="2">
+                <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Digitalizer}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Digitalizer}"/>
+                <TextBox x:Name="MamDigitalizerTextBox" Text="{Binding Digitalizer}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Digitalizer}" BorderThickness="1"/>
+              </StackPanel>
             </Grid>
             <TextBlock Text="Modify" Foreground="#a8a8b2" FontSize="10" FontWeight="SemiBold" Margin="0,8,0,2"/>
             <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
@@ -382,9 +506,15 @@
             </Grid>
             <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
               <TextBlock Grid.Row="0" Grid.Column="0" Text="Source" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-              <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Source}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+              <StackPanel Grid.Row="0" Grid.Column="1" Spacing="2">
+                <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Source}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Source}"/>
+                <TextBox x:Name="MamSourceTextBox" Text="{Binding Source}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Source}" BorderThickness="1"/>
+              </StackPanel>
               <TextBlock Grid.Row="1" Grid.Column="0" Text="Media" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-              <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Media}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+              <StackPanel Grid.Row="1" Grid.Column="1" Spacing="2">
+                <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Media}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Media}"/>
+                <TextBox x:Name="MamMediaTextBox" Text="{Binding Media}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Media}" BorderThickness="1"/>
+              </StackPanel>
               <TextBlock Grid.Row="2" Grid.Column="0" Text="Quality" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
               <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Quality}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
               <TextBlock Grid.Row="3" Grid.Column="0" Text="MFN identifier" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
@@ -432,13 +562,22 @@
           <StackPanel Grid.Column="0" Spacing="8" HorizontalAlignment="Stretch" VerticalAlignment="Top">
             <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
               <TextBlock Grid.Row="0" Grid.Column="0" Text="First OnAir date" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-              <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding FirstOnAirDate}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+              <StackPanel Grid.Row="0" Grid.Column="1" Spacing="2">
+                <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=FirstOnAirDate}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=FirstOnAirDate}"/>
+                <TextBox x:Name="MamFirstOnAirDateTextBox" Text="{Binding FirstOnAirDate}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=FirstOnAirDate}" BorderThickness="1"/>
+              </StackPanel>
               <TextBlock Grid.Row="1" Grid.Column="0" Text="First OnAir time" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-              <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding FirstOnAirTime}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+              <StackPanel Grid.Row="1" Grid.Column="1" Spacing="2">
+                <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=FirstOnAirTime}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=FirstOnAirTime}"/>
+                <TextBox x:Name="MamFirstOnAirTimeTextBox" Text="{Binding FirstOnAirTime}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=FirstOnAirTime}" BorderThickness="1"/>
+              </StackPanel>
               <TextBlock Grid.Row="2" Grid.Column="0" Text="First OnAir radio" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
               <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding FirstOnAirRadio}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
               <TextBlock Grid.Row="3" Grid.Column="0" Text="Last OnAir date" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-              <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding LastOnAirDate}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+              <StackPanel Grid.Row="3" Grid.Column="1" Spacing="2">
+                <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=LastOnAirDate}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=LastOnAirDate}"/>
+                <TextBox x:Name="MamLastOnAirDateTextBox" Text="{Binding LastOnAirDate}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=LastOnAirDate}" BorderThickness="1"/>
+              </StackPanel>
               <TextBlock Grid.Row="4" Grid.Column="0" Text="Last OnAir time" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
               <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding LastOnAirTime}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
               <TextBlock Grid.Row="5" Grid.Column="0" Text="Last OnAir radio" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
@@ -464,13 +603,22 @@
           <StackPanel Grid.Column="0" Grid.ColumnSpan="3" Spacing="8" HorizontalAlignment="Stretch" VerticalAlignment="Top" MaxWidth="400">
             <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
               <TextBlock Grid.Row="0" Grid.Column="0" Text="Connection type" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-              <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding ConnectionType}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" HorizontalAlignment="Stretch"/>
+              <StackPanel Grid.Row="0" Grid.Column="1" Spacing="2">
+                <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ConnectionType}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ConnectionType}"/>
+                <TextBox x:Name="MamConnectionTypeTextBox" Text="{Binding ConnectionType}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" HorizontalAlignment="Stretch" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ConnectionType}" BorderThickness="1"/>
+              </StackPanel>
               <TextBlock Grid.Row="1" Grid.Column="0" Text="Origins" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-              <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Origins}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" HorizontalAlignment="Stretch"/>
+              <StackPanel Grid.Row="1" Grid.Column="1" Spacing="2">
+                <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Origins}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Origins}"/>
+                <TextBox x:Name="MamOriginsTextBox" Text="{Binding Origins}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" HorizontalAlignment="Stretch" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Origins}" BorderThickness="1"/>
+              </StackPanel>
               <TextBlock Grid.Row="2" Grid.Column="0" Text="Origins time" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
               <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding OriginsTime}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" HorizontalAlignment="Stretch"/>
               <TextBlock Grid.Row="3" Grid.Column="0" Text="Rights" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-              <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Rights}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" HorizontalAlignment="Stretch"/>
+              <StackPanel Grid.Row="3" Grid.Column="1" Spacing="2">
+                <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Rights}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Rights}"/>
+                <TextBox x:Name="MamRightsTextBox" Text="{Binding Rights}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" HorizontalAlignment="Stretch" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Rights}" BorderThickness="1"/>
+              </StackPanel>
               <TextBlock Grid.Row="4" Grid.Column="0" Text="Internal rights" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
               <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding InternalRights}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" HorizontalAlignment="Stretch"/>
               <TextBlock Grid.Row="5" Grid.Column="0" Text="External rights" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
@@ -486,10 +634,16 @@
           <StackPanel Grid.Column="0" Grid.ColumnSpan="3" Spacing="8" HorizontalAlignment="Stretch" VerticalAlignment="Top" MaxWidth="600">
             <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto" RowSpacing="4" ColumnSpacing="8">
               <TextBlock Grid.Row="0" Grid.Column="0" Text="Provys ID" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-              <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding ProvysId}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" HorizontalAlignment="Stretch"/>
+              <StackPanel Grid.Row="0" Grid.Column="1" Spacing="2">
+                <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ProvysId}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ProvysId}"/>
+                <TextBox x:Name="MamProvysIdTextBox" Text="{Binding ProvysId}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" HorizontalAlignment="Stretch" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ProvysId}" BorderThickness="1"/>
+              </StackPanel>
               <TextBlock Grid.Row="1" Grid.Column="0" Text="Additional information" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Top" Margin="0,6,0,0"/>
-              <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ProvysAdditionalInfo}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"
-                       AcceptsReturn="True" TextWrapping="Wrap" MinHeight="120" HorizontalAlignment="Stretch"/>
+              <StackPanel Grid.Row="1" Grid.Column="1" Spacing="2">
+                <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ProvysAdditionalInfo}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ProvysAdditionalInfo}"/>
+                <TextBox x:Name="MamProvysAdditionalInfoTextBox" Text="{Binding ProvysAdditionalInfo}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"
+                         AcceptsReturn="True" TextWrapping="Wrap" MinHeight="120" HorizontalAlignment="Stretch" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ProvysAdditionalInfo}" BorderThickness="1"/>
+              </StackPanel>
             </Grid>
           </StackPanel>
         </Grid>
@@ -514,8 +668,8 @@
                 <TextBlock Grid.Row="0" Grid.Column="5" Text="Performer max. fre" Foreground="#a8a8b2" FontSize="10" Margin="2"/>
                 <TextBlock Grid.Row="0" Grid.Column="6" Text="Deviation from yes" Foreground="#a8a8b2" FontSize="10" Margin="2"/>
                 <TextBlock Grid.Row="0" Grid.Column="7" Text="Radio station" Foreground="#a8a8b2" FontSize="10" Margin="2"/>
-                <ItemsControl Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="8" ItemsSource="{Binding CategoryRows}" Margin="0,4,0,0">
-                  <ItemsControl.ItemTemplate>
+                <ListBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="8" ItemsSource="{Binding CategoryRows}" SelectedItem="{Binding SelectedCategoryRow}" BorderThickness="0" Background="Transparent" Padding="0" Margin="0,4,0,0">
+                  <ListBox.ItemTemplate>
                     <DataTemplate>
                       <Grid ColumnDefinitions="24,120,80,50,100,100,90,Auto" Margin="0,0,0,2">
                         <Border Grid.Column="0" Width="16" Height="16" CornerRadius="2" Background="{Binding ColorHex, Converter={StaticResource HexToBrushConverter}}" Margin="2"/>
@@ -528,8 +682,8 @@
                         <TextBlock Grid.Column="7" Text="{Binding RadioStation}" Foreground="#e8e8ec" FontSize="10" VerticalAlignment="Center" Margin="2"/>
                       </Grid>
                     </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                  </ListBox.ItemTemplate>
+                </ListBox>
               </Grid>
             </ScrollViewer>
           </Border>
@@ -558,8 +712,8 @@
                 <TextBlock Grid.Row="0" Grid.Column="3" Text="Törlés helye" Foreground="#a8a8b2" FontSize="10" Margin="2"/>
                 <TextBlock Grid.Row="0" Grid.Column="4" Text="Mode of delete" Foreground="#a8a8b2" FontSize="10" Margin="2"/>
                 <TextBlock Grid.Row="0" Grid.Column="5" Text="Felhasználó (User)" Foreground="#a8a8b2" FontSize="10" Margin="2"/>
-                <ItemsControl Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="6" ItemsSource="{Binding TrashRows}" Margin="0,4,0,0">
-                  <ItemsControl.ItemTemplate>
+                <ListBox Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="6" ItemsSource="{Binding TrashRows}" SelectedItem="{Binding SelectedTrashRow}" BorderThickness="0" Background="Transparent" Padding="0" Margin="0,4,0,0">
+                  <ListBox.ItemTemplate>
                     <DataTemplate>
                       <Grid ColumnDefinitions="80,*,100,100,180,Auto" Margin="0,0,0,2">
                         <TextBlock Grid.Column="0" Text="{Binding IdSong}" Foreground="#e8e8ec" FontSize="10" VerticalAlignment="Center" Margin="2"/>
@@ -570,8 +724,8 @@
                         <TextBlock Grid.Column="5" Text="{Binding User}" Foreground="#e8e8ec" FontSize="10" VerticalAlignment="Center" Margin="2"/>
                       </Grid>
                     </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                  </ListBox.ItemTemplate>
+                </ListBox>
               </Grid>
             </ScrollViewer>
           </Border>
@@ -588,7 +742,10 @@
       <!-- Col 3: Performers and authors (visible only when Basic data tab active) -->
       <Grid Grid.Column="3" IsVisible="{Binding ShowPerformersColumn}" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="2" ColumnDefinitions="100,*">
         <TextBlock Grid.Row="0" Grid.Column="0" Text="Performer" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-        <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding PerformerItems}" SelectedItem="{Binding Performer}" Background="#2f2f35" Padding="4,2" FontSize="10"/>
+        <StackPanel Grid.Row="0" Grid.Column="1" Spacing="2">
+          <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Performer}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Performer}"/>
+          <ComboBox x:Name="MamPerformerComboBox" IsEditable="True" ItemsSource="{Binding PerformerItems}" SelectedItem="{Binding Performer}" Text="{Binding Performer}" Background="#2f2f35" Padding="4,2" FontSize="10" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Performer}" BorderThickness="1"/>
+        </StackPanel>
         <TextBlock Grid.Row="1" Grid.Column="0" Text="Performer 2" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
         <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="4">
           <ComboBox ItemsSource="{Binding PerformerPrefixItems}" SelectedItem="{Binding Performer2Prefix}" Background="#2f2f35" Padding="4,2" FontSize="10" Width="60"/>
@@ -608,9 +765,15 @@
         <TextBlock Grid.Row="6" Grid.Column="0" Text="Track Nr" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
         <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding TrackNr}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
         <TextBlock Grid.Row="7" Grid.Column="0" Text="Publisher" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-        <ComboBox Grid.Row="7" Grid.Column="1" ItemsSource="{Binding PublisherItems}" SelectedItem="{Binding Publisher}" Background="#2f2f35" Padding="4,2" FontSize="10"/>
+        <StackPanel Grid.Row="7" Grid.Column="1" Spacing="2">
+          <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Publisher}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Publisher}"/>
+          <ComboBox x:Name="MamPublisherComboBox" ItemsSource="{Binding PublisherItems}" SelectedItem="{Binding Publisher}" Background="#2f2f35" Padding="4,2" FontSize="10" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Publisher}" BorderThickness="1"/>
+        </StackPanel>
         <TextBlock Grid.Row="8" Grid.Column="0" Text="Author 1" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-        <ComboBox Grid.Row="8" Grid.Column="1" ItemsSource="{Binding AuthorItems}" SelectedItem="{Binding Author1}" Background="#2f2f35" Padding="4,2" FontSize="10"/>
+        <StackPanel Grid.Row="8" Grid.Column="1" Spacing="2">
+          <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Author1}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Author1}"/>
+          <ComboBox x:Name="MamAuthor1ComboBox" ItemsSource="{Binding AuthorItems}" SelectedItem="{Binding Author1}" Background="#2f2f35" Padding="4,2" FontSize="10" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=Author1}" BorderThickness="1"/>
+        </StackPanel>
         <TextBlock Grid.Row="9" Grid.Column="0" Text="Author 2" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
         <TextBox Grid.Row="9" Grid.Column="1" Text="{Binding Author2}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
         <TextBlock Grid.Row="10" Grid.Column="0" Text="Author 3" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
@@ -620,7 +783,10 @@
         <TextBlock Grid.Row="12" Grid.Column="0" Text="Author role" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
         <TextBox Grid.Row="12" Grid.Column="1" Text="{Binding AuthorRole}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
         <TextBlock Grid.Row="13" Grid.Column="0" Text="Short info" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
-        <TextBox Grid.Row="13" Grid.Column="1" Text="{Binding ShortInfo}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+        <StackPanel Grid.Row="13" Grid.Column="1" Spacing="2">
+          <TextBlock Text="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ShortInfo}" Foreground="#e05555" FontSize="9" IsVisible="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ShortInfo}"/>
+          <TextBox x:Name="MamShortInfoTextBox" Text="{Binding ShortInfo}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" BorderBrush="{Binding ValidationState, Converter={StaticResource FieldValidationConverter}, ConverterParameter=ShortInfo}" BorderThickness="1"/>
+        </StackPanel>
         <TextBlock Grid.Row="14" Grid.Column="0" Text="First / Last day" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
         <StackPanel Grid.Row="14" Grid.Column="1" Orientation="Horizontal" Spacing="8">
           <TextBox Text="{Binding FirstDay}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10" Width="90"/>
@@ -628,13 +794,15 @@
         </StackPanel>
         <TextBlock Grid.Row="15" Grid.Column="0" Text="Deleted on" Foreground="#d4d4d4" FontSize="10" VerticalAlignment="Center"/>
         <TextBox Grid.Row="15" Grid.Column="1" Text="{Binding DeletedOn}" Background="#2f2f35" Foreground="#e8e8ec" Padding="4,3" FontSize="10"/>
+        <Border Grid.Row="0" Grid.RowSpan="16" Grid.Column="0" Grid.ColumnSpan="2"
+                IsVisible="{Binding IsOnlyTitleEditableMode}" Background="#00000000"/>
     </Grid>
   </Grid>
 
     <!-- Waveform panel (visible when Path is set, e.g. after New song import) -->
-    <Border Grid.Row="2" Grid.Column="0" IsVisible="{Binding ShowWaveformPanel}" Background="#1a1a1e" BorderBrush="#3d3d44" BorderThickness="0,1,0,0" Padding="8,6">
+    <Border Grid.Row="2" Grid.Column="0" IsVisible="{Binding ShowWaveformPanel}" Background="#1a1a1e" BorderBrush="#3d3d44" BorderThickness="0,1,0,0" Padding="6,4">
       <Grid RowDefinitions="*,Auto,Auto" ColumnDefinitions="Auto,*">
-        <Grid Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" x:Name="MamWaveformHost" MinHeight="100" Height="160">
+        <Grid Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" x:Name="MamWaveformHost" MinHeight="70" Height="110">
           <Grid RowDefinitions="*,Auto" ColumnDefinitions="*">
             <Grid Grid.Row="0" Grid.Column="0" x:Name="MamWaveformContainer" Background="#0d0d0f" ClipToBounds="True">
               <ScrollViewer x:Name="MamWaveformScrollViewer" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
@@ -724,7 +892,7 @@
                 </StackPanel>
               </Border>
             </Grid>
-            <Canvas Grid.Row="1" Height="18" Margin="0,4,0,0" ClipToBounds="True" x:Name="MamTimelineCanvas">
+            <Canvas Grid.Row="1" Height="14" Margin="0,2,0,0" ClipToBounds="True" x:Name="MamTimelineCanvas">
               <ItemsControl ItemsSource="{Binding WaveformTimelineTicks}" x:Name="MamTimelineItems">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
@@ -747,7 +915,7 @@
             </Canvas>
           </Grid>
         </Grid>
-        <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal" Spacing="6" Margin="0,4,0,0">
+        <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Horizontal" Spacing="6" Margin="0,2,0,0">
           <Button Content="zoom IN" Command="{Binding WaveformZoomInCommand}" Background="#2f2f35" Foreground="#d95450" Padding="6,2" FontSize="10"/>
           <Button Content="zoom OUT" Command="{Binding WaveformZoomOutCommand}" Background="#2f2f35" Foreground="#d95450" Padding="6,2" FontSize="10"/>
         </StackPanel>
@@ -755,10 +923,10 @@
     </Border>
 
     <!-- Bottom: New song | Edit | Reload | Save | Delete | Close -->
-    <Border Grid.Row="3" Grid.Column="0" Background="#252529" Padding="12,6" BorderBrush="#3d3d44" BorderThickness="0,1,0,0">
+    <Border Grid.Row="3" Grid.Column="0" Background="#2d2d30" Padding="8,4" BorderBrush="#1f1f1f" BorderThickness="1">
       <Grid ColumnDefinitions="*,Auto">
-        <TextBlock Grid.Column="0" Text="{Binding StatusMessage}" Foreground="#a8a8b2" FontSize="11" VerticalAlignment="Center"/>
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+        <TextBlock Grid.Column="0" Text="{Binding StatusMessage}" Foreground="White" VerticalAlignment="Center" Margin="8,0"/>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0">
           <Button Content="New song" Background="#5b9bd5" Foreground="#ffffff" Padding="10,6" FontSize="10"
                   Command="{Binding NewSongCommand}" ToolTip.Tip="Create new song"/>
           <Button Content="Edit" Background="#5b9bd5" Foreground="#ffffff" Padding="10,6" FontSize="10"

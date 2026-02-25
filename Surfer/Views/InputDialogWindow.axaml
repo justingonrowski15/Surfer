@@ -1,0 +1,20 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Surfer.Views"
+        x:Class="Surfer.Views.InputDialogWindow"
+        x:DataType="local:InputDialogWindow"
+        Title="{Binding DialogTitle}"
+        Width="380" Height="140" MinWidth="320" MinHeight="120"
+        WindowStartupLocation="CenterOwner"
+        Background="#1c1c1f">
+  <Grid RowDefinitions="Auto,Auto,*" Margin="20,16">
+    <TextBlock Grid.Row="0" Text="{Binding Message}" Foreground="#d4d4d4" FontSize="11" Margin="0,0,0,8"/>
+    <TextBox x:Name="InputTextBox" Grid.Row="1" Text="{Binding InputText, Mode=TwoWay}" Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" FontSize="12" Margin="0,0,0,12"/>
+    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12">
+      <Button Content="OK" Background="#5ab86c" Foreground="#ffffff" Padding="20,6" FontSize="11"
+              Click="OkButton_OnClick"/>
+      <Button Content="Cancel" Background="#2f2f35" Foreground="#e8e8ec" Padding="20,6" FontSize="11"
+              Click="CancelButton_OnClick"/>
+    </StackPanel>
+  </Grid>
+</Window>

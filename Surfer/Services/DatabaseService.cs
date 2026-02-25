@@ -16,6 +16,7 @@ public static class DatabaseService
     private static string _mssqlServer = "localhost";
     private static string _mssqlUser = "SA";
     private static string _mssqlPassword = "NET42SQL99327001!";
+    private static int _connectTimeout = 30;
 
     public static string MssqlServer => _mssqlServer;
     public static string MssqlUser => _mssqlUser;
@@ -49,6 +50,8 @@ public static class DatabaseService
             _mssqlServer = ConfigService.ReadIni(ConfigService.SurferIniPath, "Database", "Server", "localhost");
             _mssqlUser = ConfigService.ReadIni(ConfigService.SurferIniPath, "Database", "User", "SA");
             _mssqlPassword = ConfigService.ReadIni(ConfigService.SurferIniPath, "Database", "Password", "NET42SQL99327001!");
+            var timeoutStr = ConfigService.ReadIni(ConfigService.SurferIniPath, "Database", "ConnectTimeout", "30");
+            _connectTimeout = int.TryParse(timeoutStr, out var t) && t >= 15 && t <= 300 ? t : 30;
         }
         catch (Exception ex)
         {
@@ -70,7 +73,7 @@ public static class DatabaseService
             InitialCatalog = string.IsNullOrWhiteSpace(initialCatalog) ? "master" : initialCatalog,
             Encrypt = false,
             TrustServerCertificate = true,
-            ConnectTimeout = 15,
+            ConnectTimeout = Math.Max(15, Math.Min(300, _connectTimeout)),
             MultipleActiveResultSets = true
         };
         return builder.ConnectionString;

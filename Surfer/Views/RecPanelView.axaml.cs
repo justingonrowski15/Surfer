@@ -3,6 +3,7 @@ using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Surfer.ViewModels;
@@ -24,6 +25,7 @@ public partial class RecPanelView : UserControl
         var vm = new RecPanelViewModel();
         _recVm = vm;
         DataContext = vm;
+        AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
         vm.PropertyChanged += OnRecVmPropertyChanged;
         DetachedFromVisualTree += (_, _) => OnDetached();
         Loaded += OnLoaded;
@@ -187,6 +189,69 @@ public partial class RecPanelView : UserControl
         var newOffset = ratio * extent - diff * viewport;
         newOffset = Math.Clamp(newOffset, 0, Math.Max(0, extent - viewport));
         WaveformScrollViewer.Offset = new Vector(newOffset, 0);
+    }
+
+    private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (_recVm == null) return;
+        if (!e.KeyModifiers.HasFlag(KeyModifiers.Control)) return;
+        if (IsTextInputContext(e.Source)) return;
+
+        var shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+
+        if (e.Key == Key.Z && !shift)
+        {
+            if (_recVm.CanUndoAction)
+            {
+                _ = _recVm.UndoFromShortcutAsync();
+                e.Handled = true;
+            }
+            else
+            {
+                _recVm.StatusMessage = "Nothing to undo. [Ctrl+Z]";
+                e.Handled = true;
+            }
+            return;
+        }
+
+        if (e.Key == Key.S)
+        {
+            if (_recVm.SaveCommand.CanExecute(null))
+            {
+                _ = _recVm.SaveFromShortcutAsync();
+                e.Handled = true;
+            }
+            return;
+        }
+
+        if (e.Key == Key.Y || (e.Key == Key.Z && shift))
+        {
+            if (_recVm.CanRedoAction)
+            {
+                _ = _recVm.RedoFromShortcutAsync();
+                e.Handled = true;
+            }
+            else
+            {
+                _recVm.StatusMessage = "Nothing to redo. [Ctrl+Y]";
+                e.Handled = true;
+            }
+        }
+    }
+
+    private static bool IsTextInputContext(object? source)
+    {
+        if (source is TextBox or AutoCompleteBox)
+            return true;
+        if (source is Visual visual)
+        {
+            foreach (var parent in visual.GetSelfAndVisualAncestors())
+            {
+                if (parent is TextBox or AutoCompleteBox)
+                    return true;
+            }
+        }
+        return false;
     }
 
 }

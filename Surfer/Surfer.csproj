@@ -42,6 +42,7 @@
     <PackageReference Include="ManagedBass.Fx" Version="4.0.2" />
     <PackageReference Include="ManagedBass.Loud" Version="4.0.2" />
     <PackageReference Include="ManagedBass.Mix" Version="4.0.2" />
+    <PackageReference Include="NAudio" Version="2.2.1" />
   </ItemGroup>
 
   <ItemGroup>

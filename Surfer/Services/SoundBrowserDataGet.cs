@@ -397,11 +397,13 @@ public static class SoundBrowserDataGet
     /// </summary>
     public static async Task<(IReadOnlyList<JingleItem> Jingles, string? ErrorMessage)> LoadJinglesAsync(
         long? categoryId = null,
+        int? limit = null,
+        int? offset = null,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            var (jingles, errorMessage) = await D42DataService.LoadJinglesAsync(categoryId, cancellationToken).ConfigureAwait(false);
+            var (jingles, errorMessage) = await D42DataService.LoadJinglesAsync(categoryId, limit, offset, cancellationToken).ConfigureAwait(false);
             if (errorMessage != null)
             {
                 SoundBrowserErrorLog.ErrorLogWrite("ERR", $"SoundBrowser LoadJingles: {errorMessage}");
@@ -474,11 +476,13 @@ public static class SoundBrowserDataGet
     /// </summary>
     public static async Task<(IReadOnlyList<CLXItem> Items, string? ErrorMessage)> LoadCLXItemsAsync(
         long? categoryId,
+        int? limit = null,
+        int? offset = null,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            var (items, errorMessage) = await D42DataService.LoadCLXItemsAsync(categoryId, cancellationToken).ConfigureAwait(false);
+            var (items, errorMessage) = await D42DataService.LoadCLXItemsAsync(categoryId, limit, offset, cancellationToken).ConfigureAwait(false);
             if (errorMessage != null)
             {
                 SoundBrowserErrorLog.ErrorLogWrite("PLAYER - ERR", $"SoundBrowser LoadCLXItems: {errorMessage}");
@@ -552,11 +556,13 @@ public static class SoundBrowserDataGet
     /// </summary>
     public static async Task<(IReadOnlyList<VoiceItem> Items, string? ErrorMessage)> LoadVoiceItemsAsync(
         long? categoryId,
+        int? limit = null,
+        int? offset = null,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            var (items, errorMessage) = await D42DataService.LoadVoiceItemsAsync(categoryId, cancellationToken).ConfigureAwait(false);
+            var (items, errorMessage) = await D42DataService.LoadVoiceItemsAsync(categoryId, limit, offset, cancellationToken).ConfigureAwait(false);
             if (errorMessage != null)
             {
                 SoundBrowserErrorLog.ErrorLogWrite("ERR", $"SoundBrowser LoadVoiceItems: {errorMessage}");

@@ -1,6 +1,7 @@
 
 using System;
 using Microsoft.Data.SqlClient;
+using Surfer.Services;
 
 namespace Surfer.Core.LegacyLogic
 {
@@ -29,20 +30,42 @@ namespace Surfer.Core.LegacyLogic
 
         private static void setLanguageCommon_Hungarian()
         {
-            // TODO: Implement setLanguageCommon_Hungarian
-            throw new NotImplementedException("setLanguageCommon_Hungarian not yet implemented");
+            try
+            {
+                // Use I18nService to set Hungarian language (index 0)
+                I18nService.LanguageIndex = 0;
+            }
+            catch (Exception ex)
+            {
+                ErrorLogWrite("ERR", $"setLanguageCommon_Hungarian: {ex.Message}");
+            }
         }
 
         private static void setLanguageCommon_English()
         {
-            // TODO: Implement setLanguageCommon_English
-            throw new NotImplementedException("setLanguageCommon_English not yet implemented");
+            try
+            {
+                // Use I18nService to set English language (index 1)
+                I18nService.LanguageIndex = 1;
+            }
+            catch (Exception ex)
+            {
+                ErrorLogWrite("ERR", $"setLanguageCommon_English: {ex.Message}");
+            }
         }
 
         private static void ErrorLogWrite(string category, string message)
         {
-            // TODO: Implement ErrorLogWrite
-            throw new NotImplementedException("ErrorLogWrite not yet implemented");
+            try
+            {
+                // Use SoundBrowserErrorLog for error logging
+                SoundBrowserErrorLog.ErrorLogWrite(category, message);
+            }
+            catch
+            {
+                // Last resort: write to console if logging fails
+                Console.WriteLine($"[{category}] {message}");
+            }
         }
     }
 }

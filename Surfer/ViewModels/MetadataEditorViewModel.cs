@@ -3,10 +3,17 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Collections.ObjectModel;
 using System.Threading.Tasks;
+using System.Text.RegularExpressions;
+using System.IO;
+using Avalonia;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ManagedBass;
+using Surfer.Helpers;
 using Surfer.Models;
 using Surfer.Services;
 
@@ -15,26 +22,6 @@ namespace Surfer.ViewModels;
 /// <summary>ViewModel for the metadata editor dialog opened from MAM (Songs, Jingles, CLX, Voice).</summary>
 public partial class MetadataEditorViewModel : ViewModelBase
 {
-    // #region agent log
-    private static void Dbg(string location, string message, object? data, string hypothesisId)
-    {
-        try
-        {
-            var payload = new Dictionary<string, object?>
-            {
-                ["location"] = location,
-                ["message"] = message,
-                ["data"] = data,
-                ["timestamp"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
-                ["hypothesisId"] = hypothesisId
-            };
-            var line = System.Text.Json.JsonSerializer.Serialize(payload) + "\n";
-            System.IO.File.AppendAllText(@"c:\Users\Administrator\Documents\NET\Surfer\.cursor\debug.log", line);
-        }
-        catch { }
-    }
-    // #endregion
-
     /// <summary>Active tab: BasicData, Properties, Content, SCS, Production, OnAir, Connection, Provys, Categories, Trash.</summary>
     [ObservableProperty] private string _activeTab = "BasicData";
 
@@ -197,15 +184,26 @@ public partial class MetadataEditorViewModel : ViewModelBase
     [ObservableProperty] private string _provysId = string.Empty;
     [ObservableProperty] private string _provysAdditionalInfo = string.Empty;
 
+    // ----- CLX composition (MAM dialog only, when editing CLX) -----
+    [ObservableProperty] private string _clxOpener = string.Empty;
+    [ObservableProperty] private string _clxBedLoop = string.Empty;
+    [ObservableProperty] private string _clxVish = string.Empty;
+    [ObservableProperty] private string _clxCloser = string.Empty;
+
+    // ----- Jingle Intro (MAM dialog only, when editing Jingle) -----
+    [ObservableProperty] private string _jingleIntro = "00:00.000";
+
     // ----- Categories tab -----
     [ObservableProperty] private string _categoriesRadioFilter = "All stations";
     [ObservableProperty] private bool _onlyChannelOwnCategories;
     [ObservableProperty] private bool _categoriesKompaktalas;
+    [ObservableProperty] private CategoryRowViewModel? _selectedCategoryRow;
     public ObservableCollection<CategoryRowViewModel> CategoryRows { get; } = new();
 
     // ----- Trash tab -----
     [ObservableProperty] private string _trashRadioFilter = "All stations";
     [ObservableProperty] private bool _trashOnlyOwnCategories;
+    [ObservableProperty] private TrashRowViewModel? _selectedTrashRow;
     public ObservableCollection<TrashRowViewModel> TrashRows { get; } = new();
 
     /// <summary>Empty option shown first in all dropdowns so user can clear selection.</summary>
@@ -219,7 +217,7 @@ public partial class MetadataEditorViewModel : ViewModelBase
     public ObservableCollection<DayFilterRow> DayFilterRows { get; } = new();
 
     public ObservableCollection<string> ClassificationItems { get; } = new() { "", "Original", "Version", "Mix" };
-    public ObservableCollection<string> RadioStationItems { get; } = new() { "", "All stations", "Demo 2", "Demo Radio" };
+    public ObservableCollection<string> RadioStationItems { get; } = new();
     public ObservableCollection<string> SongCategoryItems { get; } = new();
     public ObservableCollection<string> StyleItems { get; } = new();
     public ObservableCollection<string> LanguageItems { get; } = new();
@@ -241,6 +239,83 @@ public partial class MetadataEditorViewModel : ViewModelBase
     public IBrush StateBrush => string.Equals(State, "Valid", StringComparison.OrdinalIgnoreCase)
         ? new SolidColorBrush(Color.Parse("#5ab86c"))
         : new SolidColorBrush(Color.Parse("#6c6c74"));
+
+    // MAM flag buttons (D/S/R/C/V) – permission-based visibility and active-state highlight
+    public bool IsFlagDVisible { get; private set; } = true;
+    public bool IsFlagSVisible { get; private set; } = true;
+    public bool IsFlagRVisible { get; private set; } = true;
+    public bool IsFlagCVisible { get; private set; } = true;
+    public bool IsFlagVVisible { get; private set; } = true;
+
+    public IBrush FlagDBrush => IsFlagActive("D") ? new SolidColorBrush(Color.Parse("#5b9bd5")) : new SolidColorBrush(Color.Parse("#2f2f35"));
+    public IBrush FlagSBrush => IsFlagActive("S") ? new SolidColorBrush(Color.Parse("#5b9bd5")) : new SolidColorBrush(Color.Parse("#2f2f35"));
+    public IBrush FlagRBrush => IsFlagActive("R") ? new SolidColorBrush(Color.Parse("#5b9bd5")) : new SolidColorBrush(Color.Parse("#2f2f35"));
+    public IBrush FlagCBrush => IsFlagActive("C") ? new SolidColorBrush(Color.Parse("#5b9bd5")) : new SolidColorBrush(Color.Parse("#2f2f35"));
+    public IBrush FlagVBrush => IsFlagActive("V") ? new SolidColorBrush(Color.Parse("#5b9bd5")) : new SolidColorBrush(Color.Parse("#2f2f35"));
+
+    private bool IsFlagActive(string flag)
+    {
+        return (flag, SoundType) switch
+        {
+            ("D", "Song") => true,
+            ("S", "Jingles") => true,
+            ("C", "CLX") => true,
+            ("V", "Voice") => true,
+            ("R", "Commercials") => true,
+            _ => false
+        };
+    }
+
+    /// <summary>True when the tab is enabled by permission. BasicData uses SoundType-specific code; advanced tabs use mam_XX_D for Song.</summary>
+    private bool IsTabPermitted(string tabName)
+    {
+        var code = PermissionsService.GetMamTabPermissionCode(SoundType, tabName);
+        return PermissionsService.HasMamTabPermission(code);
+    }
+
+    public bool IsBasicDataTabEnabled => IsTabPermitted("BasicData");
+    public bool IsPropertiesTabEnabled => AreAdvancedTabsEnabled && IsTabPermitted("Properties");
+    public bool IsContentTabEnabled => AreAdvancedTabsEnabled && IsTabPermitted("Content");
+    public bool IsScsTabEnabled => AreAdvancedTabsEnabled && IsTabPermitted("SCS");
+    public bool IsProductionTabEnabled => AreAdvancedTabsEnabled && IsTabPermitted("Production");
+    public bool IsOnAirTabEnabled => AreAdvancedTabsEnabled && IsTabPermitted("OnAir");
+    public bool IsConnectionTabEnabled => AreAdvancedTabsEnabled && IsTabPermitted("Connection");
+    public bool IsProvysTabEnabled => AreAdvancedTabsEnabled && IsTabPermitted("Provys");
+    public bool IsCategoriesTabEnabled => AreAdvancedTabsEnabled && IsTabPermitted("Categories");
+    public bool IsTrashTabEnabled => AreAdvancedTabsEnabled && IsTabPermitted("Trash");
+
+    private void RefreshMamFlagPermissions()
+    {
+        var perms = PermissionsService.GetMamFlagPermissions();
+        var anySet = perms.Values.Any(v => v);
+        // If no granular permissions, show all (e.g. admin bypass or DB schema without Command)
+        var fallback = !anySet;
+        IsFlagDVisible = fallback || (perms.TryGetValue("D", out var d) ? d : false);
+        IsFlagSVisible = fallback || (perms.TryGetValue("S", out var s) ? s : false);
+        IsFlagRVisible = fallback || (perms.TryGetValue("R", out var r) ? r : false);
+        IsFlagCVisible = fallback || (perms.TryGetValue("C", out var c) ? c : false);
+        IsFlagVVisible = fallback || (perms.TryGetValue("V", out var v) ? v : false);
+        OnPropertyChanged(nameof(IsFlagDVisible));
+        OnPropertyChanged(nameof(IsFlagSVisible));
+        OnPropertyChanged(nameof(IsFlagRVisible));
+        OnPropertyChanged(nameof(IsFlagCVisible));
+        OnPropertyChanged(nameof(IsFlagVVisible));
+        OnPropertyChanged(nameof(FlagDBrush));
+        OnPropertyChanged(nameof(FlagSBrush));
+        OnPropertyChanged(nameof(FlagRBrush));
+        OnPropertyChanged(nameof(FlagCBrush));
+        OnPropertyChanged(nameof(FlagVBrush));
+        OnPropertyChanged(nameof(IsBasicDataTabEnabled));
+        OnPropertyChanged(nameof(IsPropertiesTabEnabled));
+        OnPropertyChanged(nameof(IsContentTabEnabled));
+        OnPropertyChanged(nameof(IsScsTabEnabled));
+        OnPropertyChanged(nameof(IsProductionTabEnabled));
+        OnPropertyChanged(nameof(IsOnAirTabEnabled));
+        OnPropertyChanged(nameof(IsConnectionTabEnabled));
+        OnPropertyChanged(nameof(IsProvysTabEnabled));
+        OnPropertyChanged(nameof(IsCategoriesTabEnabled));
+        OnPropertyChanged(nameof(IsTrashTabEnabled));
+    }
 
     public bool ShowBasicDataContent => ActiveTab == "BasicData";
     public bool ShowPropertiesContent => ActiveTab == "Properties";
@@ -267,6 +342,7 @@ public partial class MetadataEditorViewModel : ViewModelBase
 
     partial void OnActiveTabChanged(string value)
     {
+        if (value == "Trash") _ = LoadTrashRowsFromDbAsync();
         OnPropertyChanged(nameof(ShowBasicDataContent));
         OnPropertyChanged(nameof(ShowPropertiesContent));
         OnPropertyChanged(nameof(ShowContentContent));
@@ -298,6 +374,40 @@ public partial class MetadataEditorViewModel : ViewModelBase
     [ObservableProperty]
     private bool _isEditMode;
 
+    partial void OnIsEditModeChanged(bool value)
+    {
+        // Notify that read-only state changed (for bindings)
+        OnPropertyChanged(nameof(AreFieldsReadOnly));
+        OnPropertyChanged(nameof(AreAllInputControlsEnabled));
+        OnPropertyChanged(nameof(IsOnlyTitleEditableMode));
+        OnPropertyChanged(nameof(AreExtendedSongFieldsEnabled));
+        OnPropertyChanged(nameof(AreAdvancedTabsEnabled));
+        OnPropertyChanged(nameof(ShowCLXCompositionFields));
+        OnPropertyChanged(nameof(ShowJingleIntroField));
+    }
+
+    /// <summary>Returns true when fields should be read-only (when not in edit mode and not a new entry).</summary>
+    public bool AreFieldsReadOnly => !IsEditMode && !IsNewEntry;
+    public bool AreAllInputControlsEnabled => !AreFieldsReadOnly;
+
+    /// <summary>For existing non-song items only the title is editable/savable; other inputs should be blocked.</summary>
+    public bool IsOnlyTitleEditableMode =>
+        !IsNewEntry && (string.Equals(SoundType, "Jingles", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(SoundType, "CLX", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(SoundType, "Voice", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>True when non-title metadata controls should accept input.</summary>
+    public bool AreExtendedSongFieldsEnabled => !AreFieldsReadOnly && !IsOnlyTitleEditableMode;
+
+    /// <summary>True when advanced tabs are relevant (song workflow).</summary>
+    public bool AreAdvancedTabsEnabled => !IsOnlyTitleEditableMode;
+
+    /// <summary>True when CLX composition fields (Opener, Bed/Loop, Vish, Closer) should be shown.</summary>
+    public bool ShowCLXCompositionFields => string.Equals(SoundType, "CLX", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>True when Jingle Intro field should be shown.</summary>
+    public bool ShowJingleIntroField => string.Equals(SoundType, "Jingles", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>True when editing a new entry (New song) with no source item.</summary>
     [ObservableProperty]
     private bool _isNewEntry;
@@ -305,6 +415,43 @@ public partial class MetadataEditorViewModel : ViewModelBase
     /// <summary>Short status message (e.g. "Saved.", "Delete not implemented.").</summary>
     [ObservableProperty]
     private string _statusMessage = string.Empty;
+
+    // Validation state for UI feedback (red borders)
+    private readonly HashSet<string> _invalidFields = new();
+    public bool IsTitleInvalid => _invalidFields.Contains("Title");
+    public bool IsPathInvalid => _invalidFields.Contains("Path");
+    public bool IsLengthInvalid => _invalidFields.Contains("Length");
+    public bool IsRadioStationInvalid => _invalidFields.Contains("RadioStation");
+    public bool IsGenreInvalid => _invalidFields.Contains("Genre");
+    
+    // Border brush colors for validation feedback
+    public IBrush TitleBorderBrush => IsTitleInvalid ? new SolidColorBrush(Colors.Red) : new SolidColorBrush(Color.Parse("#3d3d44"));
+    public IBrush PathBorderBrush => IsPathInvalid ? new SolidColorBrush(Colors.Red) : new SolidColorBrush(Color.Parse("#3d3d44"));
+    public IBrush LengthBorderBrush => IsLengthInvalid ? new SolidColorBrush(Colors.Red) : new SolidColorBrush(Color.Parse("#3d3d44"));
+    public IBrush RadioStationBorderBrush => IsRadioStationInvalid ? new SolidColorBrush(Colors.Red) : new SolidColorBrush(Color.Parse("#3d3d44"));
+    public IBrush GenreBorderBrush => IsGenreInvalid ? new SolidColorBrush(Colors.Red) : new SolidColorBrush(Color.Parse("#3d3d44"));
+    
+    // Per-field validation messages (inline, above field)
+    private readonly Dictionary<string, string> _validationMessages = new();
+    public string TitleValidationMessage => _validationMessages.GetValueOrDefault("Title", "");
+    public string PathValidationMessage => _validationMessages.GetValueOrDefault("Path", "");
+    public string LengthValidationMessage => _validationMessages.GetValueOrDefault("Length", "");
+    public string RadioStationValidationMessage => _validationMessages.GetValueOrDefault("RadioStation", "");
+    public string GenreValidationMessage => _validationMessages.GetValueOrDefault("Genre", "");
+    public bool HasTitleValidationMessage => !string.IsNullOrEmpty(TitleValidationMessage);
+    public bool HasPathValidationMessage => !string.IsNullOrEmpty(PathValidationMessage);
+    public bool HasLengthValidationMessage => !string.IsNullOrEmpty(LengthValidationMessage);
+    public bool HasRadioStationValidationMessage => !string.IsNullOrEmpty(RadioStationValidationMessage);
+    public bool HasGenreValidationMessage => !string.IsNullOrEmpty(GenreValidationMessage);
+
+    /// <summary>Bind to this and notify on validation change so converters refresh. ValidationState returns this VM.</summary>
+    public object ValidationState => this;
+    
+    /// <summary>Generic API for field validation (used by FieldValidationConverter).</summary>
+    public IBrush GetFieldBorderBrush(string fieldKey) =>
+        _invalidFields.Contains(fieldKey) ? new SolidColorBrush(Colors.Red) : new SolidColorBrush(Color.Parse("#3d3d44"));
+    public string GetFieldValidationMessage(string fieldKey) => _validationMessages.GetValueOrDefault(fieldKey, "");
+    public bool HasFieldValidationMessage(string fieldKey) => !string.IsNullOrEmpty(GetFieldValidationMessage(fieldKey));
 
     /// <summary>Raised when user chooses OK (true) or Cancel (false); window should close.</summary>
     public event Action<bool>? RequestClose;
@@ -318,14 +465,28 @@ public partial class MetadataEditorViewModel : ViewModelBase
     /// <summary>Raised when Save validation fails; view focuses the named control and shows the message.</summary>
     public event Action<string, string>? RequestFocusRequiredField;
 
+    /// <summary>Raised when Save fails (DB or file copy); view should show an error dialog with the message.</summary>
+    public event Action<string>? RequestShowSaveError;
+
+    /// <summary>Raised when new song is saved successfully; view should show an info dialog.</summary>
+    public event Action<string, string>? RequestShowSaveSuccessInfo;
+
     /// <summary>Raised after song metadata is saved so main window can update in-memory cache.</summary>
     public event Action<long, SongDetailDto>? SongDetailSaved;
+    /// <summary>Fired when a new song is created so MainViewModel can add it to the Songs list.</summary>
+    public event Action<SongItem>? NewSongAdded;
+    /// <summary>Fired to show tempo picker dialog; callback receives selected BPM or null if cancelled.</summary>
+    public event Action<int, Action<int?>>? RequestShowTempoPicker;
+
+    /// <summary>Fired to show input dialog for new category name; callback(title) with entered text or null if cancelled.</summary>
+    public event Action<string, string, string, Action<string?>>? RequestShowInputDialog;
 
     /// <summary>Raised after a song is deleted so main window can update cache and list.</summary>
     public event Action<long>? SongDeleted;
 
     private readonly object? _sourceItem;
     private readonly SongDetailDto? _cachedSongDetail;
+    private IReadOnlyList<(int Id, string Title)> _radioStations = Array.Empty<(int, string)>();
 
     /// <param name="sourceItem">SongItem, JingleItem, CLXItem, or VoiceItem.</param>
     /// <param name="cachedSongDetail">When opening MAM for a song, pass preloaded detail from main screen to avoid a second DB call.</param>
@@ -334,43 +495,113 @@ public partial class MetadataEditorViewModel : ViewModelBase
         _sourceItem = sourceItem;
         _cachedSongDetail = cachedSongDetail;
         InitializeDayFilter();
-        InitializeCategorySampleRows();
-        InitializeTrashSampleRows();
+        _ = LoadCategoryRowsFromDbAsync();
+        _ = LoadTrashRowsFromDbAsync();
+        RefreshMamFlagPermissions();
         _ = LoadFromItemAsync();
     }
 
-    private void InitializeCategorySampleRows()
+    private static string IntColorToHex(int? color)
+    {
+        if (color == null || color == 0) return "#5ab86c";
+        var colors = new[] { "#5ab86c", "#d95450", "#e89b4d", "#5b9bd5", "#e8c547", "#9b59b6", "#1abc9c" };
+        var idx = Math.Abs(color.Value) % colors.Length;
+        return colors[idx];
+    }
+
+    private static string FormatMaxFreq(long? seconds)
+    {
+        if (seconds == null || seconds <= 0) return "00. 02:00:00";
+        var h = (int)(seconds.Value / 3600);
+        var m = (int)((seconds.Value % 3600) / 60);
+        var s = (int)(seconds.Value % 60);
+        return $"{h:D2}. {m:D2}:{s:D2}:00";
+    }
+
+    private async Task LoadCategoryRowsFromDbAsync()
     {
         CategoryRows.Clear();
-        var colors = new[] { "#5ab86c", "#d95450", "#e89b4d", "#5b9bd5", "#e8c547" };
-        for (int i = 1; i <= 5; i++)
+        var (rows, error) = await D42DataService.LoadSongCategoryRowsAsync();
+        if (error != null)
+        {
+            StatusMessage = $"Categories: {error}";
+            return;
+        }
+        foreach (var r in rows)
+        {
             CategoryRows.Add(new CategoryRowViewModel
             {
-                ColorHex = colors[i - 1],
-                SongCategory = $"Category {i:D2}",
-                Abbreviation = $"CAT{i}",
+                Id = r.Id,
+                ColorHex = IntColorToHex(r.Color),
+                SongCategory = r.Title ?? "",
+                Abbreviation = r.ShortTitle ?? "",
                 ShortInfo = "Yes",
-                SongMaxFreq = "00. 02:00:00",
-                PerformerMaxFreq = "00. 01:00:00",
+                SongMaxFreq = FormatMaxFreq(r.MaxFreq),
+                PerformerMaxFreq = FormatMaxFreq(r.MaxFreqPerf),
                 Deviation = "00. 01:00:00",
                 RadioStation = "minden állomás"
             });
-        CategoryRows.Add(new CategoryRowViewModel
-        {
-            SongCategory = "Nincs adat",
-            Abbreviation = "N/A",
-            ShortInfo = "Yes",
-            SongMaxFreq = "00. 02:00:00",
-            PerformerMaxFreq = "00. 01:00:00",
-            Deviation = "00. 01:00:00",
-            RadioStation = "Nincs adat"
-        });
+        }
     }
 
-    private void InitializeTrashSampleRows()
+    private async Task RefreshSongCategoryDropdownAsync()
+    {
+        var titles = await D42DataService.LoadSongCategoryTitlesAsync();
+        SongCategoryItems.Clear();
+        SongCategoryItems.Add(EmptyOption);
+        foreach (var t in titles) SongCategoryItems.Add(t);
+    }
+
+    private string GetTrashSoundFlag() => SoundType switch { "Song" => "D", "Jingles" => "S", "CLX" => "S", "Voice" => "V", _ => "D" };
+
+    private async Task LoadTrashRowsFromDbAsync()
     {
         TrashRows.Clear();
-        // Real data would come from server; leave empty or add sample in LoadFromItemAsync
+        var flag = GetTrashSoundFlag();
+        var (rows, error) = await D42DataService.LoadTrashRowsAsync(flag, TrashRadioFilter, TrashOnlyOwnCategories);
+        if (error != null)
+        {
+            StatusMessage = $"Trash: {error}";
+            return;
+        }
+        foreach (var r in rows)
+        {
+            TrashRows.Add(new TrashRowViewModel
+            {
+                Id = r.Id,
+                SoundFlag = r.SoundFlag,
+                IdSong = r.IdSong,
+                Length = r.Length,
+                Deleted = r.Deleted,
+                DeletionPlace = r.DeletionPlace,
+                ModeOfDelete = r.ModeOfDelete,
+                User = r.User
+            });
+        }
+    }
+
+    partial void OnCategoriesRadioFilterChanged(string value)
+    {
+        if (ActiveTab == "Categories")
+            _ = LoadCategoryRowsFromDbAsync();
+    }
+
+    partial void OnOnlyChannelOwnCategoriesChanged(bool value)
+    {
+        if (ActiveTab == "Categories")
+            _ = LoadCategoryRowsFromDbAsync();
+    }
+
+    partial void OnTrashRadioFilterChanged(string value)
+    {
+        if (ActiveTab == "Trash")
+            _ = LoadTrashRowsFromDbAsync();
+    }
+
+    partial void OnTrashOnlyOwnCategoriesChanged(bool value)
+    {
+        if (ActiveTab == "Trash")
+            _ = LoadTrashRowsFromDbAsync();
     }
 
     private void InitializeDayFilter()
@@ -384,7 +615,73 @@ public partial class MetadataEditorViewModel : ViewModelBase
         }
     }
 
+    /// <summary>Apply day filter from DB string (168 chars: 24h×7d, "1"=allowed "0"=blocked). Empty/" " = all allowed.</summary>
+    private void ApplyDayFilterFromString(string? filterCommand)
+    {
+        if (string.IsNullOrWhiteSpace(filterCommand) || filterCommand.Trim().Length < 168)
+        {
+            for (int h = 0; h < 24 && h < DayFilterRows.Count; h++)
+                for (int d = 0; d < 7; d++)
+                    DayFilterRows[h].SetDay(d, true);
+            return;
+        }
+        var s = filterCommand.Trim();
+        for (int h = 0; h < 24 && h < DayFilterRows.Count; h++)
+        {
+            for (int d = 0; d < 7; d++)
+            {
+                var idx = h * 7 + d;
+                var ch = idx < s.Length ? s[idx] : '1';
+                DayFilterRows[h].SetDay(d, ch == '1');
+            }
+        }
+    }
+
+    /// <summary>Serialize day filter to DB string (168 chars). All allowed → " " (space).</summary>
+    private string CreateDayFilterString()
+    {
+        var sb = new System.Text.StringBuilder(168);
+        bool anyBlocked = false;
+        for (int h = 0; h < 24 && h < DayFilterRows.Count; h++)
+        {
+            for (int d = 0; d < 7; d++)
+            {
+                var v = DayFilterRows[h].GetDay(d);
+                sb.Append(v ? '1' : '0');
+                if (!v) anyBlocked = true;
+            }
+        }
+        return anyBlocked ? sb.ToString() : " ";
+    }
+
     partial void OnStateChanged(string value) => OnPropertyChanged(nameof(StateBrush));
+
+    partial void OnSoundTypeChanged(string value)
+    {
+        OnPropertyChanged(nameof(FlagDBrush));
+        OnPropertyChanged(nameof(FlagSBrush));
+        OnPropertyChanged(nameof(FlagRBrush));
+        OnPropertyChanged(nameof(FlagCBrush));
+        OnPropertyChanged(nameof(FlagVBrush));
+        OnPropertyChanged(nameof(IsOnlyTitleEditableMode));
+        OnPropertyChanged(nameof(AreExtendedSongFieldsEnabled));
+        OnPropertyChanged(nameof(AreAdvancedTabsEnabled));
+        OnPropertyChanged(nameof(ShowCLXCompositionFields));
+        OnPropertyChanged(nameof(ShowJingleIntroField));
+        if (IsOnlyTitleEditableMode && ActiveTab != "BasicData")
+            ActiveTab = "BasicData";
+    }
+
+    partial void OnIsNewEntryChanged(bool value)
+    {
+        OnPropertyChanged(nameof(AreFieldsReadOnly));
+        OnPropertyChanged(nameof(AreAllInputControlsEnabled));
+        OnPropertyChanged(nameof(IsOnlyTitleEditableMode));
+        OnPropertyChanged(nameof(AreExtendedSongFieldsEnabled));
+        OnPropertyChanged(nameof(AreAdvancedTabsEnabled));
+        OnPropertyChanged(nameof(ShowCLXCompositionFields));
+        OnPropertyChanged(nameof(ShowJingleIntroField));
+    }
 
     /// <summary>Core: PerformMetaDataAction("new") – request import file, then add-new mode with form filled from file (title from filename, path set, cue defaults).</summary>
     [RelayCommand]
@@ -436,6 +733,30 @@ public partial class MetadataEditorViewModel : ViewModelBase
         CueTeaserStart = "00:00.000";
         CueTeaserEnd = "00:00.000";
         OnPropertyChanged(nameof(CueVolume));
+        Format = string.Empty; // Will be set when waveform loads
+        // Clear validation state when starting a new song
+        _invalidFields.Clear();
+        _validationMessages.Clear();
+        OnPropertyChanged(nameof(IsTitleInvalid));
+        OnPropertyChanged(nameof(IsPathInvalid));
+        OnPropertyChanged(nameof(IsLengthInvalid));
+        OnPropertyChanged(nameof(IsRadioStationInvalid));
+        OnPropertyChanged(nameof(IsGenreInvalid));
+        OnPropertyChanged(nameof(TitleBorderBrush));
+        OnPropertyChanged(nameof(PathBorderBrush));
+        OnPropertyChanged(nameof(LengthBorderBrush));
+        OnPropertyChanged(nameof(RadioStationBorderBrush));
+        OnPropertyChanged(nameof(GenreBorderBrush));
+        OnPropertyChanged(nameof(TitleValidationMessage));
+        OnPropertyChanged(nameof(PathValidationMessage));
+        OnPropertyChanged(nameof(LengthValidationMessage));
+        OnPropertyChanged(nameof(RadioStationValidationMessage));
+        OnPropertyChanged(nameof(GenreValidationMessage));
+        OnPropertyChanged(nameof(HasTitleValidationMessage));
+        OnPropertyChanged(nameof(HasPathValidationMessage));
+        OnPropertyChanged(nameof(HasLengthValidationMessage));
+        OnPropertyChanged(nameof(HasRadioStationValidationMessage));
+        OnPropertyChanged(nameof(HasGenreValidationMessage));
         _ = LoadWaveformFromFileAsync(path);
         OnPropertyChanged(nameof(ShowWaveformPanel));
     }
@@ -444,8 +765,71 @@ public partial class MetadataEditorViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(ShowWaveformPanel));
         if (!string.IsNullOrEmpty(value) && System.IO.File.Exists(value))
+        {
+            ClearFieldValidation("Path");
             _ = LoadWaveformFromFileAsync(value);
+        }
+        if (!string.IsNullOrEmpty(value))
+        {
+            var ext = System.IO.Path.GetExtension(value).ToLowerInvariant();
+            if (AllowedAudioExtensions.Contains(ext))
+                ClearFieldValidation("PathExtension");
+        }
     }
+
+    partial void OnTitleChanged(string value)
+    {
+        if (!string.IsNullOrWhiteSpace(value))
+            ClearFieldValidation("Title");
+    }
+
+    partial void OnLengthChanged(string value)
+    {
+        if (!string.IsNullOrWhiteSpace(value) && value != "--:--" && _totalDurationSeconds > 0)
+            ClearFieldValidation("Length");
+    }
+
+    partial void OnContentGenreChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("Genre"); }
+    partial void OnPerformerChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("Performer"); }
+    partial void OnPublisherChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("Publisher"); }
+    partial void OnAuthor1Changed(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("Author1"); }
+    partial void OnSongCategoryChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("SongCategory"); }
+    partial void OnStyleChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("Style"); }
+    partial void OnLanguageChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("Language"); }
+    partial void OnOriginChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("Origin"); }
+    partial void OnAgesChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("Ages"); }
+    partial void OnMttvChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("Mttv"); }
+    partial void OnOwnProductionChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("OwnProduction"); }
+    partial void OnRadioStationChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("RadioStation"); }
+    partial void OnContentTextChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("ContentText"); }
+    partial void OnContentKeywordsChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("ContentKeywords"); }
+    partial void OnContentShortInfoChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("ContentShortInfo"); }
+    partial void OnHighlightChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("Highlight"); }
+    partial void OnFitChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("Fit"); }
+    partial void OnScsFeaturingChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("ScsFeaturing"); }
+    partial void OnScsEditorChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("ScsEditor"); }
+    partial void OnScsCastChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("ScsCast"); }
+    partial void OnRecordingTimeChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("RecordingTime"); }
+    partial void OnPlaceOfRecordingChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("PlaceOfRecording"); }
+    partial void OnFirstOnAirDateChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("FirstOnAirDate"); }
+    partial void OnConnectionTypeChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("ConnectionType"); }
+    partial void OnProvysIdChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("ProvysId"); }
+    partial void OnYearChanged(string value) { if (int.TryParse(value?.Trim(), out var y) && y >= 1900 && y <= 2100) ClearFieldValidation("Year"); }
+    partial void OnVersionChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("Version"); }
+    partial void OnContentDescriptionChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("ContentDescription"); }
+    partial void OnShortInfoChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("ShortInfo"); }
+    partial void OnCueIntroChanged(string value) { if (TimeFormatHelper.TryParseTimeToSeconds(value ?? "", out _)) ClearFieldValidation("CueIntro"); }
+    partial void OnJingleIntroChanged(string value) { if (TimeFormatHelper.TryParseTimeToSeconds(value ?? "", out _)) ClearFieldValidation("JingleIntro"); }
+    partial void OnScsFeaturingRoleChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("ScsFeaturingRole"); }
+    partial void OnModeOfRecordingChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("ModeOfRecording"); }
+    partial void OnDigitalizerChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("Digitalizer"); }
+    partial void OnSourceChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("Source"); }
+    partial void OnMediaChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("Media"); }
+    partial void OnFirstOnAirTimeChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("FirstOnAirTime"); }
+    partial void OnLastOnAirDateChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("LastOnAirDate"); }
+    partial void OnOriginsChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("Origins"); }
+    partial void OnRightsChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("Rights"); }
+    partial void OnProvysAdditionalInfoChanged(string value) { if (!string.IsNullOrWhiteSpace(value)) ClearFieldValidation("ProvysAdditionalInfo"); }
 
     private const double BarWidthPx = 2.0;
 
@@ -459,7 +843,7 @@ public partial class MetadataEditorViewModel : ViewModelBase
             ApplyWaveformLevel();
             UpdateTimelineTicks();
         }
-        if (height > 0 && Math.Abs(_waveformViewHeight - height) >= 1)
+        if (height > 0 && Math.Abs(WaveformViewHeight - height) >= 1)
             WaveformViewHeight = height;
         _waveformViewOffsetPx = Math.Max(0, offsetPx);
         _waveformViewExtentPx = Math.Max(0, extentPx);
@@ -607,6 +991,25 @@ public partial class MetadataEditorViewModel : ViewModelBase
                     else
                         _totalDurationSeconds = 0;
                     OnPropertyChanged(nameof(TotalDurationSeconds));
+                    if (_totalDurationSeconds > 0)
+                    {
+                        Length = FormatMsForSong((long)(_totalDurationSeconds * 1000));
+                        OnPropertyChanged(nameof(Length));
+                        // Clear Length validation when waveform loads successfully
+                        ClearFieldValidation("Length");
+                    }
+                    // Detect format from file using BASS
+                    _ = Task.Run(() => DetectFormatFromFile(path)).ContinueWith(t =>
+                    {
+                        if (t.Result != null)
+                        {
+                            Dispatcher.UIThread.Post(() =>
+                            {
+                                Format = t.Result;
+                                OnPropertyChanged(nameof(Format));
+                            });
+                        }
+                    });
                     if (pyramid == null || pyramid.Levels.Count == 0)
                     {
                         WaveformPeaks.Clear();
@@ -671,35 +1074,20 @@ public partial class MetadataEditorViewModel : ViewModelBase
     [RelayCommand]
     private async Task Save()
     {
-        // #region agent log
-        Dbg("MetadataEditorViewModel.Save", "Save entered", new Dictionary<string, object?>
-        {
-            ["IsNewEntry"] = IsNewEntry,
-            ["SoundType"] = SoundType,
-            ["PathNullOrEmpty"] = string.IsNullOrEmpty(Path),
-            ["PathFileExists"] = !string.IsNullOrEmpty(Path) && System.IO.File.Exists(Path),
-            ["_sourceItemNull"] = _sourceItem == null
-        }, "H1_H2");
-        // #endregion
         if (IsNewEntry && SoundType == "Song")
         {
-            if (string.IsNullOrEmpty(Path) || !System.IO.File.Exists(Path))
+            // Validate all required fields before attempting INSERT
+            var validationErrors = ValidateRequiredFieldsForNewSong();
+            if (validationErrors.Count > 0)
             {
-                StatusMessage = "Import an audio file first.";
-                RequestFocusRequiredField?.Invoke("Path", StatusMessage);
-                return;
-            }
-            if (string.IsNullOrWhiteSpace(Title))
-            {
-                StatusMessage = "Please set Title before saving.";
-                RequestFocusRequiredField?.Invoke("Title", StatusMessage);
+                var errorMsg = string.Join(" ", validationErrors.Select(e => e.Message));
+                StatusMessage = errorMsg;
+                // Show warning dialog and focus first invalid field
+                RequestFocusRequiredField?.Invoke(validationErrors[0].FieldKey, errorMsg);
                 return;
             }
             long newId;
             string? insertError;
-            // #region agent log
-            Dbg("MetadataEditorViewModel.Save", "About to call InsertSongForMAMAsync", new Dictionary<string, object?> { ["Title"] = Title }, "H4");
-            // #endregion
             try
             {
                 var form = BuildInsertSongFormData();
@@ -709,25 +1097,17 @@ public partial class MetadataEditorViewModel : ViewModelBase
             }
             catch (Exception ex)
             {
-                // #region agent log
-                Dbg("MetadataEditorViewModel.Save", "InsertSongForMAMAsync threw", new Dictionary<string, object?> { ["message"] = ex.Message, ["type"] = ex.GetType().Name }, "H4");
-                // #endregion
                 newId = 0;
                 insertError = ex.Message;
             }
-            // #region agent log
-            Dbg("MetadataEditorViewModel.Save", "After InsertSongForMAMAsync", new Dictionary<string, object?> { ["newId"] = newId, ["insertError"] = insertError }, "H4");
-            // #endregion
             if (newId > 0)
             {
                 // Copy imported audio file to the proper location based on newId
                 var (copySuccess, copyError) = await CopyImportedFileToSongLocationAsync(newId, Path).ConfigureAwait(false);
-                // #region agent log
-                Dbg("MetadataEditorViewModel.Save", "After CopyImportedFileToSongLocationAsync", new Dictionary<string, object?> { ["copySuccess"] = copySuccess, ["copyError"] = copyError }, "H5");
-                // #endregion
                 if (!copySuccess)
                 {
-                    StatusMessage = $"Song inserted but file copy failed: {copyError}";
+                    var msg = $"Song inserted but file copy failed: {copyError}";
+                    Dispatcher.UIThread.Post(() => { StatusMessage = msg; RequestShowSaveError?.Invoke(msg); });
                     return;
                 }
                 // Save cue points as .mrk file
@@ -737,30 +1117,65 @@ public partial class MetadataEditorViewModel : ViewModelBase
                 IsEditMode = false;
                 ItemId = $"D {newId}";
                 StatusMessage = "Saved (new song).";
+                // Clear validation state on successful save
+                _invalidFields.Clear();
+                _validationMessages.Clear();
+                OnPropertyChanged(nameof(IsTitleInvalid));
+                OnPropertyChanged(nameof(IsPathInvalid));
+                OnPropertyChanged(nameof(IsLengthInvalid));
+                OnPropertyChanged(nameof(IsRadioStationInvalid));
+                OnPropertyChanged(nameof(IsGenreInvalid));
+                OnPropertyChanged(nameof(TitleBorderBrush));
+                OnPropertyChanged(nameof(PathBorderBrush));
+                OnPropertyChanged(nameof(LengthBorderBrush));
+                OnPropertyChanged(nameof(RadioStationBorderBrush));
+                OnPropertyChanged(nameof(GenreBorderBrush));
+                OnPropertyChanged(nameof(TitleValidationMessage));
+                OnPropertyChanged(nameof(PathValidationMessage));
+                OnPropertyChanged(nameof(LengthValidationMessage));
+                OnPropertyChanged(nameof(RadioStationValidationMessage));
+                OnPropertyChanged(nameof(GenreValidationMessage));
+                OnPropertyChanged(nameof(HasTitleValidationMessage));
+                OnPropertyChanged(nameof(HasPathValidationMessage));
+                OnPropertyChanged(nameof(HasLengthValidationMessage));
+                OnPropertyChanged(nameof(HasRadioStationValidationMessage));
+                OnPropertyChanged(nameof(HasGenreValidationMessage));
                 ModifiedInfo = DateTime.Now.ToString("yyyy.MM.dd HH:mm:ss");
                 var dto = BuildSongDetailDtoFromForm();
-                var dict = CacheService.CacheExists(CacheService.CacheType.SongDetails)
-                    ? await CacheService.LoadCacheAsync<Dictionary<long, SongDetailDto>>(CacheService.CacheType.SongDetails).ConfigureAwait(false) ?? new Dictionary<long, SongDetailDto>()
-                    : new Dictionary<long, SongDetailDto>();
-                dict[newId] = dto;
-                await CacheService.SaveCacheAsync(CacheService.CacheType.SongDetails, dict).ConfigureAwait(false);
-                // Add to Songs list cache so it appears in main window
-                await AddNewSongToSongsCacheAsync(newId, dto).ConfigureAwait(false);
-                // Notify main window to refresh
+                var newSong = CreateSongItemForNewSong(newId, dto);
+                NewSongAdded?.Invoke(newSong);
                 SongDetailSaved?.Invoke(newId, dto);
-                // #region agent log
-                Dbg("MetadataEditorViewModel.Save", "New song saved successfully", new Dictionary<string, object?> { ["newId"] = newId }, "success");
-                // #endregion
+                _ = SavePicturesToStorageAsync(newId).ConfigureAwait(false);
+                // Show success info dialog
+                Dispatcher.UIThread.Post(() =>
+                    RequestShowSaveSuccessInfo?.Invoke("Saved", $"New song saved successfully. (ID: D {newId})"));
             }
             else
-                StatusMessage = insertError ?? "Insert failed.";
+            {
+                var msg = insertError ?? "Insert failed.";
+                // Try to extract field name from NULL constraint error and highlight it
+                var fieldToFocus = ExtractFieldNameFromNullConstraintError(insertError);
+                if (!string.IsNullOrEmpty(fieldToFocus))
+                {
+                    var userFriendlyMsg = $"Required field '{GetFieldDisplayName(fieldToFocus)}' is missing. Please fill it before saving.";
+                    var invalidSet = new HashSet<string> { fieldToFocus };
+                    UpdateValidationState(invalidSet, new List<ValidationError> { new ValidationError(fieldToFocus, userFriendlyMsg) });
+                    Dispatcher.UIThread.Post(() => 
+                    { 
+                        StatusMessage = userFriendlyMsg;
+                        RequestFocusRequiredField?.Invoke(fieldToFocus, userFriendlyMsg);
+                        // No modal – inline validation (red outline, message, focus, shake)
+                    });
+                }
+                else
+                {
+                    Dispatcher.UIThread.Post(() => { StatusMessage = msg; RequestShowSaveError?.Invoke(msg); });
+                }
+            }
             return;
         }
         if (_sourceItem == null)
         {
-            // #region agent log
-            Dbg("MetadataEditorViewModel.Save", "No item to save branch", new Dictionary<string, object?> { ["IsNewEntry"] = IsNewEntry, ["SoundType"] = SoundType }, "H2");
-            // #endregion
             StatusMessage = "No item to save.";
             return;
         }
@@ -769,13 +1184,23 @@ public partial class MetadataEditorViewModel : ViewModelBase
         switch (_sourceItem)
         {
             case SongItem song:
-                (success, error) = await MAMDataGet.SaveSongForMAMAsync(song.Id, Title, ShortInfo, Year, Version).ConfigureAwait(false);
+                var radioId = GetRadioIdFromTitle(RadioStation);
+                var updateForm = BuildUpdateSongFormData(radioId);
+                (success, error) = await MAMDataGet.SaveSongForMAMAsync(song.Id, updateForm).ConfigureAwait(false);
                 break;
             case JingleItem jingle:
-                (success, error) = await MAMDataGet.SaveJingleOrCLXForMAMAsync(jingle.Id, Title).ConfigureAwait(false);
+                if (ShowJingleIntroField && !IsFieldValid("JingleIntro"))
+                {
+                    var err = new ValidationError("JingleIntro", "Intro must be in MM:SS.mmm format (e.g. 00:30.000).");
+                    UpdateValidationState(new HashSet<string> { "JingleIntro" }, new List<ValidationError> { err });
+                    StatusMessage = err.Message;
+                    RequestFocusRequiredField?.Invoke("JingleIntro", err.Message);
+                    return;
+                }
+                (success, error) = await MAMDataGet.SaveJingleOrCLXForMAMAsync(jingle.Id, Title, isJingle: true, jingleIntroMs: TimeFormatHelper.TryParseTimeToSeconds(JingleIntro, out var jiSec) ? (long)(jiSec * 1000) : 0).ConfigureAwait(false);
                 break;
             case CLXItem clx:
-                (success, error) = await MAMDataGet.SaveJingleOrCLXForMAMAsync(clx.Id, Title).ConfigureAwait(false);
+                (success, error) = await MAMDataGet.SaveJingleOrCLXForMAMAsync(clx.Id, Title, isJingle: false, clxOpener: ClxOpener, clxBedLoop: ClxBedLoop, clxVish: ClxVish, clxCloser: ClxCloser).ConfigureAwait(false);
                 break;
             case VoiceItem voice:
                 (success, error) = await MAMDataGet.SaveVoiceForMAMAsync(voice.Id, Title).ConfigureAwait(false);
@@ -789,98 +1214,362 @@ public partial class MetadataEditorViewModel : ViewModelBase
             IsEditMode = false;
             StatusMessage = "Saved.";
             ModifiedInfo = DateTime.Now.ToString("yyyy.MM.dd HH:mm:ss");
-            await UpdateCacheAfterSaveAsync().ConfigureAwait(false);
+            UpdateMainWindowAfterSave();
+            if (_sourceItem is SongItem song)
+            {
+                _ = SavePicturesToStorageAsync(song.Id).ConfigureAwait(false);
+                _ = SaveCuePointsToMarkerFileAsync(song.Id).ConfigureAwait(false);
+            }
         }
         else
-            StatusMessage = error ?? "Save failed.";
+        {
+            var errMsg = error ?? "Save failed.";
+            Dispatcher.UIThread.Post(() => { StatusMessage = errMsg; RequestShowSaveError?.Invoke(errMsg); });
+        }
     }
 
-    /// <summary>Update disk cache and notify main window after a successful Save.</summary>
-    private async Task UpdateCacheAfterSaveAsync()
+    /// <summary>Load picture paths from standard storage when opening a song. Sets labels if files exist.</summary>
+    private async void LoadPicturePathsForSong(long songId, string performerName)
+    {
+        try
+        {
+            var commonPath = (ConfigGlobals.DefCommonPath ?? "").TrimEnd(System.IO.Path.DirectorySeparatorChar, '/', '\\');
+            if (string.IsNullOrEmpty(commonPath))
+                commonPath = ConfigGlobals.DefApplicationPath ?? AppContext.BaseDirectory ?? ".";
+            var songPicturePath = System.IO.Path.Combine(commonPath, "resources", "imagessong");
+            var artistPicturePath = System.IO.Path.Combine(commonPath, "resources", "imagesartist");
+
+            var songSub = Get42SoundPath("S", songId);
+            if (!string.IsNullOrEmpty(songSub))
+            {
+                var parts = songSub.Replace('/', System.IO.Path.DirectorySeparatorChar).Split(System.IO.Path.DirectorySeparatorChar);
+                var songDir = parts.Length > 0 ? System.IO.Path.Combine(songPicturePath, parts[0]) : songPicturePath;
+                var songStem = parts.Length > 1 ? parts[1] : "";
+                string? songPic = null;
+                string? onlinePic = null;
+                foreach (var e in new[] { ".jpg", ".jpeg", ".png", ".gif" })
+                {
+                    var p = System.IO.Path.Combine(songDir, songStem + e);
+                    if (System.IO.File.Exists(p)) { songPic = p; break; }
+                }
+                foreach (var e in new[] { ".jpg", ".jpeg", ".png", ".gif" })
+                {
+                    var p = System.IO.Path.Combine(songDir, songStem + "_online" + e);
+                    if (System.IO.File.Exists(p)) { onlinePic = p; break; }
+                }
+                if (songPic != null || onlinePic != null)
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        if (songPic != null) SongSinglePictureLabel = songPic;
+                        if (onlinePic != null) OnlinePictureLabel = onlinePic;
+                    });
+            }
+
+            var performerId = await D42DataService.GetPerformerIdFromTitleAsync(performerName).ConfigureAwait(false);
+            if (performerId > 0)
+            {
+                var perfSub = Get42SoundPath("P", performerId);
+                if (!string.IsNullOrEmpty(perfSub))
+                {
+                    var perfParts = perfSub.Replace('/', System.IO.Path.DirectorySeparatorChar).Split(System.IO.Path.DirectorySeparatorChar);
+                    var perfDir = perfParts.Length > 0 ? System.IO.Path.Combine(artistPicturePath, perfParts[0]) : artistPicturePath;
+                    var perfStem = perfParts.Length > 1 ? perfParts[1] : "";
+                    foreach (var e in new[] { ".jpg", ".jpeg", ".png", ".gif" })
+                    {
+                        var p = System.IO.Path.Combine(perfDir, perfStem + e);
+                        if (System.IO.File.Exists(p))
+                        {
+                            Dispatcher.UIThread.Post(() => FirstPerformerPictureLabel = p);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        catch { }
+    }
+
+    /// <summary>Copy selected picture files to standard storage paths (imagessong, imagesartist).</summary>
+    private async Task SavePicturesToStorageAsync(long songId)
+    {
+        try
+        {
+            var commonPath = (ConfigGlobals.DefCommonPath ?? "").TrimEnd(System.IO.Path.DirectorySeparatorChar, '/', '\\');
+            if (string.IsNullOrEmpty(commonPath))
+                commonPath = ConfigGlobals.DefApplicationPath ?? AppContext.BaseDirectory ?? ".";
+            var songPicturePath = System.IO.Path.Combine(commonPath, "resources", "imagessong");
+            var artistPicturePath = System.IO.Path.Combine(commonPath, "resources", "imagesartist");
+
+            if (!string.IsNullOrEmpty(SongSinglePictureLabel) && System.IO.File.Exists(SongSinglePictureLabel))
+            {
+                var subPath = Get42SoundPath("S", songId);
+                if (!string.IsNullOrEmpty(subPath))
+                {
+                    var targetDir = System.IO.Path.Combine(songPicturePath, subPath.Split('\\', '/')[0]);
+                    System.IO.Directory.CreateDirectory(targetDir);
+                    var ext = System.IO.Path.GetExtension(SongSinglePictureLabel).ToLowerInvariant();
+                    if (string.IsNullOrEmpty(ext) || ext != ".jpg" && ext != ".jpeg" && ext != ".png" && ext != ".gif") ext = ".jpg";
+                    var targetFile = System.IO.Path.Combine(targetDir, subPath.Split('\\', '/').LastOrDefault() ?? "") + ext;
+                    await Task.Run(() => System.IO.File.Copy(SongSinglePictureLabel, targetFile, overwrite: true)).ConfigureAwait(false);
+                }
+            }
+
+            if (!string.IsNullOrEmpty(OnlinePictureLabel) && System.IO.File.Exists(OnlinePictureLabel))
+            {
+                var subPath = Get42SoundPath("S", songId);
+                if (!string.IsNullOrEmpty(subPath))
+                {
+                    var targetDir = System.IO.Path.Combine(songPicturePath, subPath.Split('\\', '/')[0]);
+                    System.IO.Directory.CreateDirectory(targetDir);
+                    var ext = System.IO.Path.GetExtension(OnlinePictureLabel).ToLowerInvariant();
+                    if (string.IsNullOrEmpty(ext) || ext != ".jpg" && ext != ".jpeg" && ext != ".png" && ext != ".gif") ext = ".jpg";
+                    var stem = (subPath.Split('\\', '/').LastOrDefault() ?? "") + "_online";
+                    var targetFile = System.IO.Path.Combine(targetDir, stem) + ext;
+                    await Task.Run(() => System.IO.File.Copy(OnlinePictureLabel, targetFile, overwrite: true)).ConfigureAwait(false);
+                }
+            }
+
+            var performerId = await D42DataService.GetPerformerIdFromTitleAsync(Performer).ConfigureAwait(false);
+            if (performerId > 0 && !string.IsNullOrEmpty(FirstPerformerPictureLabel) && System.IO.File.Exists(FirstPerformerPictureLabel))
+            {
+                var subPath = Get42SoundPath("P", performerId);
+                if (!string.IsNullOrEmpty(subPath))
+                {
+                    var targetDir = System.IO.Path.Combine(artistPicturePath, subPath.Split('\\', '/')[0]);
+                    System.IO.Directory.CreateDirectory(targetDir);
+                    var ext = System.IO.Path.GetExtension(FirstPerformerPictureLabel).ToLowerInvariant();
+                    if (string.IsNullOrEmpty(ext) || ext != ".jpg" && ext != ".jpeg" && ext != ".png" && ext != ".gif") ext = ".jpg";
+                    var targetFile = System.IO.Path.Combine(targetDir, subPath.Split('\\', '/').LastOrDefault() ?? "") + ext;
+                    await Task.Run(() => System.IO.File.Copy(FirstPerformerPictureLabel, targetFile, overwrite: true)).ConfigureAwait(false);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"SavePicturesToStorage: {ex.Message}");
+        }
+    }
+
+    /// <summary>Notify main window after a successful Save.</summary>
+    private void UpdateMainWindowAfterSave()
     {
         if (_sourceItem is SongItem song)
         {
             var dto = BuildSongDetailDtoFromForm();
             SongDetailSaved?.Invoke(song.Id, dto);
-            _ = PersistSongCacheToDiskAsync(song, dto);
-        }
-        else if (_sourceItem is JingleItem jingle)
-        {
-            if (CacheService.CacheExists(CacheService.CacheType.Jingles))
-            {
-                var list = await CacheService.LoadCacheAsync<List<JingleItem>>(CacheService.CacheType.Jingles).ConfigureAwait(false);
-                if (list != null)
-                {
-                    var idx = list.FindIndex(j => j.Id == jingle.Id);
-                    if (idx >= 0) { list[idx] = new JingleItem(jingle.Id, Title, jingle.Length, jingle.LengthMs, jingle.LastModified, jingle.Intro); await CacheService.SaveCacheAsync(CacheService.CacheType.Jingles, list).ConfigureAwait(false); }
-                }
-            }
-        }
-        else if (_sourceItem is CLXItem clx)
-        {
-            if (CacheService.CacheExists(CacheService.CacheType.CLXItems))
-            {
-                var list = await CacheService.LoadCacheAsync<List<CLXItem>>(CacheService.CacheType.CLXItems).ConfigureAwait(false);
-                if (list != null)
-                {
-                    var idx = list.FindIndex(c => c.Id == clx.Id);
-                    if (idx >= 0) { list[idx] = new CLXItem(clx.Id, Title, clx.Length, clx.LengthMs, clx.LastModified); await CacheService.SaveCacheAsync(CacheService.CacheType.CLXItems, list).ConfigureAwait(false); }
-                }
-            }
-        }
-        else if (_sourceItem is VoiceItem voice)
-        {
-            if (CacheService.CacheExists(CacheService.CacheType.VoiceItems))
-            {
-                var list = await CacheService.LoadCacheAsync<List<VoiceItem>>(CacheService.CacheType.VoiceItems).ConfigureAwait(false);
-                if (list != null)
-                {
-                    var idx = list.FindIndex(v => v.Id == voice.Id);
-                    if (idx >= 0) { list[idx] = new VoiceItem(voice.Id, Title, voice.Length, voice.LengthMs, voice.LastModified, voice.AudioFormat, voice.State); await CacheService.SaveCacheAsync(CacheService.CacheType.VoiceItems, list).ConfigureAwait(false); }
-                }
-            }
         }
     }
 
-    private async Task PersistSongCacheToDiskAsync(SongItem song, SongDetailDto dto)
+    private sealed class ValidationError
     {
-        try
+        public string FieldKey { get; }
+        public string Message { get; }
+        public ValidationError(string fieldKey, string message) { FieldKey = fieldKey; Message = message; }
+    }
+
+    private static readonly string[] AllowedAudioExtensions = { ".mp3", ".wav", ".ogg", ".flac", ".m4a", ".aac", ".wma" };
+
+    /// <summary>Limited required fields for new song save. Order determines first-focus behavior.</summary>
+    private static readonly (string Key, string Tab, string Message)[] NewSongRequiredFieldsConfig =
+    {
+        ("Title", "BasicData", "Please set Title before saving."),
+        ("Path", "BasicData", "Import an audio file first."),
+        ("PathExtension", "BasicData", "Audio file must be MP3, WAV, OGG, FLAC, M4A, AAC or WMA."),
+        ("Length", "BasicData", "Audio file length could not be determined. Please wait for the file to load or check the file format."),
+    };
+
+    /// <summary>Validate required fields for new song before INSERT. Returns list of validation errors (empty if valid).</summary>
+    private List<ValidationError> ValidateRequiredFieldsForNewSong()
+    {
+        var errors = new List<ValidationError>();
+        var newInvalidFields = new HashSet<string>();
+        
+        foreach (var (key, _, msg) in NewSongRequiredFieldsConfig)
         {
-            var dict = CacheService.CacheExists(CacheService.CacheType.SongDetails)
-                ? await CacheService.LoadCacheAsync<Dictionary<long, SongDetailDto>>(CacheService.CacheType.SongDetails).ConfigureAwait(false) ?? new Dictionary<long, SongDetailDto>()
-                : new Dictionary<long, SongDetailDto>();
-            dict[song.Id] = dto;
-            await CacheService.SaveCacheAsync(CacheService.CacheType.SongDetails, dict).ConfigureAwait(false);
-            if (CacheService.CacheExists(CacheService.CacheType.Songs))
+            // Skip PathExtension if Path is empty (Path validation will catch it)
+            if (key == "PathExtension" && string.IsNullOrEmpty(Path)) continue;
+            if (!IsFieldValid(key)) { errors.Add(new ValidationError(key, msg)); newInvalidFields.Add(key); }
+        }
+        // Length special case: only invalid if waveform failed to load
+        if (newInvalidFields.Contains("Length") && !string.IsNullOrWhiteSpace(Length) && Length != "--:--" && _totalDurationSeconds > 0)
+        {
+            errors.RemoveAll(e => e.FieldKey == "Length");
+            newInvalidFields.Remove("Length");
+        }
+        // Path: must also exist as file
+        if (newInvalidFields.Contains("Path") && !string.IsNullOrEmpty(Path) && System.IO.File.Exists(Path))
+        {
+            errors.RemoveAll(e => e.FieldKey == "Path");
+            newInvalidFields.Remove("Path");
+        }
+        // PathExtension: if Path is invalid, remove PathExtension error (Path covers it)
+        if (newInvalidFields.Contains("PathExtension") && newInvalidFields.Contains("Path"))
+        {
+            errors.RemoveAll(e => e.FieldKey == "PathExtension");
+            newInvalidFields.Remove("PathExtension");
+        }
+        
+        UpdateValidationState(newInvalidFields, errors);
+        return errors;
+    }
+
+    private bool IsFieldValid(string fieldKey)
+    {
+        switch (fieldKey)
+        {
+            case "PathExtension":
+                if (string.IsNullOrEmpty(Path)) return true;
+                var ext = System.IO.Path.GetExtension(Path).ToLowerInvariant();
+                return AllowedAudioExtensions.Contains(ext);
+            case "Year":
+                if (string.IsNullOrWhiteSpace(Year)) return false;
+                return int.TryParse(Year.Trim(), out var y) && y >= 1900 && y <= 2100;
+            case "CueIntro":
+                return TimeFormatHelper.TryParseTimeToSeconds(CueIntro, out _);
+            case "JingleIntro":
+                return !ShowJingleIntroField || TimeFormatHelper.TryParseTimeToSeconds(JingleIntro, out _);
+            default:
+                break;
+        }
+        var v = fieldKey switch
+        {
+            "Title" => Title,
+            "Path" => string.IsNullOrEmpty(Path) || !System.IO.File.Exists(Path) ? "" : Path,
+            "Length" => (_totalDurationSeconds <= 0 || string.IsNullOrWhiteSpace(Length) || Length == "--:--") ? "" : Length,
+            "Year" => Year,
+            "Version" => Version,
+            "Performer" => Performer,
+            "Publisher" => Publisher,
+            "Author1" => Author1,
+            "SongCategory" => SongCategory,
+            "Style" => Style,
+            "Language" => Language,
+            "Origin" => Origin,
+            "Ages" => Ages,
+            "Mttv" => Mttv,
+            "OwnProduction" => OwnProduction,
+            "RadioStation" => RadioStation,
+            "Genre" => ContentGenre,
+            "ContentText" => ContentText,
+            "ContentKeywords" => ContentKeywords,
+            "ContentShortInfo" => ContentShortInfo,
+            "ContentDescription" => ContentDescription,
+            "ShortInfo" => ShortInfo,
+            "Highlight" => Highlight,
+            "Fit" => Fit,
+            "CueIntro" => CueIntro,
+            "JingleIntro" => JingleIntro,
+            "ScsFeaturing" => ScsFeaturing,
+            "ScsEditor" => ScsEditor,
+            "ScsCast" => ScsCast,
+            "ScsFeaturingRole" => ScsFeaturingRole,
+            "RecordingTime" => RecordingTime,
+            "PlaceOfRecording" => PlaceOfRecording,
+            "ModeOfRecording" => ModeOfRecording,
+            "Digitalizer" => Digitalizer,
+            "Source" => Source,
+            "Media" => Media,
+            "FirstOnAirDate" => FirstOnAirDate,
+            "FirstOnAirTime" => FirstOnAirTime,
+            "LastOnAirDate" => LastOnAirDate,
+            "ConnectionType" => ConnectionType,
+            "Origins" => Origins,
+            "Rights" => Rights,
+            "ProvysId" => ProvysId,
+            "ProvysAdditionalInfo" => ProvysAdditionalInfo,
+            _ => ""
+        };
+        return !string.IsNullOrWhiteSpace(v?.ToString());
+    }
+
+    /// <summary>Update validation state and notify UI of changes.</summary>
+    private void UpdateValidationState(HashSet<string> newInvalidFields, List<ValidationError>? errors = null)
+    {
+        if (errors != null)
+        {
+            _validationMessages.Clear();
+            foreach (var e in errors)
+                _validationMessages[e.FieldKey] = e.Message;
+        }
+        var keysToProcess = new HashSet<string>(_invalidFields, StringComparer.Ordinal);
+        foreach (var (key, _, _) in NewSongRequiredFieldsConfig)
+            keysToProcess.Add(key);
+        foreach (var key in newInvalidFields)
+            keysToProcess.Add(key);
+
+        foreach (var key in keysToProcess)
+        {
+            var wasInvalid = _invalidFields.Contains(key);
+            var isInvalid = newInvalidFields.Contains(key);
+            if (wasInvalid != isInvalid)
             {
-                var list = await CacheService.LoadCacheAsync<List<SongItem>>(CacheService.CacheType.Songs).ConfigureAwait(false);
-                if (list != null)
-                {
-                    var idx = list.FindIndex(s => s != null && s.Id == song.Id);
-                    if (idx >= 0)
-                    {
-                        var updated = new SongItem(song.Id, dto.Performer, dto.Title, song.Length, song.LengthMs, dto.LastModified, song.Intro, song.Loop, song.Teaser, song.Bpm);
-                        list[idx] = updated;
-                        await CacheService.SaveCacheAsync(CacheService.CacheType.Songs, list).ConfigureAwait(false);
-                    }
-                }
+                if (isInvalid) _invalidFields.Add(key);
+                else _invalidFields.Remove(key);
             }
         }
-        catch
+        // Notify all validation-related properties (legacy + generic)
+        OnPropertyChanged(nameof(ValidationState));
+        OnPropertyChanged(nameof(IsTitleInvalid));
+        OnPropertyChanged(nameof(IsPathInvalid));
+        OnPropertyChanged(nameof(IsLengthInvalid));
+        OnPropertyChanged(nameof(IsRadioStationInvalid));
+        OnPropertyChanged(nameof(IsGenreInvalid));
+        OnPropertyChanged(nameof(TitleBorderBrush));
+        OnPropertyChanged(nameof(PathBorderBrush));
+        OnPropertyChanged(nameof(LengthBorderBrush));
+        OnPropertyChanged(nameof(RadioStationBorderBrush));
+        OnPropertyChanged(nameof(GenreBorderBrush));
+        OnPropertyChanged(nameof(TitleValidationMessage));
+        OnPropertyChanged(nameof(PathValidationMessage));
+        OnPropertyChanged(nameof(LengthValidationMessage));
+        OnPropertyChanged(nameof(RadioStationValidationMessage));
+        OnPropertyChanged(nameof(GenreValidationMessage));
+        OnPropertyChanged(nameof(HasTitleValidationMessage));
+        OnPropertyChanged(nameof(HasPathValidationMessage));
+        OnPropertyChanged(nameof(HasLengthValidationMessage));
+        OnPropertyChanged(nameof(HasRadioStationValidationMessage));
+        OnPropertyChanged(nameof(HasGenreValidationMessage));
+    }
+
+    /// <summary>Clear validation state for a specific field when it becomes valid.</summary>
+    private void ClearFieldValidation(string fieldKey)
+    {
+        if (_invalidFields.Remove(fieldKey))
         {
-            // Background persist; avoid surfacing to UI
+            _validationMessages.Remove(fieldKey);
+            OnPropertyChanged(nameof(ValidationState));
+            OnPropertyChanged(nameof(IsTitleInvalid));
+            OnPropertyChanged(nameof(IsPathInvalid));
+            OnPropertyChanged(nameof(IsLengthInvalid));
+            OnPropertyChanged(nameof(IsRadioStationInvalid));
+            OnPropertyChanged(nameof(IsGenreInvalid));
+            OnPropertyChanged(nameof(TitleBorderBrush));
+            OnPropertyChanged(nameof(PathBorderBrush));
+            OnPropertyChanged(nameof(LengthBorderBrush));
+            OnPropertyChanged(nameof(RadioStationBorderBrush));
+            OnPropertyChanged(nameof(GenreBorderBrush));
+            OnPropertyChanged(nameof(TitleValidationMessage));
+            OnPropertyChanged(nameof(PathValidationMessage));
+            OnPropertyChanged(nameof(LengthValidationMessage));
+            OnPropertyChanged(nameof(RadioStationValidationMessage));
+            OnPropertyChanged(nameof(GenreValidationMessage));
+            OnPropertyChanged(nameof(HasTitleValidationMessage));
+            OnPropertyChanged(nameof(HasPathValidationMessage));
+            OnPropertyChanged(nameof(HasLengthValidationMessage));
+            OnPropertyChanged(nameof(HasRadioStationValidationMessage));
+            OnPropertyChanged(nameof(HasGenreValidationMessage));
         }
     }
 
     private MAMDataGet.InsertSongFormData BuildInsertSongFormData()
     {
-        TryParseTimeToSeconds(CueIntro, out var introSec);
-        TryParseTimeToSeconds(CueStart, out var startSec);
-        TryParseTimeToSeconds(CueEnd, out var endSec);
-        TryParseTimeToSeconds(CueNext, out var nextSec);
-        TryParseTimeToSeconds(CueFadeout, out var fadeSec);
-        TryParseTimeToSeconds(CueLoopStart, out var loopStartSec);
-        TryParseTimeToSeconds(CueLoopEnd, out var loopEndSec);
+        TimeFormatHelper.TryParseTimeToSeconds(CueIntro, out var introSec);
+        TimeFormatHelper.TryParseTimeToSeconds(CueStart, out var startSec);
+        TimeFormatHelper.TryParseTimeToSeconds(CueEnd, out var endSec);
+        TimeFormatHelper.TryParseTimeToSeconds(CueNext, out var nextSec);
+        TimeFormatHelper.TryParseTimeToSeconds(CueFadeout, out var fadeSec);
+        TimeFormatHelper.TryParseTimeToSeconds(CueLoopStart, out var loopStartSec);
+        TimeFormatHelper.TryParseTimeToSeconds(CueLoopEnd, out var loopEndSec);
         var msLength = _totalDurationSeconds > 0 ? (long)(_totalDurationSeconds * 1000) : 0L;
         return new MAMDataGet.InsertSongFormData(
             Title ?? "",
@@ -895,6 +1584,7 @@ public partial class MetadataEditorViewModel : ViewModelBase
             SongCategory ?? "",
             Language ?? "",
             Origin ?? "",
+            ContentGenre ?? "",
             msLength,
             (int)(CueVolume ?? 0),
             (long)(introSec * 1000),
@@ -903,7 +1593,110 @@ public partial class MetadataEditorViewModel : ViewModelBase
             (long)(nextSec * 1000),
             (long)(fadeSec * 1000),
             (long)(loopStartSec * 1000),
-            (long)(loopEndSec * 1000));
+            (long)(loopEndSec * 1000),
+            CreateDayFilterString(),
+            GetRadioIdFromTitle(RadioStation));
+    }
+
+    private MAMDataGet.UpdateSongFormData BuildUpdateSongFormData(int radioId)
+    {
+        TimeFormatHelper.TryParseTimeToSeconds(CueIntro, out var introSec);
+        TimeFormatHelper.TryParseTimeToSeconds(CueStart, out var startSec);
+        TimeFormatHelper.TryParseTimeToSeconds(CueEnd, out var endSec);
+        TimeFormatHelper.TryParseTimeToSeconds(CueNext, out var nextSec);
+        TimeFormatHelper.TryParseTimeToSeconds(CueFadeout, out var fadeSec);
+        TimeFormatHelper.TryParseTimeToSeconds(CueLoopStart, out var loopStartSec);
+        TimeFormatHelper.TryParseTimeToSeconds(CueLoopEnd, out var loopEndSec);
+        long msLength = 0;
+        if (_totalDurationSeconds > 0)
+            msLength = (long)(_totalDurationSeconds * 1000);
+        else if (TimeFormatHelper.TryParseTimeToSeconds(Length, out var lenSec) && lenSec > 0)
+            msLength = (long)(lenSec * 1000);
+        var volume = (int)(CueVolume ?? 0);
+        var bpm = (int)(PropertiesBpm ?? 0);
+
+        return new MAMDataGet.UpdateSongFormData(
+            Title ?? "",
+            ShortInfo ?? "",
+            Year ?? "",
+            Version ?? "",
+            Performer ?? "",
+            Publisher ?? "",
+            Author1 ?? "",
+            SongCategory ?? "",
+            Style ?? "",
+            Language ?? "",
+            Origin ?? "",
+            Ages ?? "",
+            Mttv ?? "",
+            ContentGenre ?? "",
+            (long)(introSec * 1000),
+            (long)(startSec * 1000),
+            (long)(endSec * 1000),
+            (long)(nextSec * 1000),
+            (long)(fadeSec * 1000),
+            (long)(loopStartSec * 1000),
+            (long)(loopEndSec * 1000),
+            volume,
+            bpm,
+            msLength,
+            CreateDayFilterString(),
+            radioId,
+            ContentText ?? "",
+            ContentDescription ?? "",
+            ContentKeywords ?? "",
+            ScsFeaturing ?? "",
+            ScsFeaturingBiographicalData ?? "",
+            ScsFeaturingRole ?? "",
+            ScsEditor ?? "",
+            ScsEditor2 ?? "",
+            ScsCast ?? "",
+            RecordingTime ?? "",
+            PlaceOfRecording ?? "",
+            ModeOfRecording ?? "",
+            Digitalizer ?? "",
+            ModTime ?? "",
+            ModPlace ?? "",
+            ModMode ?? "",
+            Modifier ?? "",
+            Source ?? "",
+            Quality ?? "",
+            MfnIdentifier ?? "",
+            ArchiveRegisteredBy ?? "",
+            DataEntryTime ?? "",
+            PlaceOfDataEntry ?? "",
+            ModeOfDataEntry ?? "",
+            RegisteredBy ?? "",
+            DataEntryModTime ?? "",
+            DataEntryModPlace ?? "",
+            DataEntryModMode ?? "",
+            DataEntryModifier ?? "",
+            LectoredBy ?? "",
+            ValidityDate ?? "",
+            CopyrightsValidThrough ?? "",
+            FirstOnAirDate ?? "",
+            FirstOnAirTime ?? "",
+            FirstOnAirRadio ?? "",
+            LastOnAirDate ?? "",
+            LastOnAirTime ?? "",
+            LastOnAirRadio ?? "",
+            AdditionalOnAirDates ?? "",
+            AdditionalOnAirTimes ?? "",
+            AdditionalOnAirRadios ?? "",
+            ConnectionType ?? "",
+            Origins ?? "",
+            OriginsTime ?? "",
+            Rights ?? "",
+            InternalRights ?? "",
+            ExternalRights ?? "",
+            ProvysId ?? "",
+            ProvysAdditionalInfo ?? "");
+    }
+
+    private int GetRadioIdFromTitle(string? title)
+    {
+        if (string.IsNullOrWhiteSpace(title) || string.Equals(title, "All stations", StringComparison.OrdinalIgnoreCase)) return 0;
+        return _radioStations.FirstOrDefault(r => string.Equals(r.Title, title, StringComparison.OrdinalIgnoreCase)).Id;
     }
 
     private SongDetailDto BuildSongDetailDtoFromForm()
@@ -911,7 +1704,19 @@ public partial class MetadataEditorViewModel : ViewModelBase
         return new SongDetailDto(
             Performer ?? "", Title ?? "", Year ?? "", Version ?? "", ShortInfo ?? "",
             Author1 ?? "", Publisher ?? "", SongCategory ?? "", Style ?? "", Tempo ?? "", Language ?? "",
-            ModifiedInfo ?? "", CueIntro ?? "--", Ages ?? "", Mttv ?? "", Origin ?? "");
+            ModifiedInfo ?? "", CueIntro ?? "--", Ages ?? "", Mttv ?? "", Origin ?? "", CreateDayFilterString(), GetRadioIdFromTitle(RadioStation),
+            ContentText ?? "", ContentDescription ?? "", ContentKeywords ?? "",
+            ScsFeaturing ?? "", ScsFeaturingBiographicalData ?? "", ScsFeaturingRole ?? "", ScsEditor ?? "", ScsEditor2 ?? "", ScsCast ?? "",
+            RecordingTime ?? "", PlaceOfRecording ?? "", ModeOfRecording ?? "", Digitalizer ?? "",
+            ModTime ?? "", ModPlace ?? "", ModMode ?? "", Modifier ?? "",
+            Source ?? "", Quality ?? "", MfnIdentifier ?? "", ArchiveRegisteredBy ?? "",
+            DataEntryTime ?? "", PlaceOfDataEntry ?? "", ModeOfDataEntry ?? "", RegisteredBy ?? "",
+            DataEntryModTime ?? "", DataEntryModPlace ?? "", DataEntryModMode ?? "", DataEntryModifier ?? "",
+            LectoredBy ?? "", ValidityDate ?? "", CopyrightsValidThrough ?? "",
+            FirstOnAirDate ?? "", FirstOnAirTime ?? "", FirstOnAirRadio ?? "", LastOnAirDate ?? "", LastOnAirTime ?? "", LastOnAirRadio ?? "",
+            AdditionalOnAirDates ?? "", AdditionalOnAirTimes ?? "", AdditionalOnAirRadios ?? "",
+            ConnectionType ?? "", Origins ?? "", OriginsTime ?? "", Rights ?? "", InternalRights ?? "", ExternalRights ?? "",
+            ProvysId ?? "", ProvysAdditionalInfo ?? "");
     }
 
     /// <summary>Copy imported audio file to the proper song location based on dataID. Returns (success, error).</summary>
@@ -940,9 +1745,6 @@ public partial class MetadataEditorViewModel : ViewModelBase
             var targetFileName = parts.Length > 1 ? parts[1] + "." + System.IO.Path.GetExtension(sourcePath).TrimStart('.') : System.IO.Path.GetFileName(sourcePath);
             System.IO.Directory.CreateDirectory(targetDir);
             var targetPath = System.IO.Path.Combine(targetDir, targetFileName);
-            // #region agent log
-            Dbg("CopyImportedFileToSongLocationAsync", "Before copy", new Dictionary<string, object?> { ["dataId"] = dataId, ["targetPath"] = targetPath, ["subPath"] = subPath, ["partsLength"] = parts.Length }, "H5");
-            // #endregion
             await Task.Run(() => System.IO.File.Copy(sourcePath, targetPath, overwrite: true)).ConfigureAwait(false);
             return (true, null);
         }
@@ -1004,25 +1806,189 @@ public partial class MetadataEditorViewModel : ViewModelBase
             }
             if (audioPath == null) return; // Audio file not found, skip marker file
             var mrkPath = System.IO.Path.ChangeExtension(audioPath, ".mrk");
-            var markers = new List<string>();
-            // Convert cue point strings to seconds (format: "MM:SS.mmm" -> seconds as double)
-            if (TryParseTimeToSeconds(CueStart, out var startSec)) markers.Add(startSec.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            if (TryParseTimeToSeconds(CueIntro, out var introSec)) markers.Add(introSec.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            if (TryParseTimeToSeconds(CueLoopStart, out var loopStartSec)) markers.Add(loopStartSec.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            if (TryParseTimeToSeconds(CueLoopEnd, out var loopEndSec)) markers.Add(loopEndSec.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            if (TryParseTimeToSeconds(CueTeaserStart, out var teaserStartSec)) markers.Add(teaserStartSec.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            if (TryParseTimeToSeconds(CueTeaserEnd, out var teaserEndSec)) markers.Add(teaserEndSec.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            if (TryParseTimeToSeconds(CueNext, out var nextSec)) markers.Add(nextSec.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            if (TryParseTimeToSeconds(CueEnd, out var endSec)) markers.Add(endSec.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            if (markers.Count > 0)
+            // Fixed-order format (one value per line in seconds): Start, Intro, LoopStart, LoopEnd, TeaserStart, TeaserEnd, Next, End
+            static double ToSec(string? s)
             {
-                markers.Sort();
-                await System.IO.File.WriteAllLinesAsync(mrkPath, markers).ConfigureAwait(false);
+                if (string.IsNullOrWhiteSpace(s)) return 0;
+                return TimeFormatHelper.TryParseTimeToSeconds(s, out var sec) ? sec : 0;
             }
+            var lines = new[]
+            {
+                ToSec(CueStart).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ToSec(CueIntro).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ToSec(CueLoopStart).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ToSec(CueLoopEnd).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ToSec(CueTeaserStart).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ToSec(CueTeaserEnd).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ToSec(CueNext).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ToSec(CueEnd).ToString(System.Globalization.CultureInfo.InvariantCulture)
+            };
+            await System.IO.File.WriteAllLinesAsync(mrkPath, lines).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
             SoundBrowserErrorLog.ErrorLogWrite("ERR", $"SaveCuePointsToMarkerFile: {ex.Message}");
+        }
+    }
+
+    /// <summary>Load cue points from .mrk file next to the audio file. Format: 8 lines (Start, Intro, LoopStart, LoopEnd, TeaserStart, TeaserEnd, Next, End) in seconds.</summary>
+    private async Task LoadCuePointsFromMarkerFileAsync(long dataId)
+    {
+        try
+        {
+            var basePath = ConfigService.ReadIni(ConfigService.CommonIniPath, "Songs", "SoundPath", "");
+            if (string.IsNullOrWhiteSpace(basePath))
+            {
+                var appPath = !string.IsNullOrWhiteSpace(ConfigGlobals.DefApplicationPath)
+                    ? ConfigGlobals.DefApplicationPath
+                    : ConfigService.ReadIni(ConfigService.CommonIniPath, "App", "Path", "");
+                basePath = System.IO.Path.Combine(appPath, "data-songs");
+            }
+            var subPath = Get42SoundPath("D", dataId);
+            if (string.IsNullOrEmpty(subPath)) return;
+            basePath = basePath.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar);
+            var parts = subPath.Replace('/', System.IO.Path.DirectorySeparatorChar).Replace('\\', System.IO.Path.DirectorySeparatorChar)
+                .Split(System.IO.Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries);
+            var targetDir = parts.Length > 0 ? System.IO.Path.Combine(basePath, parts[0]) : basePath;
+            var fileStem = parts.Length > 1 ? parts[1] : "";
+            if (string.IsNullOrEmpty(fileStem)) return;
+            string? audioPath = null;
+            foreach (var ext in new[] { "mp3", "wav", "mp2" })
+            {
+                var candidate = System.IO.Path.Combine(targetDir, fileStem + "." + ext);
+                if (System.IO.File.Exists(candidate))
+                {
+                    audioPath = candidate;
+                    break;
+                }
+            }
+            if (audioPath == null) return;
+            var mrkPath = System.IO.Path.ChangeExtension(audioPath, ".mrk");
+            if (!System.IO.File.Exists(mrkPath)) return;
+            var lines = await System.IO.File.ReadAllLinesAsync(mrkPath).ConfigureAwait(false);
+            static string FromSec(string? line)
+            {
+                if (string.IsNullOrWhiteSpace(line)) return "";
+                if (double.TryParse(line.Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var sec) && sec >= 0)
+                    return TimeFormatHelper.FormatSecondsToTime(sec);
+                return "";
+            }
+            if (lines.Length >= 1 && !string.IsNullOrWhiteSpace(lines[0])) CueStart = FromSec(lines[0]);
+            if (lines.Length >= 2 && !string.IsNullOrWhiteSpace(lines[1])) CueIntro = FromSec(lines[1]);
+            if (lines.Length >= 3 && !string.IsNullOrWhiteSpace(lines[2])) CueLoopStart = FromSec(lines[2]);
+            if (lines.Length >= 4 && !string.IsNullOrWhiteSpace(lines[3])) CueLoopEnd = FromSec(lines[3]);
+            if (lines.Length >= 5 && !string.IsNullOrWhiteSpace(lines[4])) CueTeaserStart = FromSec(lines[4]);
+            if (lines.Length >= 6 && !string.IsNullOrWhiteSpace(lines[5])) CueTeaserEnd = FromSec(lines[5]);
+            if (lines.Length >= 7 && !string.IsNullOrWhiteSpace(lines[6])) CueNext = FromSec(lines[6]);
+            if (lines.Length >= 8 && !string.IsNullOrWhiteSpace(lines[7])) CueEnd = FromSec(lines[7]);
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"LoadCuePointsFromMarkerFile: {ex.Message}");
+        }
+    }
+
+    /// <summary>Extract field name from SQL NULL constraint error message. Returns field key for UI focus or null.</summary>
+    private static string? ExtractFieldNameFromNullConstraintError(string? errorMessage)
+    {
+        if (string.IsNullOrEmpty(errorMessage)) return null;
+        // Pattern: "Cannot insert the value NULL into column 'md_00_FieldName', table..."
+        var match = System.Text.RegularExpressions.Regex.Match(errorMessage, @"column\s+'([^']+)'", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        if (!match.Success || match.Groups.Count < 2) return null;
+        var columnName = match.Groups[1].Value;
+        // Map database column names to UI field keys
+        return columnName switch
+        {
+            "md_00_Title" => "Title",
+            "md_00_MSLength" or "md_00_FileLength" => "Length",
+            "md_00_RadioID" => "RadioStation",
+            "md_01_Genre" => "Genre",
+            _ => null // Unknown column - can't map to UI field
+        };
+    }
+
+    /// <summary>Get user-friendly display name for a field key.</summary>
+    private static string GetFieldDisplayName(string fieldKey)
+    {
+        return fieldKey switch
+        {
+            "Title" => "Title",
+            "Path" => "Audio File Path",
+            "Length" => "Length",
+            "Performer" => "Performer",
+            "Publisher" => "Publisher",
+            "Author1" => "Author",
+            "SongCategory" => "Song category",
+            "Style" => "Style",
+            "Language" => "Language",
+            "Origin" => "Origin",
+            "Ages" => "Ages",
+            "Mttv" => "Mttv 83. §",
+            "OwnProduction" => "Own production",
+            "RadioStation" => "Radio station",
+            "Genre" => "Genre",
+            "ContentText" => "Text (Content)",
+            "ContentKeywords" => "Keywords",
+            "ContentShortInfo" => "Short info",
+            "Highlight" => "Highlight",
+            "Fit" => "Fit",
+            "ScsFeaturing" => "Featuring",
+            "ScsEditor" => "Editor",
+            "ScsCast" => "Cast",
+            "RecordingTime" => "Recording time",
+            "PlaceOfRecording" => "Place of recording",
+            "FirstOnAirDate" => "First OnAir date",
+            "ConnectionType" => "Connection type",
+            "ProvysId" => "Provys ID",
+            "PathExtension" => "Audio file type",
+            "Year" => "Year",
+            "Version" => "Version",
+            "ContentDescription" => "Description",
+            "ShortInfo" => "Short info",
+            "CueIntro" => "Intro cue",
+            "JingleIntro" => "Intro",
+            "ScsFeaturingRole" => "Featuring role",
+            "ModeOfRecording" => "Mode of recording",
+            "Digitalizer" => "Digitalizer",
+            "Source" => "Source",
+            "Media" => "Media",
+            "FirstOnAirTime" => "First OnAir time",
+            "LastOnAirDate" => "Last OnAir date",
+            "Origins" => "Origins",
+            "Rights" => "Rights",
+            "ProvysAdditionalInfo" => "Provys additional information",
+            _ => fieldKey
+        };
+    }
+
+    /// <summary>Detect audio format (sample rate, bit depth) from file using BASS. Returns format string or null on error.</summary>
+    private static string? DetectFormatFromFile(string filePath)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(filePath) || !System.IO.File.Exists(filePath))
+                return null;
+            var handle = Bass.CreateStream(filePath, 0, 0, BassFlags.Decode);
+            if (handle == 0) return null;
+            try
+            {
+                if (!Bass.ChannelGetInfo(handle, out var info))
+                    return null;
+                var sampleRate = (int)info.Frequency;
+                var bitsPerSample = 16; // BASS typically uses 16-bit for decoded streams
+                var channels = info.Channels;
+                var mode = channels >= 2 ? "Stereo" : "Mono";
+                // Format similar to VB6: "44100Hz 16 bit Stereo" or simpler "44100Hz 16 bit"
+                return $"{sampleRate}Hz {bitsPerSample} bit {mode}";
+            }
+            finally
+            {
+                Bass.StreamFree(handle);
+            }
+        }
+        catch
+        {
+            return null;
         }
     }
 
@@ -1036,68 +2002,20 @@ public partial class MetadataEditorViewModel : ViewModelBase
         return $"{min:D2}:{sec:D2}";
     }
 
-    /// <summary>Parse time string "MM:SS.mmm" or "HH:MM:SS.mmm" to seconds.</summary>
-    private static bool TryParseTimeToSeconds(string timeStr, out double seconds)
+    /// <summary>Create SongItem for a newly saved song (used by NewSongAdded event).</summary>
+    private SongItem CreateSongItemForNewSong(long newId, SongDetailDto dto)
     {
-        seconds = 0;
-        if (string.IsNullOrWhiteSpace(timeStr)) return false;
-        var parts = timeStr.Trim().Split(':');
-        if (parts.Length < 2) return false;
-        try
+        var lengthStr = "--:--";
+        var lengthMs = 0L;
+        if (_totalDurationSeconds > 0)
         {
-            if (parts.Length == 2)
-            {
-                // MM:SS.mmm
-                if (int.TryParse(parts[0], out var min) && double.TryParse(parts[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var sec))
-                {
-                    seconds = min * 60 + sec;
-                    return true;
-                }
-            }
-            else if (parts.Length == 3)
-            {
-                // HH:MM:SS.mmm
-                if (int.TryParse(parts[0], out var hour) && int.TryParse(parts[1], out var min) && double.TryParse(parts[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var sec))
-                {
-                    seconds = hour * 3600 + min * 60 + sec;
-                    return true;
-                }
-            }
+            lengthMs = (long)(_totalDurationSeconds * 1000);
+            lengthStr = FormatMsForSong(lengthMs);
         }
-        catch { }
-        return false;
-    }
-
-    /// <summary>Add newly created song to Songs list cache so it appears in the main window.</summary>
-    private async Task AddNewSongToSongsCacheAsync(long newId, SongDetailDto dto)
-    {
-        try
-        {
-            if (!CacheService.CacheExists(CacheService.CacheType.Songs))
-                return; // Cache doesn't exist, main window will reload from DB
-            var list = await CacheService.LoadCacheAsync<List<SongItem>>(CacheService.CacheType.Songs).ConfigureAwait(false);
-            if (list == null) return;
-            // Get length from waveform if available, otherwise use default
-            var lengthStr = "--:--";
-            var lengthMs = 0L;
-            if (_totalDurationSeconds > 0)
-            {
-                lengthMs = (long)(_totalDurationSeconds * 1000);
-                lengthStr = FormatMsForSong(lengthMs);
-            }
-            // Get intro from cue points if set
-            var introStr = "--";
-            if (TryParseTimeToSeconds(CueIntro, out var introSec) && introSec > 0)
-                introStr = CueIntro;
-            // Create SongItem from dto
-            var newSong = new SongItem(newId, dto.Performer, dto.Title, lengthStr, lengthMs, dto.LastModified, introStr, "--", "--", "");
-            list.Add(newSong);
-            await CacheService.SaveCacheAsync(CacheService.CacheType.Songs, list).ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"AddNewSongToSongsCache: {ex.Message}");
-        }
+        var introStr = "--";
+        if (TimeFormatHelper.TryParseTimeToSeconds(CueIntro, out var introSec) && introSec > 0)
+            introStr = CueIntro;
+        return new SongItem(newId, dto.Performer, dto.Title, lengthStr, lengthMs, dto.LastModified, introStr, "--", "--", "");
     }
 
     /// <summary>Core: PerformMetaDataAction("delete") – confirm then hard-delete (Song, Jingle, CLX, Voice).</summary>
@@ -1134,7 +2052,6 @@ public partial class MetadataEditorViewModel : ViewModelBase
         var (success, error) = await MAMDataGet.DeleteSongForMAMAsync(songId).ConfigureAwait(false);
         if (success)
         {
-            await RemoveSongFromCacheAsync(songId).ConfigureAwait(false);
             SongDeleted?.Invoke(songId);
             RequestClose?.Invoke(true);
         }
@@ -1142,45 +2059,11 @@ public partial class MetadataEditorViewModel : ViewModelBase
             StatusMessage = error ?? "Delete failed.";
     }
 
-    private async Task RemoveSongFromCacheAsync(long songId)
-    {
-        if (CacheService.CacheExists(CacheService.CacheType.SongDetails))
-        {
-            var dict = await CacheService.LoadCacheAsync<Dictionary<long, SongDetailDto>>(CacheService.CacheType.SongDetails).ConfigureAwait(false);
-            if (dict != null && dict.Remove(songId))
-                await CacheService.SaveCacheAsync(CacheService.CacheType.SongDetails, dict).ConfigureAwait(false);
-        }
-        if (CacheService.CacheExists(CacheService.CacheType.Songs))
-        {
-            var list = await CacheService.LoadCacheAsync<List<SongItem>>(CacheService.CacheType.Songs).ConfigureAwait(false);
-            if (list != null)
-            {
-                var removed = list.RemoveAll(s => s != null && s.Id == songId);
-                if (removed > 0)
-                    await CacheService.SaveCacheAsync(CacheService.CacheType.Songs, list).ConfigureAwait(false);
-            }
-        }
-    }
-
     private async Task DeleteJingleOrCLXConfirmedAsync(long id, bool isJingle)
     {
-        var (success, error) = await MAMDataGet.DeleteJingleOrCLXForMAMAsync(id).ConfigureAwait(false);
+        var (success, error) = await MAMDataGet.DeleteJingleOrCLXForMAMAsync(id, isJingle).ConfigureAwait(false);
         if (success)
-        {
-            if (isJingle && CacheService.CacheExists(CacheService.CacheType.Jingles))
-            {
-                var list = await CacheService.LoadCacheAsync<List<JingleItem>>(CacheService.CacheType.Jingles).ConfigureAwait(false);
-                if (list != null && list.RemoveAll(j => j.Id == id) > 0)
-                    await CacheService.SaveCacheAsync(CacheService.CacheType.Jingles, list).ConfigureAwait(false);
-            }
-            if (!isJingle && CacheService.CacheExists(CacheService.CacheType.CLXItems))
-            {
-                var list = await CacheService.LoadCacheAsync<List<CLXItem>>(CacheService.CacheType.CLXItems).ConfigureAwait(false);
-                if (list != null && list.RemoveAll(c => c.Id == id) > 0)
-                    await CacheService.SaveCacheAsync(CacheService.CacheType.CLXItems, list).ConfigureAwait(false);
-            }
             RequestClose?.Invoke(true);
-        }
         else
             StatusMessage = error ?? "Delete failed.";
     }
@@ -1189,15 +2072,7 @@ public partial class MetadataEditorViewModel : ViewModelBase
     {
         var (success, error) = await MAMDataGet.DeleteVoiceForMAMAsync(id).ConfigureAwait(false);
         if (success)
-        {
-            if (CacheService.CacheExists(CacheService.CacheType.VoiceItems))
-            {
-                var list = await CacheService.LoadCacheAsync<List<VoiceItem>>(CacheService.CacheType.VoiceItems).ConfigureAwait(false);
-                if (list != null && list.RemoveAll(v => v.Id == id) > 0)
-                    await CacheService.SaveCacheAsync(CacheService.CacheType.VoiceItems, list).ConfigureAwait(false);
-            }
             RequestClose?.Invoke(true);
-        }
         else
             StatusMessage = error ?? "Delete failed.";
     }
@@ -1211,8 +2086,164 @@ public partial class MetadataEditorViewModel : ViewModelBase
     [RelayCommand]
     private async Task Export()
     {
-        // Placeholder for export logic
-        await Task.CompletedTask;
+        try
+        {
+            var provider = GetStorageProvider();
+            if (provider == null)
+            {
+                StatusMessage = "No window available for file dialog.";
+                return;
+            }
+
+            var defaultFileName = !string.IsNullOrEmpty(Title) ? Title : "metadata_export";
+            var storageFile = await provider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = "Export Metadata",
+                SuggestedFileName = defaultFileName + ".csv",
+                DefaultExtension = "csv",
+                FileTypeChoices = new[]
+                {
+                    new FilePickerFileType("CSV") { Patterns = new[] { "*.csv" } },
+                    new FilePickerFileType("Text") { Patterns = new[] { "*.txt" } }
+                }
+            });
+
+            if (storageFile == null)
+            {
+                StatusMessage = "Export cancelled.";
+                return;
+            }
+
+            var path = storageFile.Path.LocalPath;
+            var lines = new List<string> { "Field,Value" };
+            void Add(string field, string value)
+            {
+                var v = value ?? "";
+                if (v.Contains(',') || v.Contains('"') || v.Contains('\n') || v.Contains('\r'))
+                    v = "\"" + v.Replace("\"", "\"\"") + "\"";
+                lines.Add($"{field},{v}");
+            }
+            Add("Item ID", ItemId);
+            Add("Sound Type", SoundType);
+            Add("Title", Title);
+            Add("Transl. title", TranslTitle);
+            Add("Altern. title", AlternTitle);
+            Add("Item title", ItemTitleField);
+            Add("Performer", Performer);
+            Add("Album", Album);
+            Add("Publisher", Publisher);
+            Add("Author1", Author1);
+            Add("Classification", Classification);
+            Add("Language", Language);
+            Add("Style", Style);
+            Add("Song Category", SongCategory);
+            Add("Tempo", Tempo);
+            Add("Year", Year);
+            Add("Length", Length);
+            Add("Path", Path);
+            Add("Format", Format);
+            Add("Origin", Origin);
+            Add("Ages", Ages);
+            Add("Mttv", Mttv);
+            Add("Own Production", OwnProduction);
+            Add("Public Media", PublicMedia);
+            Add("Version", Version);
+            Add("Short Info", ShortInfo);
+            Add("Radio Station", RadioStation);
+            Add("External ID", ExternalId);
+            Add("Genre", ContentGenre);
+            // Properties
+            Add("Highlight", Highlight);
+            Add("Fit", Fit);
+            Add("Properties Tempo", PropertiesTempoDisplay);
+            Add("Cue Intro", CueIntro);
+            Add("Cue Start", CueStart);
+            Add("Cue End", CueEnd);
+            Add("Cue Next", CueNext);
+            Add("Cue Fade", CueFadeout);
+            Add("Day Filter", CreateDayFilterString());
+            // Content
+            Add("Content Text", ContentText);
+            Add("Content Description", ContentDescription);
+            Add("Content Keywords", ContentKeywords);
+            // SCS
+            Add("SCS Featuring", ScsFeaturing);
+            Add("SCS Featuring Role", ScsFeaturingRole);
+            Add("SCS Cast", ScsCast);
+            Add("SCS Editor", ScsEditor);
+            Add("SCS Editor2", ScsEditor2);
+            Add("SCS Featuring Biographical Data", ScsFeaturingBiographicalData);
+            // Production
+            Add("Recording Time", RecordingTime);
+            Add("Place Of Recording", PlaceOfRecording);
+            Add("Mode Of Recording", ModeOfRecording);
+            Add("Digitalizer", Digitalizer);
+            Add("Mod Time", ModTime);
+            Add("Mod Place", ModPlace);
+            Add("Mod Mode", ModMode);
+            Add("Modifier", Modifier);
+            Add("Source", Source);
+            Add("Quality", Quality);
+            Add("MFN Identifier", MfnIdentifier);
+            Add("Archive Registered By", ArchiveRegisteredBy);
+            Add("Data Entry Time", DataEntryTime);
+            Add("Place Of Data Entry", PlaceOfDataEntry);
+            Add("Registered By", RegisteredBy);
+            Add("Data Entry Modifier", DataEntryModifier);
+            Add("Lectored By", LectoredBy);
+            Add("Validity Date", ValidityDate);
+            Add("Copyrights Valid Through", CopyrightsValidThrough);
+            // On Air
+            Add("First On Air Date", FirstOnAirDate);
+            Add("First On Air Time", FirstOnAirTime);
+            Add("First On Air Radio", FirstOnAirRadio);
+            Add("Last On Air Date", LastOnAirDate);
+            Add("Last On Air Time", LastOnAirTime);
+            Add("Last On Air Radio", LastOnAirRadio);
+            Add("Additional On Air Dates", AdditionalOnAirDates);
+            Add("Additional On Air Times", AdditionalOnAirTimes);
+            Add("Additional On Air Radios", AdditionalOnAirRadios);
+            // Connection
+            Add("Connection Type", ConnectionType);
+            Add("Origins", Origins);
+            Add("Origins Time", OriginsTime);
+            Add("Rights", Rights);
+            Add("Internal Rights", InternalRights);
+            Add("External Rights", ExternalRights);
+            // Provys
+            Add("Provys ID", ProvysId);
+            Add("Provys Additional Info", ProvysAdditionalInfo);
+            // Jingle Intro (when applicable)
+            if (ShowJingleIntroField) Add("Jingle Intro", JingleIntro);
+            // CLX composition (when applicable)
+            if (ShowCLXCompositionFields)
+            {
+                Add("CLX Opener", ClxOpener);
+                Add("CLX Bed/Loop", ClxBedLoop);
+                Add("CLX Vish", ClxVish);
+                Add("CLX Closer", ClxCloser);
+            }
+            Add("Created", CreatedInfo);
+            Add("Modified", ModifiedInfo);
+
+            await File.WriteAllLinesAsync(path, lines);
+            StatusMessage = $"Metadata exported to {System.IO.Path.GetFileName(path)}";
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"MetadataEditor Export: {ex.Message}");
+            StatusMessage = $"Export failed: {ex.Message}";
+        }
+    }
+
+    /// <summary>Get StorageProvider from current application window.</summary>
+    private static IStorageProvider? GetStorageProvider()
+    {
+        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            return desktop.MainWindow?.StorageProvider;
+        }
+        return null;
     }
 
     [RelayCommand]
@@ -1258,6 +2289,7 @@ public partial class MetadataEditorViewModel : ViewModelBase
                 Title = j.Title;
                 Length = j.Length;
                 ModifiedInfo = j.LastModified;
+                JingleIntro = string.IsNullOrWhiteSpace(j.Intro) || j.Intro == "--" ? "00:00.000" : (TimeFormatHelper.TryParseTimeToSeconds(j.Intro, out var jIntroSec) ? TimeFormatHelper.FormatSecondsToTime(jIntroSec) : j.Intro);
                 break;
             case CLXItem c:
                 ItemTitle = c.Title;
@@ -1266,6 +2298,11 @@ public partial class MetadataEditorViewModel : ViewModelBase
                 Title = c.Title;
                 Length = c.Length;
                 ModifiedInfo = c.LastModified;
+                var (opener, bedLoop, vish, closer) = await D42DataService.LoadCLXDetailAsync(c.Id).ConfigureAwait(false);
+                ClxOpener = opener;
+                ClxBedLoop = bedLoop;
+                ClxVish = vish;
+                ClxCloser = closer;
                 break;
             case VoiceItem v:
                 ItemTitle = v.Title;
@@ -1289,48 +2326,18 @@ public partial class MetadataEditorViewModel : ViewModelBase
 
         try
         {
-            // MAM dropdowns: try cache first, then load from DB and save to cache
-            const string mamDropdownPrefix = "MAMDropdown_";
-            var mamDropdownKey = mamDropdownPrefix + soundType;
-            var dropdownFilled = false;
-            if (CacheService.CacheExists(mamDropdownKey))
+            var (dropdownData, dropdownError) = await MAMDataGet.LoadAllDropdownDataForMAMAsync(soundType).ConfigureAwait(false);
+            if (dropdownError == null && dropdownData != null)
+                FillDropdownsFromData(dropdownData);
+            else if (RadioStationItems.Count == 0)
             {
-                var cached = await CacheService.LoadCacheAsync<MAMDropdownCacheDto>(mamDropdownKey).ConfigureAwait(false);
-                if (cached != null)
-                {
-                    FillDropdownsFromCache(cached);
-                    dropdownFilled = true;
-                }
-            }
-            if (!dropdownFilled)
-            {
-                var (dropdownData, dropdownError) = await MAMDataGet.LoadAllDropdownDataForMAMAsync(soundType).ConfigureAwait(false);
-                if (dropdownError == null && dropdownData != null)
-                {
-                    FillDropdownsFromData(dropdownData);
-                    await CacheService.SaveCacheAsync(mamDropdownKey, new MAMDropdownCacheDto
-                    {
-                        SongCategoryOrSignalGroupTitles = dropdownData.SongCategoryOrSignalGroupTitles.ToList(),
-                        StyleTitles = dropdownData.StyleTitles.ToList(),
-                        LanguageTitles = dropdownData.LanguageTitles.ToList(),
-                        PerformerTitles = dropdownData.PerformerTitles.ToList(),
-                        AlbumTitles = dropdownData.AlbumTitles.ToList(),
-                        PublisherTitles = dropdownData.PublisherTitles.ToList(),
-                        AuthorTitles = dropdownData.AuthorTitles.ToList()
-                    }).ConfigureAwait(false);
-                }
+                RadioStationItems.Add("");
+                RadioStationItems.Add("All stations");
             }
 
-            // Song detail: use in-memory cached if provided, then disk cache, then DB
             if (_sourceItem is SongItem song)
             {
                 SongDetailDto? detail = _cachedSongDetail;
-                if (detail == null && CacheService.CacheExists(CacheService.CacheType.SongDetails))
-                {
-                    var diskDetails = await CacheService.LoadCacheAsync<Dictionary<long, SongDetailDto>>(CacheService.CacheType.SongDetails).ConfigureAwait(false);
-                    if (diskDetails != null && diskDetails.TryGetValue(song.Id, out var fromDisk))
-                        detail = fromDisk;
-                }
                 if (detail == null)
                 {
                     var (loadedDetail, detailError) = await MAMDataGet.LoadSongDetailForMAMAsync(song.Id).ConfigureAwait(false);
@@ -1344,11 +2351,71 @@ public partial class MetadataEditorViewModel : ViewModelBase
                     Publisher = detail.Publisher;
                     SongCategory = detail.Category;
                     Style = detail.Style;
+                    EnsureValueInDropdown(PerformerItems, detail.Performer);
+                    EnsureValueInDropdown(AuthorItems, detail.Author);
+                    EnsureValueInDropdown(PublisherItems, detail.Publisher);
+                    EnsureValueInDropdown(SongCategoryItems, detail.Category);
+                    EnsureValueInDropdown(StyleItems, detail.Style);
+                    EnsureValueInDropdown(LanguageItems, detail.Language);
                     Tempo = detail.TempoDisplay;
+                    LoadPicturePathsForSong(song.Id, detail.Performer);
+                    PropertiesTempoDisplay = string.IsNullOrEmpty(detail.TempoDisplay) ? "Nincs adat" : detail.TempoDisplay;
+                    if (int.TryParse(detail.TempoDisplay, out var bpm) || TryParseBpmFromDisplay(detail.TempoDisplay, out bpm))
+                        PropertiesBpm = bpm;
                     Language = detail.Language;
                     Version = detail.Version;
                     ShortInfo = detail.ShortInfo;
+                    ContentShortInfo = detail.ShortInfo;
                     Year = detail.Year;
+                    ContentText = detail.ContentText;
+                    ContentDescription = detail.ContentDescription;
+                    ContentKeywords = detail.ContentKeywords;
+                    ScsFeaturing = detail.ScsFeaturing;
+                    ScsFeaturingBiographicalData = detail.ScsFeaturingBiographicalData;
+                    ScsFeaturingRole = detail.ScsFeaturingRole;
+                    ScsEditor = detail.ScsEditor;
+                    ScsEditor2 = detail.ScsEditor2;
+                    ScsCast = detail.ScsCast;
+                    RecordingTime = detail.RecordingTime;
+                    PlaceOfRecording = detail.PlaceOfRecording;
+                    ModeOfRecording = detail.ModeOfRecording;
+                    Digitalizer = detail.Digitalizer;
+                    ModTime = detail.ModTime;
+                    ModPlace = detail.ModPlace;
+                    ModMode = detail.ModMode;
+                    Modifier = detail.Modifier;
+                    Source = detail.Source;
+                    Quality = detail.Quality;
+                    MfnIdentifier = detail.MfnIdentifier;
+                    ArchiveRegisteredBy = detail.ArchiveRegisteredBy;
+                    DataEntryTime = detail.DataEntryTime;
+                    PlaceOfDataEntry = detail.PlaceOfDataEntry;
+                    ModeOfDataEntry = detail.ModeOfDataEntry;
+                    RegisteredBy = detail.RegisteredBy;
+                    DataEntryModTime = detail.DataEntryModTime;
+                    DataEntryModPlace = detail.DataEntryModPlace;
+                    DataEntryModMode = detail.DataEntryModMode;
+                    DataEntryModifier = detail.DataEntryModifier;
+                    LectoredBy = detail.LectoredBy;
+                    ValidityDate = detail.ValidityDate;
+                    CopyrightsValidThrough = detail.CopyrightsValidThrough;
+                    FirstOnAirDate = detail.FirstOnAirDate;
+                    FirstOnAirTime = detail.FirstOnAirTime;
+                    FirstOnAirRadio = detail.FirstOnAirRadio;
+                    LastOnAirDate = detail.LastOnAirDate;
+                    LastOnAirTime = detail.LastOnAirTime;
+                    LastOnAirRadio = detail.LastOnAirRadio;
+                    AdditionalOnAirDates = detail.AdditionalOnAirDates;
+                    AdditionalOnAirTimes = detail.AdditionalOnAirTimes;
+                    AdditionalOnAirRadios = detail.AdditionalOnAirRadios;
+                    ConnectionType = detail.ConnectionType;
+                    Origins = detail.Origins;
+                    OriginsTime = detail.OriginsTime;
+                    Rights = detail.Rights;
+                    InternalRights = detail.InternalRights;
+                    ExternalRights = detail.ExternalRights;
+                    ProvysId = detail.ProvysId;
+                    ProvysAdditionalInfo = detail.ProvysAdditionalInfo;
                     Origin = MapOriginFromDb(detail.Origin);
                     Mttv = detail.Mttv;
                     Ages = string.IsNullOrWhiteSpace(detail.AgeRating) ? "undefined" : detail.AgeRating;
@@ -1356,13 +2423,48 @@ public partial class MetadataEditorViewModel : ViewModelBase
                     if (string.IsNullOrWhiteSpace(Origin)) Origin = "Domestic";
                     if (string.IsNullOrWhiteSpace(Mttv)) Mttv = "No";
                     if (string.IsNullOrWhiteSpace(OwnProduction)) OwnProduction = "No";
+                    ApplyDayFilterFromString(detail.FilterCommand);
+                    RadioStation = detail.RadioId == 0 ? "All stations" : _radioStations.FirstOrDefault(r => r.Id == detail.RadioId).Title ?? "All stations";
+                    await LoadCuePointsFromMarkerFileAsync(song.Id).ConfigureAwait(false);
                 }
             }
         }
         finally
         {
             IsLoading = false;
+            Dispatcher.UIThread.Post(() =>
+            {
+                RefreshMamFlagPermissions();
+                EnsureActiveTabIsPermitted();
+            });
         }
+    }
+
+    private void EnsureActiveTabIsPermitted()
+    {
+        if (IsTabPermitted(ActiveTab)) return;
+        var tabs = new[] { "BasicData", "Properties", "Content", "SCS", "Production", "OnAir", "Connection", "Provys", "Categories", "Trash" };
+        foreach (var tab in tabs)
+        {
+            if ((tab == "BasicData" && IsBasicDataTabEnabled) ||
+                (tab == "Properties" && IsPropertiesTabEnabled) || (tab == "Content" && IsContentTabEnabled) ||
+                (tab == "SCS" && IsScsTabEnabled) || (tab == "Production" && IsProductionTabEnabled) ||
+                (tab == "OnAir" && IsOnAirTabEnabled) || (tab == "Connection" && IsConnectionTabEnabled) ||
+                (tab == "Provys" && IsProvysTabEnabled) || (tab == "Categories" && IsCategoriesTabEnabled) ||
+                (tab == "Trash" && IsTrashTabEnabled))
+            {
+                ActiveTab = tab;
+                return;
+            }
+        }
+    }
+
+    private static bool TryParseBpmFromDisplay(string display, out int bpm)
+    {
+        bpm = 0;
+        if (string.IsNullOrWhiteSpace(display)) return false;
+        var m = System.Text.RegularExpressions.Regex.Match(display.Trim(), @"(\d+)\s*BPM", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        return m.Success && int.TryParse(m.Groups[1].Value, out bpm);
     }
 
     private static string MapOriginFromDb(string origin)
@@ -1383,41 +2485,256 @@ public partial class MetadataEditorViewModel : ViewModelBase
     [RelayCommand]
     private void OpenTempoPicker()
     {
-        // Placeholder: open tempo picker dialog (e.g. "..." button next to Tempo)
+        var initialBpm = (int)(PropertiesBpm ?? 0);
+        RequestShowTempoPicker?.Invoke(initialBpm, bpm =>
+        {
+            if (bpm.HasValue && bpm.Value >= 0)
+            {
+                PropertiesBpm = bpm.Value;
+                var display = bpm.Value > 0 ? $"{bpm.Value} BPM" : "Nincs adat";
+                PropertiesTempoDisplay = display;
+                Tempo = display;
+                StatusMessage = $"Tempo set to {display}.";
+                OnPropertyChanged(nameof(PropertiesBpm));
+                OnPropertyChanged(nameof(PropertiesTempoDisplay));
+                OnPropertyChanged(nameof(Tempo));
+            }
+        });
     }
 
     [RelayCommand]
-    private void OpenOnlinePicture()
+    private async Task OpenOnlinePicture()
     {
-        // Placeholder: open file picker for online picture
+        try
+        {
+            var provider = GetStorageProvider();
+            if (provider == null)
+            {
+                StatusMessage = "No window available for file dialog.";
+                return;
+            }
+
+            var files = await provider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = "Select Online Picture",
+                AllowMultiple = false,
+                FileTypeFilter = new[]
+                {
+                    new FilePickerFileType("Images")
+                    {
+                        Patterns = new[] { "*.jpg", "*.jpeg", "*.png", "*.gif", "*.bmp" }
+                    }
+                }
+            });
+
+            if (files.Count >= 1)
+            {
+                var path = files[0].Path.LocalPath;
+                OnlinePictureLabel = path;
+                StatusMessage = $"Selected: {System.IO.Path.GetFileName(path)}";
+            }
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"OpenOnlinePicture: {ex.Message}");
+            StatusMessage = $"Failed to open picture: {ex.Message}";
+        }
     }
 
     [RelayCommand]
-    private void OpenFirstPerformerPicture()
+    private async Task OpenFirstPerformerPicture()
     {
-        // Placeholder: open file picker for first performer picture
+        try
+        {
+            var provider = GetStorageProvider();
+            if (provider == null)
+            {
+                StatusMessage = "No window available for file dialog.";
+                return;
+            }
+
+            var files = await provider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = "Select First Performer Picture",
+                AllowMultiple = false,
+                FileTypeFilter = new[]
+                {
+                    new FilePickerFileType("Images")
+                    {
+                        Patterns = new[] { "*.jpg", "*.jpeg", "*.png", "*.gif", "*.bmp" }
+                    }
+                }
+            });
+
+            if (files.Count >= 1)
+            {
+                var path = files[0].Path.LocalPath;
+                FirstPerformerPictureLabel = path;
+                StatusMessage = $"Selected: {System.IO.Path.GetFileName(path)}";
+            }
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"OpenFirstPerformerPicture: {ex.Message}");
+            StatusMessage = $"Failed to open picture: {ex.Message}";
+        }
     }
 
     [RelayCommand]
-    private void OpenSongSinglePicture()
+    private async Task OpenSongSinglePicture()
     {
-        // Placeholder: open file picker for song/single cover
+        try
+        {
+            var provider = GetStorageProvider();
+            if (provider == null)
+            {
+                StatusMessage = "No window available for file dialog.";
+                return;
+            }
+
+            var files = await provider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = "Select Song/Single Cover",
+                AllowMultiple = false,
+                FileTypeFilter = new[]
+                {
+                    new FilePickerFileType("Images")
+                    {
+                        Patterns = new[] { "*.jpg", "*.jpeg", "*.png", "*.gif", "*.bmp" }
+                    }
+                }
+            });
+
+            if (files.Count >= 1)
+            {
+                var path = files[0].Path.LocalPath;
+                SongSinglePictureLabel = path;
+                StatusMessage = $"Selected: {System.IO.Path.GetFileName(path)}";
+            }
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"OpenSongSinglePicture: {ex.Message}");
+            StatusMessage = $"Failed to open picture: {ex.Message}";
+        }
     }
 
     [RelayCommand]
-    private void NewCategory() { /* Placeholder */ }
+    private async Task NewCategory()
+    {
+        var tcs = new TaskCompletionSource<string?>();
+        RequestShowInputDialog?.Invoke("New category", "Enter category name:", "", result =>
+        {
+            tcs.TrySetResult(result);
+        });
+        var title = await tcs.Task;
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            StatusMessage = "Cancelled or empty name.";
+            return;
+        }
+        var (newId, error) = await D42DataService.InsertSongCategoryAsync(title.Trim());
+        if (error != null)
+        {
+            StatusMessage = $"Failed to add category: {error}";
+            return;
+        }
+        await LoadCategoryRowsFromDbAsync();
+        await RefreshSongCategoryDropdownAsync();
+        StatusMessage = $"Category '{title.Trim()}' added.";
+    }
 
     [RelayCommand]
-    private void DeleteCategory() { /* Placeholder */ }
+    private async Task DeleteCategory()
+    {
+        var row = SelectedCategoryRow;
+        if (row == null)
+        {
+            StatusMessage = "Select a category to delete.";
+            return;
+        }
+        var tcs = new TaskCompletionSource<bool>();
+        RequestConfirmDelete?.Invoke($"Delete category '{row.SongCategory}'?", confirmed => tcs.TrySetResult(confirmed));
+        var confirmed = await tcs.Task;
+        if (!confirmed)
+        {
+            StatusMessage = "Delete cancelled.";
+            return;
+        }
+        var (success, error) = await D42DataService.DeleteSongCategoryAsync(row.Id);
+        if (error != null)
+        {
+            StatusMessage = $"Failed to delete: {error}";
+            return;
+        }
+        SelectedCategoryRow = null;
+        await LoadCategoryRowsFromDbAsync();
+        await RefreshSongCategoryDropdownAsync();
+        StatusMessage = "Category deleted.";
+    }
 
     [RelayCommand]
-    private void RestoreTrash() { /* Placeholder */ }
+    private async Task RestoreTrash()
+    {
+        var row = SelectedTrashRow;
+        if (row == null)
+        {
+            StatusMessage = "Select an item to restore.";
+            return;
+        }
+        var tcs = new TaskCompletionSource<bool>();
+        RequestConfirmDelete?.Invoke($"Restore '{row.IdSong}' from trash?", confirmed => tcs.TrySetResult(confirmed));
+        if (!await tcs.Task) { StatusMessage = "Cancelled."; return; }
+        var (success, error) = await D42DataService.RestoreFromTrashAsync(row.Id, row.SoundFlag);
+        if (error != null)
+        {
+            StatusMessage = $"Restore failed: {error}";
+            return;
+        }
+        SelectedTrashRow = null;
+        await LoadTrashRowsFromDbAsync();
+        StatusMessage = "Item restored.";
+    }
 
     [RelayCommand]
-    private void PermanentDeleteTrash() { /* Placeholder */ }
+    private async Task PermanentDeleteTrash()
+    {
+        var row = SelectedTrashRow;
+        if (row == null)
+        {
+            StatusMessage = "Select an item to permanently delete.";
+            return;
+        }
+        var tcs = new TaskCompletionSource<bool>();
+        RequestConfirmDelete?.Invoke($"Permanently delete '{row.IdSong}'? This cannot be undone.", confirmed => tcs.TrySetResult(confirmed));
+        if (!await tcs.Task) { StatusMessage = "Cancelled."; return; }
+        var (success, error) = await D42DataService.PermanentDeleteFromTrashAsync(row.Id, row.SoundFlag);
+        if (error != null)
+        {
+            StatusMessage = $"Delete failed: {error}";
+            return;
+        }
+        SelectedTrashRow = null;
+        await LoadTrashRowsFromDbAsync();
+        StatusMessage = "Item permanently deleted.";
+    }
 
     [RelayCommand]
-    private void SendExpiredToTrash() { /* Placeholder */ }
+    private async Task SendExpiredToTrash()
+    {
+        var flag = GetTrashSoundFlag();
+        var tcs = new TaskCompletionSource<bool>();
+        RequestConfirmDelete?.Invoke("Send expired items to trash? Items with DayOfDeletion before today will be moved.", confirmed => tcs.TrySetResult(confirmed));
+        if (!await tcs.Task) { StatusMessage = "Cancelled."; return; }
+        var (count, error) = await D42DataService.SendExpiredToTrashAsync(flag);
+        if (error != null)
+        {
+            StatusMessage = $"Failed: {error}";
+            return;
+        }
+        await LoadTrashRowsFromDbAsync();
+        StatusMessage = count > 0 ? $"{count} expired item(s) sent to trash." : "No expired items found.";
+    }
 
     private void FillDropdownsFromCache(MAMDropdownCacheDto cached)
     {
@@ -1442,6 +2759,10 @@ public partial class MetadataEditorViewModel : ViewModelBase
         if (cached.AlbumTitles != null) foreach (var t in cached.AlbumTitles) AlbumItems.Add(t);
         if (cached.PublisherTitles != null) foreach (var t in cached.PublisherTitles) PublisherItems.Add(t);
         if (cached.AuthorTitles != null) foreach (var t in cached.AuthorTitles) AuthorItems.Add(t);
+        RadioStationItems.Clear();
+        RadioStationItems.Add("");
+        RadioStationItems.Add("All stations");
+        if (cached.RadioStationTitles != null) foreach (var t in cached.RadioStationTitles) RadioStationItems.Add(t);
     }
 
     private void FillDropdownsFromData(D42DataService.MAMDropdownData data)
@@ -1453,6 +2774,7 @@ public partial class MetadataEditorViewModel : ViewModelBase
         AlbumItems.Clear();
         PublisherItems.Clear();
         AuthorItems.Clear();
+        RadioStationItems.Clear();
         SongCategoryItems.Add(EmptyOption);
         StyleItems.Add(EmptyOption);
         LanguageItems.Add(EmptyOption);
@@ -1460,6 +2782,10 @@ public partial class MetadataEditorViewModel : ViewModelBase
         AlbumItems.Add(EmptyOption);
         PublisherItems.Add(EmptyOption);
         AuthorItems.Add(EmptyOption);
+        RadioStationItems.Add("");
+        RadioStationItems.Add("All stations");
+        _radioStations = data.RadioStations ?? Array.Empty<(int, string)>();
+        foreach (var (_, title) in _radioStations) RadioStationItems.Add(title);
         foreach (var t in data.SongCategoryOrSignalGroupTitles) SongCategoryItems.Add(t);
         foreach (var t in data.StyleTitles) StyleItems.Add(t);
         foreach (var t in data.LanguageTitles) LanguageItems.Add(t);
@@ -1468,11 +2794,20 @@ public partial class MetadataEditorViewModel : ViewModelBase
         foreach (var t in data.PublisherTitles) PublisherItems.Add(t);
         foreach (var t in data.AuthorTitles) AuthorItems.Add(t);
     }
+
+    /// <summary>Ensures the current value exists in the dropdown so ComboBox SelectedItem can display it. Call after setting bound properties from loaded detail.</summary>
+    private static void EnsureValueInDropdown(ObservableCollection<string> items, string value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return;
+        if (items.Contains(value)) return;
+        items.Add(value);
+    }
 }
 
 /// <summary>Serializable cache for MAM dropdown data (categories, style, language, performer, album, publisher, author).</summary>
 public class MAMDropdownCacheDto
 {
+    public List<string> RadioStationTitles { get; set; } = new();
     public List<string> SongCategoryOrSignalGroupTitles { get; set; } = new();
     public List<string> StyleTitles { get; set; } = new();
     public List<string> LanguageTitles { get; set; } = new();
@@ -1485,6 +2820,8 @@ public class MAMDropdownCacheDto
 /// <summary>One row in the Categories tab table.</summary>
 public class CategoryRowViewModel : ViewModelBase
 {
+    /// <summary>Database ID for delete operations.</summary>
+    public long Id { get; set; }
     public string ColorHex { get; set; } = "#5ab86c";
     public string SongCategory { get; set; } = string.Empty;
     public string Abbreviation { get; set; } = string.Empty;
@@ -1498,6 +2835,9 @@ public class CategoryRowViewModel : ViewModelBase
 /// <summary>One row in the Trash tab table.</summary>
 public class TrashRowViewModel : ViewModelBase
 {
+    /// <summary>Database ID and sound flag (D/S/V) for restore/delete.</summary>
+    public long Id { get; set; }
+    public string SoundFlag { get; set; } = "D";
     public string IdSong { get; set; } = string.Empty;
     public string Length { get; set; } = string.Empty;
     public string Deleted { get; set; } = string.Empty;
@@ -1532,6 +2872,21 @@ public class DayFilterRow : ViewModelBase
     {
         Hour = hour;
         HourLabel = hour.ToString("D2");
+    }
+
+    public bool GetDay(int dayIndex)
+    {
+        return dayIndex switch
+        {
+            0 => Mo,
+            1 => Tu,
+            2 => We,
+            3 => Th,
+            4 => Fr,
+            5 => Sa,
+            6 => Su,
+            _ => true
+        };
     }
 
     public void SetDay(int dayIndex, bool value)

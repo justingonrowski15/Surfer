@@ -16,9 +16,14 @@ namespace Surfer.Services;
 public static class RecEditorService
 {
     private static string? _loadedFilePath;
+    private static bool _loadedFileIsTemp;
     private static string? _clipboardPath;
-    private static string? _undoBackupPath;
+    private const int MaxUndoDepth = 20;
+    private static readonly List<string> _undoBackupPaths = new();
+    private static readonly List<string> _redoBackupPaths = new();
     private static string? _continueAppendPath;
+    private static double? _pendingSeekPositionSec;
+    private static bool _hasUnsavedChanges;
 
     /// <summary>Editor action state. Core: editorActionIs ("play", "record", "stop", "playback paused", "record paused").</summary>
     private static string _editorActionIs = string.Empty;
@@ -32,6 +37,9 @@ public static class RecEditorService
 
     public static string? LoadedFilePath => _loadedFilePath;
     public static string EditorActionIs => _editorActionIs;
+    public static bool CanUndo => _undoBackupPaths.Count > 0;
+    public static bool CanRedo => _redoBackupPaths.Count > 0;
+    public static bool HasUnsavedChanges => _hasUnsavedChanges;
 
     /// <summary>Event when playback ends (e.g. reached end of file).</summary>
     public static event Action? PlaybackEnded
@@ -120,7 +128,12 @@ public static class RecEditorService
     public static void New()
     {
         AudioPlaybackService.Stop();
+        CleanupLoadedTempFile();
         _loadedFilePath = null;
+        _loadedFileIsTemp = false;
+        _pendingSeekPositionSec = null;
+        _hasUnsavedChanges = false;
+        ClearEditHistory();
         _editorActionIs = string.Empty;
         _markers.Clear();
         SoundBrowserErrorLog.ErrorLogWrite("", "RecEditor: New document");
@@ -192,10 +205,29 @@ public static class RecEditorService
             var path = file.Path.LocalPath;
             var title = Path.GetFileNameWithoutExtension(path);
 
+            CleanupLoadedTempFile();
             _loadedFilePath = path;
+            _loadedFileIsTemp = false;
+            if (!Path.GetExtension(path).Equals(".wav", StringComparison.OrdinalIgnoreCase))
+            {
+                var sourceLen = GetFileLengthSeconds(path);
+                if (sourceLen <= 0)
+                    return (null, null, "Could not decode imported audio.");
+
+                var workingWavPath = Path.Combine(Path.GetTempPath(), "Surfer_rec_working_" + Guid.NewGuid().ToString("N") + ".wav");
+                var (okWav, msgWav) = AudioEditService.ExtractSegment(path, 0, sourceLen, workingWavPath);
+                if (!okWav)
+                    return (null, null, "Could not convert imported audio to editable WAV: " + msgWav);
+
+                _loadedFilePath = workingWavPath;
+                _loadedFileIsTemp = true;
+            }
+            _pendingSeekPositionSec = null;
+            _hasUnsavedChanges = false;
+            ClearEditHistory();
             _markers.Clear();
-            var len = GetFileLengthSeconds(path);
-            SetSelection(0, len); // full file as default selection
+            var loadedLen = GetFileLengthSeconds(_loadedFilePath);
+            SetSelection(0, loadedLen); // full file as default selection
 
             // Load markers if .mrk exists (Core: EditorLoadFile)
             var markersPath = Path.ChangeExtension(path, ".mrk");
@@ -233,14 +265,71 @@ public static class RecEditorService
 
     private static void CreateBackupForUndo()
     {
+        PushCurrentStateToUndo(clearRedoHistory: true);
+    }
+
+    private static void PushCurrentStateToUndo(bool clearRedoHistory)
+    {
         if (string.IsNullOrEmpty(_loadedFilePath) || !File.Exists(_loadedFilePath))
             return;
         try
         {
-            _undoBackupPath = Path.Combine(Path.GetTempPath(), "Surfer_rec_undo_" + Guid.NewGuid().ToString("N") + Path.GetExtension(_loadedFilePath));
-            File.Copy(_loadedFilePath, _undoBackupPath, overwrite: true);
+            var backupPath = Path.Combine(Path.GetTempPath(), "Surfer_rec_undo_" + Guid.NewGuid().ToString("N") + Path.GetExtension(_loadedFilePath));
+            File.Copy(_loadedFilePath, backupPath, overwrite: true);
+            _undoBackupPaths.Add(backupPath);
+            TrimHistory(_undoBackupPaths);
+            if (clearRedoHistory)
+                ClearRedoHistory();
         }
         catch (Exception ex) { SoundBrowserErrorLog.ErrorLogWrite("ERR", $"RecEditor backup: {ex.Message}"); }
+    }
+
+    private static void ClearUndoHistory()
+    {
+        foreach (var p in _undoBackupPaths)
+        {
+            try { File.Delete(p); } catch { }
+        }
+        _undoBackupPaths.Clear();
+    }
+
+    private static void ClearEditHistory()
+    {
+        ClearUndoHistory();
+        ClearRedoHistory();
+    }
+
+    private static void PushCurrentStateToRedo()
+    {
+        if (string.IsNullOrEmpty(_loadedFilePath) || !File.Exists(_loadedFilePath))
+            return;
+        try
+        {
+            var backupPath = Path.Combine(Path.GetTempPath(), "Surfer_rec_redo_" + Guid.NewGuid().ToString("N") + Path.GetExtension(_loadedFilePath));
+            File.Copy(_loadedFilePath, backupPath, overwrite: true);
+            _redoBackupPaths.Add(backupPath);
+            TrimHistory(_redoBackupPaths);
+        }
+        catch (Exception ex) { SoundBrowserErrorLog.ErrorLogWrite("ERR", $"RecEditor redo backup: {ex.Message}"); }
+    }
+
+    private static void ClearRedoHistory()
+    {
+        foreach (var p in _redoBackupPaths)
+        {
+            try { File.Delete(p); } catch { }
+        }
+        _redoBackupPaths.Clear();
+    }
+
+    private static void TrimHistory(List<string> history)
+    {
+        while (history.Count > MaxUndoDepth)
+        {
+            var oldest = history[0];
+            history.RemoveAt(0);
+            try { File.Delete(oldest); } catch { }
+        }
     }
 
     /// <summary>Cut selection: copy to clipboard then replace selection with silence.</summary>
@@ -258,6 +347,7 @@ public static class RecEditorService
         CreateBackupForUndo();
         var (okSilence, msgSilence) = AudioEditService.ReplaceWithSilence(_loadedFilePath, start, end);
         if (!okSilence) return (false, "Cut copy succeeded but replace failed: " + msgSilence);
+        _hasUnsavedChanges = true;
         ClearSelection();
         return (true, "Cut to clipboard. Use Undo to restore.");
     }
@@ -297,26 +387,58 @@ public static class RecEditorService
         CreateBackupForUndo();
         var (ok, msg) = AudioEditService.InsertAt(_loadedFilePath, pos, _clipboardPath);
         if (!ok) return (false, msg);
+        _hasUnsavedChanges = true;
         return (true, "Pasted at position. Use Undo to restore.");
     }
 
-    /// <summary>Undo last destructive edit (one level: restores from backup).</summary>
+    /// <summary>Undo last destructive edit (multi-level backup history).</summary>
     public static (bool Ok, string Message) Undo()
     {
-        if (string.IsNullOrEmpty(_undoBackupPath) || !File.Exists(_undoBackupPath))
+        if (_undoBackupPaths.Count == 0)
             return (false, "Nothing to undo.");
         if (string.IsNullOrEmpty(_loadedFilePath))
             return (false, "No file loaded.");
         try
         {
-            File.Copy(_undoBackupPath, _loadedFilePath, overwrite: true);
-            try { File.Delete(_undoBackupPath); } catch { }
-            _undoBackupPath = null;
+            var backupPath = _undoBackupPaths[_undoBackupPaths.Count - 1];
+            _undoBackupPaths.RemoveAt(_undoBackupPaths.Count - 1);
+            if (!File.Exists(backupPath))
+                return (false, "Undo backup is missing.");
+            PushCurrentStateToRedo();
+            File.Copy(backupPath, _loadedFilePath, overwrite: true);
+            try { File.Delete(backupPath); } catch { }
+            _hasUnsavedChanges = true;
             return (true, "Undo: previous state restored.");
         }
         catch (Exception ex)
         {
             SoundBrowserErrorLog.ErrorLogWrite("ERR", $"RecEditor Undo: {ex.Message}");
+            return (false, ex.Message);
+        }
+    }
+
+    /// <summary>Redo last undone edit (multi-level redo history).</summary>
+    public static (bool Ok, string Message) Redo()
+    {
+        if (_redoBackupPaths.Count == 0)
+            return (false, "Nothing to redo.");
+        if (string.IsNullOrEmpty(_loadedFilePath))
+            return (false, "No file loaded.");
+        try
+        {
+            var backupPath = _redoBackupPaths[_redoBackupPaths.Count - 1];
+            _redoBackupPaths.RemoveAt(_redoBackupPaths.Count - 1);
+            if (!File.Exists(backupPath))
+                return (false, "Redo backup is missing.");
+            PushCurrentStateToUndo(clearRedoHistory: false);
+            File.Copy(backupPath, _loadedFilePath, overwrite: true);
+            try { File.Delete(backupPath); } catch { }
+            _hasUnsavedChanges = true;
+            return (true, "Redo: state restored.");
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"RecEditor Redo: {ex.Message}");
             return (false, ex.Message);
         }
     }
@@ -331,7 +453,7 @@ public static class RecEditorService
         try
         {
             string path;
-            if (!string.IsNullOrEmpty(_loadedFilePath) && File.Exists(_loadedFilePath))
+            if (!string.IsNullOrEmpty(_loadedFilePath) && File.Exists(_loadedFilePath) && !_loadedFileIsTemp)
             {
                 path = _loadedFilePath;
                 if (_markers.Count > 0)
@@ -344,6 +466,7 @@ public static class RecEditorService
                     }
                     catch (Exception ex) { SoundBrowserErrorLog.ErrorLogWrite("ERR", $"RecEditor Save markers: {ex.Message}"); }
                 }
+                _hasUnsavedChanges = false;
                 return (true, $"Saved: {Path.GetFileName(path)}");
             }
 
@@ -367,8 +490,21 @@ public static class RecEditorService
             if (string.IsNullOrEmpty(_loadedFilePath) || !File.Exists(_loadedFilePath))
                 return (false, "No audio to save. Import or record first.");
 
-            File.Copy(_loadedFilePath, path, overwrite: true);
+            var ext = Path.GetExtension(path).ToLowerInvariant();
+            if (ext == ".mp3")
+            {
+                var (okMp3, msgMp3) = AudioEditService.ConvertToMp3(_loadedFilePath, path);
+                if (!okMp3) return (false, msgMp3);
+            }
+            else
+            {
+                File.Copy(_loadedFilePath, path, overwrite: true);
+            }
+            if (_loadedFileIsTemp)
+                CleanupLoadedTempFile();
             _loadedFilePath = path;
+            _loadedFileIsTemp = false;
+            _hasUnsavedChanges = false;
             // Save markers
             if (_markers.Count > 0)
             {
@@ -417,8 +553,44 @@ public static class RecEditorService
                 return (false, "Export cancelled.");
 
             var path = storageFile.Path.LocalPath;
-            File.Copy(_loadedFilePath, path, overwrite: true);
-            return (true, $"Exported: {Path.GetFileName(path)}");
+            var ext = Path.GetExtension(path).ToLowerInvariant();
+            if (ext != ".wav" && ext != ".mp3")
+                return (false, "Export supports .wav or .mp3.");
+            var (start, end) = GetSelection();
+            if (start < end)
+            {
+                if (ext == ".wav")
+                {
+                    var (okSel, msgSel) = AudioEditService.ExtractSegment(_loadedFilePath, start, end, path);
+                    if (!okSel) return (false, msgSel);
+                    return (true, $"Exported selection: {Path.GetFileName(path)}");
+                }
+
+                var tempSelectionWavPath = Path.Combine(Path.GetTempPath(), "Surfer_rec_export_sel_" + Guid.NewGuid().ToString("N") + ".wav");
+                try
+                {
+                    var (okSel, msgSel) = AudioEditService.ExtractSegment(_loadedFilePath, start, end, tempSelectionWavPath);
+                    if (!okSel) return (false, msgSel);
+
+                    var (okMp3, msgMp3) = AudioEditService.ConvertToMp3(tempSelectionWavPath, path);
+                    if (!okMp3) return (false, msgMp3);
+                    return (true, $"Exported MP3 selection: {Path.GetFileName(path)}");
+                }
+                finally
+                {
+                    try { if (File.Exists(tempSelectionWavPath)) File.Delete(tempSelectionWavPath); } catch { }
+                }
+            }
+
+            if (ext == ".wav")
+            {
+                File.Copy(_loadedFilePath, path, overwrite: true);
+                return (true, $"Exported: {Path.GetFileName(path)}");
+            }
+
+            var (okConvert, msgConvert) = AudioEditService.ConvertToMp3(_loadedFilePath, path);
+            if (!okConvert) return (false, msgConvert);
+            return (true, $"Exported MP3: {Path.GetFileName(path)}");
         }
         catch (Exception ex)
         {
@@ -509,6 +681,11 @@ public static class RecEditorService
         var fromStart = _editorActionIs != "play" && _editorActionIs != "playback paused";
         var (ok, msg) = AudioPlaybackService.Play(_loadedFilePath, fromStart);
         if (!ok) return (false, msg);
+        if (_pendingSeekPositionSec.HasValue)
+        {
+            AudioPlaybackService.Seek(_pendingSeekPositionSec.Value);
+            _pendingSeekPositionSec = null;
+        }
         _editorActionIs = "play";
         SoundBrowserErrorLog.ErrorLogWrite("", "RecEditor: Play");
         return (true, "Playing.");
@@ -529,10 +706,14 @@ public static class RecEditorService
                     try { File.Delete(pathOrError); } catch { }
                     _continueAppendPath = null;
                     if (appendOk)
+                {
+                    _hasUnsavedChanges = true;
                         return (true, $"Recording appended to {Path.GetFileName(_loadedFilePath)}.");
+                }
                     return (false, "Append failed: " + appendMsg);
                 }
                 _loadedFilePath = pathOrError;
+            _hasUnsavedChanges = true;
                 return (true, $"Recording saved: {Path.GetFileName(pathOrError)}");
             }
             _continueAppendPath = null;
@@ -546,6 +727,7 @@ public static class RecEditorService
             SoundBrowserErrorLog.ErrorLogWrite("", "RecEditor: Stop play");
         }
         _editorActionIs = "stop";
+        _pendingSeekPositionSec = null;
         return (true, "Stopped.");
     }
 
@@ -592,6 +774,7 @@ public static class RecEditorService
     {
         if (CheckEditorBusyForRecord("record"))
             return (false, "Can't record during waveform build/edit/play/save/load.");
+        _pendingSeekPositionSec = null;
         var (ok, pathOrError) = AudioRecordingService.StartRecording();
         if (ok)
         {
@@ -609,6 +792,7 @@ public static class RecEditorService
             AudioPlaybackService.Seek(0);
             return (true, "Position: start.");
         }
+        _pendingSeekPositionSec = 0;
         _editorActionIs = "stop";
         return (true, "Position: start.");
     }
@@ -622,6 +806,8 @@ public static class RecEditorService
             AudioPlaybackService.Seek(len);
             return (true, "Position: end.");
         }
+        if (len > 0)
+            _pendingSeekPositionSec = len;
         _editorActionIs = "stop";
         return (true, "Position: end.");
     }
@@ -679,6 +865,8 @@ public static class RecEditorService
         var sec = _markers[index];
         if (AudioPlaybackService.IsPlaying || AudioPlaybackService.IsPaused)
             AudioPlaybackService.Seek(sec);
+        else
+            _pendingSeekPositionSec = sec;
         return (true, $"Position: {AudioPlaybackService.FormatTime(sec)}");
     }
 
@@ -689,9 +877,16 @@ public static class RecEditorService
             return (false, "Import a file first.");
         var (start, end) = GetSelection();
         if (start >= end)
-            return (false, "Set selection first.");
+        {
+            start = 0;
+            end = GetFileLengthSeconds(_loadedFilePath);
+        }
+        if (end <= start)
+            return (false, "No audio to process.");
         CreateBackupForUndo();
-        return AudioEditService.ApplyGain(_loadedFilePath, start, end, gain);
+        var result = AudioEditService.ApplyGain(_loadedFilePath, start, end, gain);
+        if (result.Ok) _hasUnsavedChanges = true;
+        return result;
     }
 
     /// <summary>Insert silence of durationMs at selection start (or 0 if no selection).</summary>
@@ -702,7 +897,9 @@ public static class RecEditorService
         var (start, _) = GetSelection();
         var posSec = start;
         CreateBackupForUndo();
-        return AudioEditService.InsertSilence(_loadedFilePath, posSec, durationMs);
+        var result = AudioEditService.InsertSilence(_loadedFilePath, posSec, durationMs);
+        if (result.Ok) _hasUnsavedChanges = true;
+        return result;
     }
 
     /// <summary>Trim silence: remove regions below volume (1-100) with length &gt;= minLengthMs.</summary>
@@ -711,7 +908,9 @@ public static class RecEditorService
         if (string.IsNullOrEmpty(_loadedFilePath) || !File.Exists(_loadedFilePath))
             return (false, "Import a file first.");
         CreateBackupForUndo();
-        return AudioEditService.TrimSilence(_loadedFilePath, volumeThreshold, minLengthMs);
+        var result = AudioEditService.TrimSilence(_loadedFilePath, volumeThreshold, minLengthMs);
+        if (result.Ok) _hasUnsavedChanges = true;
+        return result;
     }
 
     /// <summary>Replace selection with silence.</summary>
@@ -723,7 +922,9 @@ public static class RecEditorService
         if (start >= end)
             return (false, "Set selection first.");
         CreateBackupForUndo();
-        return AudioEditService.ReplaceWithSilence(_loadedFilePath, start, end);
+        var result = AudioEditService.ReplaceWithSilence(_loadedFilePath, start, end);
+        if (result.Ok) _hasUnsavedChanges = true;
+        return result;
     }
 
     /// <summary>Normalize selection (or full file) to peak 1.0.</summary>
@@ -741,7 +942,57 @@ public static class RecEditorService
             return (true, "Already normalized or no signal.");
         var gain = 1.0 / peak;
         CreateBackupForUndo();
-        return AudioEditService.ApplyGain(_loadedFilePath, start, end, gain);
+        var result = AudioEditService.ApplyGain(_loadedFilePath, start, end, gain);
+        if (result.Ok) _hasUnsavedChanges = true;
+        return result;
+    }
+
+    /// <summary>Apply 10-band EQ to selection, or full file if selection is empty.</summary>
+    public static (bool Ok, string Message) ApplyEq10Band(IReadOnlyList<double> bandValues)
+    {
+        if (string.IsNullOrEmpty(_loadedFilePath) || !File.Exists(_loadedFilePath))
+            return (false, "Import a file first.");
+        if (bandValues == null || bandValues.Count != 10)
+            return (false, "EQ requires 10 bands.");
+
+        var (start, end) = GetSelection();
+        if (start >= end)
+        {
+            start = 0;
+            end = GetFileLengthSeconds(_loadedFilePath);
+        }
+        if (end <= start)
+            return (false, "No audio to process.");
+
+        CreateBackupForUndo();
+        var result = AudioEditService.ApplyEq10Band(_loadedFilePath, start, end, bandValues);
+        if (result.Ok) _hasUnsavedChanges = true;
+        return result;
+    }
+
+    /// <summary>Apply tempo to selection, or full file if selection is empty. tempoMultiplier: 0.5..2.0.</summary>
+    public static (bool Ok, string Message) ApplyTempoToSelection(float tempoMultiplier)
+    {
+        if (string.IsNullOrEmpty(_loadedFilePath) || !File.Exists(_loadedFilePath))
+            return (false, "Import a file first.");
+
+        var tempo = Math.Clamp(tempoMultiplier, 0.5f, 2f);
+        if (Math.Abs(tempo - 1f) < 0.001f)
+            return (true, "Tempo unchanged (100%).");
+
+        var (start, end) = GetSelection();
+        if (start >= end)
+        {
+            start = 0;
+            end = GetFileLengthSeconds(_loadedFilePath);
+        }
+        if (end <= start)
+            return (false, "No audio to process.");
+
+        CreateBackupForUndo();
+        var result = AudioEditService.ApplyTempo(_loadedFilePath, start, end, tempo);
+        if (result.Ok) _hasUnsavedChanges = true;
+        return result;
     }
 
     /// <summary>Continue recording: append to current file. Records to temp then appends. WAV only.</summary>
@@ -775,5 +1026,20 @@ public static class RecEditorService
             return true;
         }
         return false;
+    }
+
+    private static void CleanupLoadedTempFile()
+    {
+        if (!_loadedFileIsTemp || string.IsNullOrEmpty(_loadedFilePath))
+            return;
+        try
+        {
+            if (File.Exists(_loadedFilePath))
+                File.Delete(_loadedFilePath);
+        }
+        catch
+        {
+            // Ignore cleanup failures for temp working files.
+        }
     }
 }

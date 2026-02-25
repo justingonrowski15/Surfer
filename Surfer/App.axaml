@@ -20,6 +20,8 @@
         <conv:RatioWidthToLeftConverter x:Key="RatioWidthToLeftConverter"/>
         <conv:BoolToBrushConverter x:Key="BoolToBrushConverter"/>
         <conv:BoolToForegroundConverter x:Key="BoolToForegroundConverter"/>
+        <conv:DirtyStateBorderBrushConverter x:Key="DirtyStateBorderBrushConverter"/>
+        <conv:FieldValidationConverter x:Key="FieldValidationConverter"/>
     </Application.Resources>
 
     <Application.DataTemplates>

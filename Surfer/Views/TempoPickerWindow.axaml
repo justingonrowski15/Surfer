@@ -1,0 +1,25 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Surfer.Views"
+        x:Class="Surfer.Views.TempoPickerWindow"
+        Title="Tempo / BPM Picker"
+        Width="380" Height="260" MinWidth="340" MinHeight="220"
+        WindowStartupLocation="CenterOwner"
+        Background="#1c1c1f">
+  <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" Margin="20,16">
+    <TextBlock Grid.Row="0" Text="Select BPM (Beats Per Minute)" Foreground="#d4d4d4" FontSize="12" Margin="0,0,0,12"/>
+    <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="0,0,0,12">
+      <TextBlock Grid.Column="0" Text="BPM:" Foreground="#d4d4d4" FontSize="11" VerticalAlignment="Center"/>
+      <NumericUpDown x:Name="BpmInput" Grid.Column="1" Minimum="0" Maximum="999" Value="120"
+                     Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" FontSize="12" Width="100" HorizontalAlignment="Left"/>
+    </Grid>
+    <TextBlock Grid.Row="2" Text="Quick select:" Foreground="#a8a8b2" FontSize="10" Margin="0,0,0,8"/>
+    <WrapPanel Grid.Row="3" x:Name="PresetButtonsPanel" Margin="0,0,0,16"/>
+    <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12">
+      <Button Content="OK" Background="#5ab86c" Foreground="#ffffff" Padding="24,8" FontSize="11"
+              Click="OkButton_OnClick"/>
+      <Button Content="Cancel" Background="#2f2f35" Foreground="#e8e8ec" Padding="24,8" FontSize="11"
+              Click="CancelButton_OnClick"/>
+    </StackPanel>
+  </Grid>
+</Window>

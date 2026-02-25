@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using ManagedBass;
+using ManagedBass.Fx;
+using NAudio.MediaFoundation;
+using NAudio.Wave;
 
 namespace Surfer.Services;
 
@@ -532,6 +535,383 @@ public static class AudioEditService
         finally
         {
             if (handle != 0) Bass.StreamFree(handle);
+        }
+    }
+
+    /// <summary>
+    /// Apply tempo to a segment (or whole file) and overwrite source WAV.
+    /// tempoMultiplier: 0.5..2.0 (1.0 = unchanged).
+    /// </summary>
+    public static (bool Ok, string Message) ApplyTempo(string sourcePath, double startSec, double endSec, float tempoMultiplier)
+    {
+        if (string.IsNullOrEmpty(sourcePath) || !File.Exists(sourcePath))
+            return (false, "File not found.");
+        if (!EnsureBass())
+            return (false, "Could not initialize audio.");
+
+        var tempo = Math.Clamp(tempoMultiplier, 0.5f, 2f);
+        if (Math.Abs(tempo - 1f) < 0.001f)
+            return (true, "Tempo unchanged (100%).");
+
+        try
+        {
+            var totalLength = AudioPlaybackService.GetFileLengthSeconds(sourcePath);
+            if (totalLength <= 0)
+                return (false, "Could not get file length.");
+
+            var applyStart = Math.Clamp(startSec, 0, totalLength);
+            var applyEnd = Math.Clamp(endSec, 0, totalLength);
+            if (applyEnd <= applyStart)
+            {
+                applyStart = 0;
+                applyEnd = totalLength;
+            }
+
+            // Full-file processing is a direct tempo render.
+            if (applyStart <= 0.0001 && applyEnd >= totalLength - 0.0001)
+            {
+                var processedPath = Path.Combine(Path.GetTempPath(), "Surfer_rec_tempo_" + Guid.NewGuid().ToString("N") + ".wav");
+                var fullResult = RenderTempoToWav(sourcePath, processedPath, tempo);
+                if (!fullResult.Ok)
+                {
+                    try { if (File.Exists(processedPath)) File.Delete(processedPath); } catch { }
+                    return fullResult;
+                }
+                File.Copy(processedPath, sourcePath, overwrite: true);
+                try { File.Delete(processedPath); } catch { }
+                return (true, $"Tempo applied: {(int)(tempo * 100)}%.");
+            }
+
+            // Partial selection processing: before + tempo(selection) + after.
+            var beforePath = Path.Combine(Path.GetTempPath(), "Surfer_rec_tempo_before_" + Guid.NewGuid().ToString("N") + ".wav");
+            var selectionPath = Path.Combine(Path.GetTempPath(), "Surfer_rec_tempo_sel_" + Guid.NewGuid().ToString("N") + ".wav");
+            var processedSelectionPath = Path.Combine(Path.GetTempPath(), "Surfer_rec_tempo_sel_out_" + Guid.NewGuid().ToString("N") + ".wav");
+            var afterPath = Path.Combine(Path.GetTempPath(), "Surfer_rec_tempo_after_" + Guid.NewGuid().ToString("N") + ".wav");
+            var assembledPath = Path.Combine(Path.GetTempPath(), "Surfer_rec_tempo_assembled_" + Guid.NewGuid().ToString("N") + ".wav");
+
+            try
+            {
+                if (applyStart > 0)
+                {
+                    var beforeResult = ExtractSegment(sourcePath, 0, applyStart, beforePath);
+                    if (!beforeResult.Ok) return beforeResult;
+                }
+
+                var selectionResult = ExtractSegment(sourcePath, applyStart, applyEnd, selectionPath);
+                if (!selectionResult.Ok) return selectionResult;
+
+                var tempoResult = RenderTempoToWav(selectionPath, processedSelectionPath, tempo);
+                if (!tempoResult.Ok) return tempoResult;
+
+                if (applyEnd < totalLength)
+                {
+                    var afterResult = ExtractSegment(sourcePath, applyEnd, totalLength, afterPath);
+                    if (!afterResult.Ok) return afterResult;
+                }
+
+                if (File.Exists(beforePath))
+                    File.Copy(beforePath, assembledPath, overwrite: true);
+                else
+                    File.Copy(processedSelectionPath, assembledPath, overwrite: true);
+
+                if (File.Exists(beforePath))
+                {
+                    var appendSel = AppendWav(assembledPath, processedSelectionPath);
+                    if (!appendSel.Ok) return appendSel;
+                }
+
+                if (File.Exists(afterPath))
+                {
+                    var appendAfter = AppendWav(assembledPath, afterPath);
+                    if (!appendAfter.Ok) return appendAfter;
+                }
+
+                File.Copy(assembledPath, sourcePath, overwrite: true);
+                return (true, $"Tempo applied to selection: {(int)(tempo * 100)}%.");
+            }
+            finally
+            {
+                try { if (File.Exists(beforePath)) File.Delete(beforePath); } catch { }
+                try { if (File.Exists(selectionPath)) File.Delete(selectionPath); } catch { }
+                try { if (File.Exists(processedSelectionPath)) File.Delete(processedSelectionPath); } catch { }
+                try { if (File.Exists(afterPath)) File.Delete(afterPath); } catch { }
+                try { if (File.Exists(assembledPath)) File.Delete(assembledPath); } catch { }
+            }
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"AudioEditService ApplyTempo: {ex.Message}");
+            return (false, ex.Message);
+        }
+    }
+
+    private static (bool Ok, string Message) RenderTempoToWav(string sourcePath, string destPath, float tempoMultiplier)
+    {
+        var tempo = Math.Clamp(tempoMultiplier, 0.5f, 2f);
+        var tempoPercent = (tempo - 1f) * 100f;
+        int decodeHandle = 0;
+        int tempoHandle = 0;
+        try
+        {
+            decodeHandle = Bass.CreateStream(sourcePath, 0, 0, BassFlags.Decode);
+            if (decodeHandle == 0)
+                return (false, $"Could not open source stream: {Bass.LastError}");
+
+            tempoHandle = BassFx.TempoCreate(decodeHandle, BassFlags.Decode);
+            if (tempoHandle == 0)
+                return (false, $"Could not create tempo stream: {Bass.LastError}");
+
+            if (!Bass.ChannelSetAttribute(tempoHandle, ChannelAttribute.Tempo, tempoPercent))
+                return (false, "Could not set tempo attribute.");
+
+            if (!Bass.ChannelGetInfo(tempoHandle, out var info))
+                return (false, "Could not get stream info.");
+
+            using var fs = new FileStream(destPath, FileMode.Create, FileAccess.Write, FileShare.None);
+            WriteWavHeader(fs, 0, (int)info.Frequency, (short)Math.Max(1, info.Channels));
+
+            var buffer = new byte[65536];
+            var totalDataBytes = 0;
+            while (true)
+            {
+                var read = Bass.ChannelGetData(tempoHandle, buffer, buffer.Length);
+                if (read <= 0)
+                    break;
+                fs.Write(buffer, 0, read);
+                totalDataBytes += read;
+            }
+
+            fs.Position = 0;
+            WriteWavHeader(fs, totalDataBytes, (int)info.Frequency, (short)Math.Max(1, info.Channels));
+            return (true, "Tempo rendered.");
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"AudioEditService RenderTempoToWav: {ex.Message}");
+            return (false, ex.Message);
+        }
+        finally
+        {
+            if (tempoHandle != 0) Bass.StreamFree(tempoHandle);
+            if (decodeHandle != 0) Bass.StreamFree(decodeHandle);
+        }
+    }
+
+    /// <summary>
+    /// Apply 10-band peaking EQ to segment [startSec, endSec]. If endSec <= startSec, applies to whole file.
+    /// Band values are normalized 0..1 where 0.5 = 0 dB.
+    /// </summary>
+    public static (bool Ok, string Message) ApplyEq10Band(string sourcePath, double startSec, double endSec, IReadOnlyList<double> bandValues)
+    {
+        if (string.IsNullOrEmpty(sourcePath) || !File.Exists(sourcePath))
+            return (false, "File not found.");
+        if (!EnsureBass())
+            return (false, "Could not initialize audio.");
+        if (bandValues == null || bandValues.Count != 10)
+            return (false, "EQ requires 10 bands.");
+
+        int handle = 0;
+        try
+        {
+            handle = Bass.CreateStream(sourcePath, 0, 0, BassFlags.Decode);
+            if (handle == 0)
+                return (false, $"Could not open: {Bass.LastError}");
+            if (!Bass.ChannelGetInfo(handle, out var info))
+                return (false, "Could not get stream info.");
+
+            var len = Bass.ChannelGetLength(handle, PositionFlags.Bytes);
+            if (len <= 0)
+                return (false, "Could not get length.");
+
+            var channels = Math.Max(1, info.Channels);
+            var sampleRate = Math.Max(1, (int)info.Frequency);
+            var bytesPerFrame = channels * 2; // 16-bit PCM
+            var totalBytes = (int)len;
+            var buffer = new short[totalBytes / 2];
+            var read = Bass.ChannelGetData(handle, buffer, totalBytes);
+            if (read <= 0)
+                return (false, "Could not read audio.");
+            var readSamples = read / 2;
+            var frameCount = readSamples / channels;
+            if (frameCount <= 0)
+                return (false, "No audio samples.");
+
+            var totalSeconds = read / (double)(sampleRate * channels * 2);
+            if (endSec <= startSec)
+            {
+                startSec = 0;
+                endSec = totalSeconds;
+            }
+            startSec = Math.Clamp(startSec, 0, totalSeconds);
+            endSec = Math.Clamp(endSec, 0, totalSeconds);
+            if (endSec <= startSec)
+                return (false, "Invalid EQ range.");
+
+            var startFrame = (int)Math.Clamp((long)(startSec * sampleRate), 0, frameCount);
+            var endFrame = (int)Math.Clamp((long)(endSec * sampleRate), 0, frameCount);
+            if (endFrame <= startFrame)
+                return (false, "Invalid EQ range.");
+
+            // Standard 10-band centers used by the Rec panel UI.
+            var centerFrequencies = new[] { 80.0, 170.0, 310.0, 600.0, 1000.0, 3000.0, 6000.0, 12000.0, 14000.0, 16000.0 };
+            const double q = 1.0;
+            const double maxGainDb = 12.0;
+
+            var filtersPerChannel = new List<BiquadFilter>[channels];
+            for (var ch = 0; ch < channels; ch++)
+                filtersPerChannel[ch] = new List<BiquadFilter>(10);
+
+            for (var i = 0; i < 10; i++)
+            {
+                var normalized = Math.Clamp(bandValues[i], 0, 1);
+                var gainDb = (normalized - 0.5) * 2.0 * maxGainDb;
+                if (Math.Abs(gainDb) < 0.05)
+                    continue;
+                for (var ch = 0; ch < channels; ch++)
+                {
+                    filtersPerChannel[ch].Add(BiquadFilter.CreatePeaking(centerFrequencies[i], sampleRate, q, gainDb));
+                }
+            }
+
+            // If all EQ bands are effectively unity, treat as no-op.
+            var anyFilter = false;
+            for (var ch = 0; ch < channels; ch++)
+            {
+                if (filtersPerChannel[ch].Count > 0)
+                {
+                    anyFilter = true;
+                    break;
+                }
+            }
+            if (!anyFilter)
+                return (true, "EQ unchanged (all bands near 0 dB).");
+
+            for (var frame = startFrame; frame < endFrame; frame++)
+            {
+                var baseIndex = frame * channels;
+                for (var ch = 0; ch < channels; ch++)
+                {
+                    var s = buffer[baseIndex + ch] / 32768.0;
+                    var chain = filtersPerChannel[ch];
+                    for (var fi = 0; fi < chain.Count; fi++)
+                        s = chain[fi].Process(s);
+                    var v = (int)Math.Round(s * 32767.0);
+                    buffer[baseIndex + ch] = (short)Math.Clamp(v, short.MinValue, short.MaxValue);
+                }
+            }
+
+            var tempPath = Path.Combine(Path.GetTempPath(), "Surfer_rec_eq_" + Guid.NewGuid().ToString("N") + ".wav");
+            using (var fs = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                WriteWavHeader(fs, read, sampleRate, (short)channels);
+                var bytes = new byte[read];
+                Buffer.BlockCopy(buffer, 0, bytes, 0, read);
+                fs.Write(bytes, 0, read);
+            }
+            File.Copy(tempPath, sourcePath, overwrite: true);
+            try { File.Delete(tempPath); } catch { }
+            return (true, "EQ applied.");
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"AudioEditService ApplyEq10Band: {ex.Message}");
+            return (false, ex.Message);
+        }
+        finally
+        {
+            if (handle != 0)
+                Bass.StreamFree(handle);
+        }
+    }
+
+    private sealed class BiquadFilter
+    {
+        private readonly double _b0;
+        private readonly double _b1;
+        private readonly double _b2;
+        private readonly double _a1;
+        private readonly double _a2;
+        private double _x1;
+        private double _x2;
+        private double _y1;
+        private double _y2;
+
+        private BiquadFilter(double b0, double b1, double b2, double a1, double a2)
+        {
+            _b0 = b0;
+            _b1 = b1;
+            _b2 = b2;
+            _a1 = a1;
+            _a2 = a2;
+        }
+
+        public static BiquadFilter CreatePeaking(double centerHz, int sampleRate, double q, double gainDb)
+        {
+            var fs = Math.Max(1.0, sampleRate);
+            var nyquist = fs * 0.5;
+            var f = Math.Clamp(centerHz, 10.0, nyquist * 0.95);
+            var w0 = 2.0 * Math.PI * f / fs;
+            var cos = Math.Cos(w0);
+            var sin = Math.Sin(w0);
+            var a = Math.Pow(10.0, gainDb / 40.0);
+            var alpha = sin / (2.0 * Math.Max(0.001, q));
+
+            var b0 = 1.0 + alpha * a;
+            var b1 = -2.0 * cos;
+            var b2 = 1.0 - alpha * a;
+            var a0 = 1.0 + alpha / a;
+            var a1 = -2.0 * cos;
+            var a2 = 1.0 - alpha / a;
+
+            // Normalize to direct form I.
+            return new BiquadFilter(
+                b0 / a0,
+                b1 / a0,
+                b2 / a0,
+                a1 / a0,
+                a2 / a0);
+        }
+
+        public double Process(double x)
+        {
+            var y = _b0 * x + _b1 * _x1 + _b2 * _x2 - _a1 * _y1 - _a2 * _y2;
+            _x2 = _x1;
+            _x1 = x;
+            _y2 = _y1;
+            _y1 = y;
+            return y;
+        }
+    }
+
+    /// <summary>Convert WAV (or other PCM-readable) file to MP3 using Media Foundation on Windows.</summary>
+    public static (bool Ok, string Message) ConvertToMp3(string sourcePath, string destPath, int bitRateKbps = 192)
+    {
+        if (string.IsNullOrEmpty(sourcePath) || !File.Exists(sourcePath))
+            return (false, "Source file not found.");
+        if (string.IsNullOrEmpty(destPath))
+            return (false, "Destination path is invalid.");
+        if (!OperatingSystem.IsWindows())
+            return (false, "MP3 export is currently supported on Windows only.");
+
+        try
+        {
+            var targetBitrate = Math.Clamp(bitRateKbps, 64, 320) * 1000;
+            MediaFoundationApi.Startup();
+            try
+            {
+                using var reader = new AudioFileReader(sourcePath);
+                MediaFoundationEncoder.EncodeToMp3(reader, destPath, targetBitrate);
+            }
+            finally
+            {
+                MediaFoundationApi.Shutdown();
+            }
+            return (true, $"Encoded MP3: {Path.GetFileName(destPath)}");
+        }
+        catch (Exception ex)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("ERR", $"AudioEditService ConvertToMp3: {ex.Message}");
+            return (false, ex.Message);
         }
     }
 

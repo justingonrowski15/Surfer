@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using Avalonia.Collections;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -65,7 +66,7 @@ public partial class MetaDataSearchViewModel : ViewModelBase
     [ObservableProperty]
     private DateTimeOffset? _recordDateTo;
 
-    public ObservableCollection<SongItem> SearchResults { get; } = new();
+    public AvaloniaList<SongItem> SearchResults { get; } = new();
 
     public MetaDataSearchViewModel(Action<IReadOnlyList<SongItem>>? onSearchApplied = null)
     {
@@ -174,8 +175,7 @@ public partial class MetaDataSearchViewModel : ViewModelBase
         {
             var (songs, error) = await MetaDataSearchDataService.SearchSongsAsync(criteria).ConfigureAwait(true);
             SearchResults.Clear();
-            foreach (var s in songs)
-                SearchResults.Add(s);
+            SearchResults.AddRange(songs);
 
             if (error != null)
                 StatusMessage = I18nService.GetCaption("MetaDataSearch.StatusError");

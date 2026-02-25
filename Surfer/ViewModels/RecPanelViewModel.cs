@@ -65,11 +65,11 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     private double _track3FaderLevel = 1.0;
 
-    /// <summary>dB display for master faders: "0 dB".</summary>
-    public string MasterLeftDbDisplay => "0 dB";
+    /// <summary>dB display for master faders based on slider value.</summary>
+    public string MasterLeftDbDisplay => FormatMasterDb(LeftFaderLevel);
 
-    /// <summary>dB display for master faders: "0 dB".</summary>
-    public string MasterRightDbDisplay => "0 dB";
+    /// <summary>dB display for master faders based on slider value.</summary>
+    public string MasterRightDbDisplay => FormatMasterDb(RightFaderLevel);
 
     /// <summary>dB display for track faders, format (x,x) dB.</summary>
     public string Track1DbDisplay => FormatTrackDb(Track1FaderLevel);
@@ -88,23 +88,46 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
         return $"({whole},{frac}) dB";
     }
 
+    private static string FormatMasterDb(double level)
+    {
+        var db = Math.Clamp((level - 0.5) * 20, -9.9, 9.9);
+        if (Math.Abs(db) < 0.05) return "0 dB";
+        return $"{db:0.0} dB";
+    }
+
     private bool _updatingLinkedFaders;
 
     partial void OnLeftFaderLevelChanged(double value)
     {
         if (FadersLinked && !_updatingLinkedFaders) { _updatingLinkedFaders = true; RightFaderLevel = value; _updatingLinkedFaders = false; }
+        OnPropertyChanged(nameof(MasterLeftDbDisplay));
+        UpdateLivePlaybackVolume();
     }
 
     partial void OnRightFaderLevelChanged(double value)
     {
         if (FadersLinked && !_updatingLinkedFaders) { _updatingLinkedFaders = true; LeftFaderLevel = value; _updatingLinkedFaders = false; }
+        OnPropertyChanged(nameof(MasterRightDbDisplay));
+        UpdateLivePlaybackVolume();
     }
 
-    partial void OnTrack1FaderLevelChanged(double value) => OnPropertyChanged(nameof(Track1DbDisplay));
+    partial void OnTrack1FaderLevelChanged(double value)
+    {
+        OnPropertyChanged(nameof(Track1DbDisplay));
+        UpdateLivePlaybackVolume();
+    }
 
-    partial void OnTrack2FaderLevelChanged(double value) => OnPropertyChanged(nameof(Track2DbDisplay));
+    partial void OnTrack2FaderLevelChanged(double value)
+    {
+        OnPropertyChanged(nameof(Track2DbDisplay));
+        UpdateLivePlaybackVolume();
+    }
 
-    partial void OnTrack3FaderLevelChanged(double value) => OnPropertyChanged(nameof(Track3DbDisplay));
+    partial void OnTrack3FaderLevelChanged(double value)
+    {
+        OnPropertyChanged(nameof(Track3DbDisplay));
+        UpdateLivePlaybackVolume();
+    }
 
     [ObservableProperty]
     private bool _isRecording;
@@ -176,9 +199,50 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
     [ObservableProperty] private double _eqBand9 = 0.5;
 
     [ObservableProperty]
-    private string _eqPreset = "Not set";
+    private string _eqPreset = "Flat";
 
-    public string[] EqPresets { get; } = { "Not set" };
+    public string[] EqPresets { get; } = { "Flat", "Bass Boost", "Treble Boost", "Vocal Presence", "Telephone" };
+
+    partial void OnEqPresetChanged(string value)
+    {
+        switch (value)
+        {
+            case "Flat":
+                SetEqBands(0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5);
+                break;
+            case "Bass Boost":
+                SetEqBands(0.72, 0.66, 0.58, 0.54, 0.5, 0.46, 0.44, 0.42, 0.42, 0.42);
+                break;
+            case "Treble Boost":
+                SetEqBands(0.42, 0.44, 0.46, 0.48, 0.5, 0.58, 0.64, 0.7, 0.74, 0.76);
+                break;
+            case "Vocal Presence":
+                SetEqBands(0.46, 0.48, 0.5, 0.56, 0.6, 0.66, 0.62, 0.56, 0.52, 0.5);
+                break;
+            case "Telephone":
+                SetEqBands(0.32, 0.36, 0.48, 0.62, 0.7, 0.62, 0.44, 0.32, 0.28, 0.26);
+                break;
+            default:
+                return;
+        }
+        StatusMessage = $"EQ preset selected: {value}";
+    }
+
+    private void SetEqBands(
+        double b0, double b1, double b2, double b3, double b4,
+        double b5, double b6, double b7, double b8, double b9)
+    {
+        EqBand0 = b0;
+        EqBand1 = b1;
+        EqBand2 = b2;
+        EqBand3 = b3;
+        EqBand4 = b4;
+        EqBand5 = b5;
+        EqBand6 = b6;
+        EqBand7 = b7;
+        EqBand8 = b8;
+        EqBand9 = b9;
+    }
 
     /// <summary>Loop playback when it reaches the end (Rec panel).</summary>
     public bool IsLoopEnabled
@@ -253,7 +317,7 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
             UpdateTimelineTicks();
         }
 
-        if (height > 0 && Math.Abs(_waveformViewHeight - height) >= 1)
+        if (height > 0 && Math.Abs(WaveformViewHeight - height) >= 1)
             WaveformViewHeight = height;
 
         _waveformViewOffsetPx = Math.Max(0, offsetPx);
@@ -510,10 +574,15 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
     private DispatcherTimer? _playbackTimer;
     private DateTime _recordingStartTime;
     private const int MaxWaveformPeaks = 800;
+    private bool _isApplyingTempo;
+    public bool CanApplyTempo => HasLoadedFile && !_isApplyingTempo;
+    public string TempoApplyButtonText => _isApplyingTempo ? "Applying..." : "Apply tempo";
+    public string TempoApplyToolTip => _isApplyingTempo ? "Tempo processing in progress..." : EffectsAvailabilityToolTip;
 
     public RecPanelViewModel()
     {
         RecEditorService.PlaybackEnded += OnPlaybackEnded;
+        NotifyEditorStateChanged();
     }
 
     public void Dispose() => RecEditorService.PlaybackEnded -= OnPlaybackEnded;
@@ -577,6 +646,7 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
     public string CaptionCopy => I18nService.GetCaption("RecPanel.Copy");
     public string CaptionPaste => I18nService.GetCaption("RecPanel.Paste");
     public string CaptionUndo => I18nService.GetCaption("RecPanel.Undo");
+    public string CaptionRedo => I18nService.GetCaption("RecPanel.Redo");
     public string CaptionSave => I18nService.GetCaption("RecPanel.Save");
     public string CaptionExport => I18nService.GetCaption("RecPanel.Export");
     public string CaptionToNew => I18nService.GetCaption("RecPanel.ToNew");
@@ -608,6 +678,18 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
     public string CaptionEQ => I18nService.GetCaption("RecPanel.EQ");
     public string CaptionTempo => I18nService.GetCaption("RecPanel.Tempo");
     public string CaptionNormalize => I18nService.GetCaption("RecPanel.Normalize");
+    public bool HasLoadedFile => !string.IsNullOrEmpty(RecEditorService.LoadedFilePath) && System.IO.File.Exists(RecEditorService.LoadedFilePath);
+    public bool HasUnsavedChanges => RecEditorService.HasUnsavedChanges;
+    public string UnsavedChangesIndicatorText => HasUnsavedChanges ? "edited" : string.Empty;
+    public string UnsavedChangesToolTip => HasUnsavedChanges ? "Audio has unsaved edits." : "All changes saved.";
+    public bool CanUndoAction => RecEditorService.CanUndo;
+    public bool CanRedoAction => RecEditorService.CanRedo;
+    public string EffectsAvailabilityToolTip => HasLoadedFile
+        ? "Apply to selection (or full file if no selection)."
+        : "Import or record audio first.";
+    public string UndoAvailabilityToolTip => CanUndoAction ? $"{CaptionUndo} (Ctrl+Z)" : "No undo history. (Ctrl+Z)";
+    public string RedoAvailabilityToolTip => CanRedoAction ? $"{CaptionRedo} (Ctrl+Y)" : "No redo history. (Ctrl+Y / Ctrl+Shift+Z)";
+    public string SaveToolTip => $"{CaptionSave} (Ctrl+S)";
 
     [RelayCommand]
     private void NewDoc()
@@ -628,6 +710,7 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
         IsStereoWaveform = false;
         OnPropertyChanged(nameof(IsWaveformEmpty));
         TimelineTicks.Clear();
+        NotifyEditorStateChanged();
         StatusMessage = "New document ready.";
     }
 
@@ -661,6 +744,7 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
                 PlayheadPositionRatio = 0;
                 StatusMessage = "Loading waveform...";
                 await LoadWaveformFromFileAsync(path).ConfigureAwait(true);
+                NotifyEditorStateChanged();
                 StatusMessage = $"Imported: {System.IO.Path.GetFileName(path)}";
             }
         }
@@ -673,9 +757,10 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     private void Cut()
     {
-        var (_, msg) = RecEditorService.Cut();
+        var (ok, msg) = RecEditorService.Cut();
         RefreshSelection();
         StatusMessage = msg;
+        if (ok) NotifyEditorStateChanged();
     }
 
     [RelayCommand]
@@ -695,6 +780,7 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
             var path = RecEditorService.LoadedFilePath;
             if (!string.IsNullOrEmpty(path))
                 await LoadWaveformFromFileAsync(path).ConfigureAwait(true);
+            NotifyEditorStateChanged();
         }
     }
 
@@ -715,6 +801,41 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
                 await LoadWaveformFromFileAsync(path).ConfigureAwait(true);
             }
         }
+        NotifyEditorStateChanged();
+    }
+
+    public async Task UndoFromShortcutAsync()
+    {
+        await UndoAsync().ConfigureAwait(true);
+        if (!string.IsNullOrWhiteSpace(StatusMessage))
+            StatusMessage = $"{StatusMessage} [Ctrl+Z]";
+    }
+
+    [RelayCommand]
+    private async Task RedoAsync()
+    {
+        var (ok, msg) = RecEditorService.Redo();
+        StatusMessage = msg;
+        if (ok)
+        {
+            var path = RecEditorService.LoadedFilePath;
+            if (!string.IsNullOrEmpty(path))
+            {
+                RefreshSelection();
+                SetTotalDurationSeconds(RecEditorService.GetFileLengthSeconds(path));
+                TotalLength = AudioPlaybackService.FormatTime(_totalDurationSeconds);
+                UpdateTimelineTicks();
+                await LoadWaveformFromFileAsync(path).ConfigureAwait(true);
+            }
+        }
+        NotifyEditorStateChanged();
+    }
+
+    public async Task RedoFromShortcutAsync()
+    {
+        await RedoAsync().ConfigureAwait(true);
+        if (!string.IsNullOrWhiteSpace(StatusMessage))
+            StatusMessage = $"{StatusMessage} [Ctrl+Y]";
     }
 
     [RelayCommand]
@@ -738,6 +859,14 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
     {
         var (ok, msg) = await RecEditorService.SaveAsync(SoundTitle).ConfigureAwait(true);
         StatusMessage = msg;
+        if (ok) NotifyEditorStateChanged();
+    }
+
+    public async Task SaveFromShortcutAsync()
+    {
+        await SaveAsync().ConfigureAwait(true);
+        if (!string.IsNullOrWhiteSpace(StatusMessage))
+            StatusMessage = $"{StatusMessage} [Ctrl+S]";
     }
 
     [RelayCommand]
@@ -829,6 +958,7 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
         IsStereoWaveform = false;
         OnPropertyChanged(nameof(IsWaveformEmpty));
         TimelineTicks.Clear();
+        NotifyEditorStateChanged();
     }
 
     [RelayCommand]
@@ -863,8 +993,7 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
             PlayheadPositionRatio = _totalDurationSeconds > 0
                 ? Math.Clamp(AudioPlaybackService.GetPositionSeconds() / _totalDurationSeconds, 0, 1)
                 : 0;
-            var vol = (float)((LeftFaderLevel + RightFaderLevel) / 2);
-            AudioPlaybackService.SetVolume(vol);
+            UpdateLivePlaybackVolume();
             StartPlaybackTimer();
         }
     }
@@ -895,6 +1024,7 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
                 _ = LoadWaveformFromFileAsync(path);
             }
         }
+        NotifyEditorStateChanged();
     }
 
     [RelayCommand]
@@ -1003,7 +1133,29 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     private void Effects()
     {
-        StatusMessage = "Effects (Volume, Silence, EQ, Tempo) require waveform DSP.";
+        if (!HasLoadedFile)
+        {
+            StatusMessage = "Import or record audio first.";
+            return;
+        }
+        switch (RightPanelTab)
+        {
+            case RightPanelTab.Volume:
+                Volume();
+                break;
+            case RightPanelTab.Silence:
+                Silence();
+                break;
+            case RightPanelTab.EQ:
+                ApplyEq();
+                break;
+            case RightPanelTab.Tempo:
+                _ = Tempo();
+                break;
+            default:
+                StatusMessage = "Select an effect tab (Volume, Silence, EQ, Tempo).";
+                break;
+        }
     }
 
     [RelayCommand]
@@ -1034,13 +1186,68 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     private void Volume()
     {
-        var (ok, msg) = RecEditorService.ApplyVolumeToSelection(1.5);
+        var gain = ComputeCombinedGain();
+        var (ok, msg) = RecEditorService.ApplyVolumeToSelection(gain);
         StatusMessage = msg;
         if (ok)
         {
             var path = RecEditorService.LoadedFilePath;
             if (!string.IsNullOrEmpty(path)) _ = LoadWaveformFromFileAsync(path);
+            NotifyEditorStateChanged();
         }
+    }
+
+    private static double LevelToGain(double level)
+    {
+        var normalized = Math.Clamp(level, 0, 1);
+        var db = (normalized - 0.5) * 20.0; // matches track dB display mapping.
+        return Math.Pow(10.0, db / 20.0);
+    }
+
+    private double ComputeCombinedGain()
+    {
+        var masterLeftGain = LevelToGain(LeftFaderLevel);
+        var masterRightGain = LevelToGain(RightFaderLevel);
+        var masterGain = Math.Sqrt(masterLeftGain * masterRightGain);
+
+        var track1Gain = LevelToGain(Track1FaderLevel);
+        var track2Gain = LevelToGain(Track2FaderLevel);
+        var track3Gain = LevelToGain(Track3FaderLevel);
+        var tracksGain = Math.Pow(track1Gain * track2Gain * track3Gain, 1.0 / 3.0);
+
+        return masterGain * tracksGain;
+    }
+
+    private void UpdateLivePlaybackVolume()
+    {
+        if (!AudioPlaybackService.IsPlaying && !AudioPlaybackService.IsPaused)
+            return;
+
+        var liveVolume = (float)Math.Clamp(ComputeCombinedGain(), 0.0, 1.0);
+        AudioPlaybackService.SetVolume(liveVolume);
+    }
+
+    private void NotifyEditorStateChanged()
+    {
+        OnPropertyChanged(nameof(HasLoadedFile));
+        OnPropertyChanged(nameof(HasUnsavedChanges));
+        OnPropertyChanged(nameof(UnsavedChangesIndicatorText));
+        OnPropertyChanged(nameof(UnsavedChangesToolTip));
+        OnPropertyChanged(nameof(CanUndoAction));
+        OnPropertyChanged(nameof(CanRedoAction));
+        OnPropertyChanged(nameof(EffectsAvailabilityToolTip));
+        OnPropertyChanged(nameof(UndoAvailabilityToolTip));
+        OnPropertyChanged(nameof(RedoAvailabilityToolTip));
+        OnPropertyChanged(nameof(SaveToolTip));
+        OnPropertyChanged(nameof(CanApplyTempo));
+        OnPropertyChanged(nameof(TempoApplyToolTip));
+    }
+
+    private void NotifyTempoApplyStateChanged()
+    {
+        OnPropertyChanged(nameof(CanApplyTempo));
+        OnPropertyChanged(nameof(TempoApplyButtonText));
+        OnPropertyChanged(nameof(TempoApplyToolTip));
     }
 
     [RelayCommand]
@@ -1054,6 +1261,7 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
         {
             var path = RecEditorService.LoadedFilePath;
             if (!string.IsNullOrEmpty(path)) _ = LoadWaveformFromFileAsync(path);
+            NotifyEditorStateChanged();
         }
     }
 
@@ -1070,6 +1278,7 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
         {
             var path = RecEditorService.LoadedFilePath;
             if (!string.IsNullOrEmpty(path)) _ = LoadWaveformFromFileAsync(path);
+            NotifyEditorStateChanged();
         }
     }
 
@@ -1083,25 +1292,88 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
             RefreshSelection();
             var path = RecEditorService.LoadedFilePath;
             if (!string.IsNullOrEmpty(path)) _ = LoadWaveformFromFileAsync(path);
+            NotifyEditorStateChanged();
         }
     }
 
     [RelayCommand]
     private void EQ()
     {
-        StatusMessage = "EQ effect: requires DSP integration.";
+        RightPanelTab = RightPanelTab.EQ;
+        StatusMessage = "EQ tab selected.";
     }
 
     [RelayCommand]
     private void ApplyEq()
     {
-        StatusMessage = "EQ effect: requires DSP integration.";
+        var bands = new[]
+        {
+            EqBand0, EqBand1, EqBand2, EqBand3, EqBand4,
+            EqBand5, EqBand6, EqBand7, EqBand8, EqBand9
+        };
+        var (ok, msg) = RecEditorService.ApplyEq10Band(bands);
+        StatusMessage = msg;
+        if (ok)
+        {
+            var path = RecEditorService.LoadedFilePath;
+            if (!string.IsNullOrEmpty(path))
+                _ = LoadWaveformFromFileAsync(path);
+            NotifyEditorStateChanged();
+        }
     }
 
     [RelayCommand]
-    private void Tempo()
+    private async Task Tempo()
     {
-        StatusMessage = $"Tempo: {PlaybackTempoDisplay} (use slider below). Change applies to next play or current if using tempo.";
+        if (_isApplyingTempo)
+        {
+            StatusMessage = "Tempo processing is already running...";
+            return;
+        }
+        if (!HasLoadedFile)
+        {
+            StatusMessage = "Import or record audio first.";
+            return;
+        }
+
+        _isApplyingTempo = true;
+        NotifyTempoApplyStateChanged();
+        IsLoadingWaveform = true;
+        StatusMessage = $"Applying tempo ({PlaybackTempoDisplay})...";
+        try
+        {
+            var requestedTempo = PlaybackTempo;
+            var beforeDuration = TotalDurationSeconds;
+            var (ok, msg) = await Task.Run(() => RecEditorService.ApplyTempoToSelection(requestedTempo)).ConfigureAwait(true);
+            StatusMessage = msg;
+            if (ok)
+            {
+                var path = RecEditorService.LoadedFilePath;
+                if (!string.IsNullOrEmpty(path))
+                {
+                    SetTotalDurationSeconds(RecEditorService.GetFileLengthSeconds(path));
+                    TotalLength = AudioPlaybackService.FormatTime(_totalDurationSeconds);
+                    UpdateTimelineTicks();
+                    RefreshSelection();
+                    await LoadWaveformFromFileAsync(path).ConfigureAwait(true);
+                }
+                var afterDuration = TotalDurationSeconds;
+                if (beforeDuration > 0 && afterDuration > 0)
+                {
+                    var tempoDeltaPercent = (int)Math.Round((requestedTempo - 1f) * 100f);
+                    var tempoDeltaSign = tempoDeltaPercent >= 0 ? "+" : string.Empty;
+                    StatusMessage = $"{msg} Δtempo {tempoDeltaSign}{tempoDeltaPercent}% | Length: {FormatLengthHms(beforeDuration)} -> {FormatLengthHms(afterDuration)}.";
+                }
+                PlaybackTempo = 1f; // avoid accidental double processing on next apply.
+                NotifyEditorStateChanged();
+            }
+        }
+        finally
+        {
+            _isApplyingTempo = false;
+            NotifyTempoApplyStateChanged();
+            IsLoadingWaveform = false;
+        }
     }
 
     [RelayCommand]
@@ -1121,6 +1393,7 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
     {
         FadersLinked = !FadersLinked;
         OnPropertyChanged(nameof(FadersLinkedPadlockIcon));
+        UpdateLivePlaybackVolume();
     }
 
     [RelayCommand]
@@ -1132,6 +1405,7 @@ public partial class RecPanelViewModel : ViewModelBase, IDisposable
         {
             var path = RecEditorService.LoadedFilePath;
             if (!string.IsNullOrEmpty(path)) _ = LoadWaveformFromFileAsync(path);
+            NotifyEditorStateChanged();
         }
     }
 

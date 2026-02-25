@@ -26,6 +26,9 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        // Set up global exception handling for fault tolerance
+        SetupGlobalExceptionHandling();
+
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             DisableAvaloniaDataAnnotationValidation();
@@ -174,33 +177,16 @@ public partial class App : Application
 
                 var mainVm = new MainViewModel();
 
-                if (CacheService.CacheExists())
+                progress.Report(new DatabaseProgress(dbPhaseEnd + 1, "Loading..."));
+                await mainVm.PreloadAllDataAsync(progress, progressStart: dbPhaseEnd);
+                await Dispatcher.UIThread.InvokeAsync(() =>
                 {
-                    // Cache exists: load from cache only and show main window immediately (skip preload screen)
-                    await mainVm.LoadFromCacheOnlyAsync();
-                    await Dispatcher.UIThread.InvokeAsync(() =>
-                    {
-                        var mainWindow = new MainWindow { DataContext = mainVm };
-                        desktop.MainWindow = mainWindow;
-                        mainWindow.Show();
-                        mainWindow.Activate();
-                        splash.Close();
-                    });
-                }
-                else
-                {
-                    // No cache: show processing screen and preload from database (do not save empty cache first, so PreloadAllDataAsync loads from DB)
-                    progress.Report(new DatabaseProgress(dbPhaseEnd + 1, "Loading..."));
-                    await mainVm.PreloadAllDataAsync(progress, progressStart: dbPhaseEnd);
-                    await Dispatcher.UIThread.InvokeAsync(() =>
-                    {
-                        var mainWindow = new MainWindow { DataContext = mainVm };
-                        desktop.MainWindow = mainWindow;
-                        mainWindow.Show();
-                        mainWindow.Activate();
-                        splash.Close();
-                    });
-                }
+                    var mainWindow = new MainWindow { DataContext = mainVm };
+                    desktop.MainWindow = mainWindow;
+                    mainWindow.Show();
+                    mainWindow.Activate();
+                    splash.Close();
+                });
             }
             catch (Exception)
             {
@@ -280,5 +266,63 @@ public partial class App : Application
         {
             BindingPlugins.DataValidators.Remove(plugin);
         }
+    }
+
+    /// <summary>
+    /// Set up global exception handling for fault tolerance and crash avoidance.
+    /// Implements robust error handling, unobserved task exception handling, and log-and-continue strategy.
+    /// </summary>
+    private static void SetupGlobalExceptionHandling()
+    {
+        // Handle unhandled exceptions from main thread
+        AppDomain.CurrentDomain.UnhandledException += (sender, e) =>
+        {
+            try
+            {
+                var exception = e.ExceptionObject as Exception;
+                var errorMessage = exception != null 
+                    ? $"Unhandled exception: {exception.GetType().Name}: {exception.Message}\n{exception.StackTrace}"
+                    : $"Unhandled exception: {e.ExceptionObject}";
+                
+                SoundBrowserErrorLog.ErrorLogWrite("CRITICAL", errorMessage);
+                
+                // Log inner exception if present
+                if (exception?.InnerException != null)
+                {
+                    SoundBrowserErrorLog.ErrorLogWrite("CRITICAL", $"Inner exception: {exception.InnerException.Message}\n{exception.InnerException.StackTrace}");
+                }
+
+                // For non-fatal errors, try to continue; fatal errors will still terminate
+                if (!e.IsTerminating)
+                {
+                    SoundBrowserErrorLog.ErrorLogWrite("RECOVERY", "Non-fatal unhandled exception - attempting to continue");
+                }
+            }
+            catch
+            {
+                // Last resort - write to console if logging fails
+                Console.WriteLine($"[CRITICAL] Failed to log unhandled exception: {e.ExceptionObject}");
+            }
+        };
+
+        // Handle unobserved task exceptions
+        TaskScheduler.UnobservedTaskException += (sender, e) =>
+        {
+            try
+            {
+                SoundBrowserErrorLog.ErrorLogWrite("TASK-ERR", $"Unobserved task exception: {e.Exception.GetType().Name}: {e.Exception.Message}");
+                foreach (var innerEx in e.Exception.InnerExceptions)
+                {
+                    SoundBrowserErrorLog.ErrorLogWrite("TASK-ERR", $"  Inner: {innerEx.GetType().Name}: {innerEx.Message}");
+                }
+                
+                // Mark as observed to prevent app termination
+                e.SetObserved();
+            }
+            catch
+            {
+                Console.WriteLine($"[TASK-ERR] Failed to log unobserved task exception: {e.Exception}");
+            }
+        };
     }
 }

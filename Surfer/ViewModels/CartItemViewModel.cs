@@ -1,5 +1,7 @@
+using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Surfer.Services;
 
 namespace Surfer.ViewModels;
 
@@ -27,6 +29,14 @@ public partial class CartItemViewModel : ViewModelBase
     [RelayCommand]
     private void Play()
     {
-        // TODO: Trigger playback
+        if (IsEmpty || string.IsNullOrWhiteSpace(FilePath) || !File.Exists(FilePath))
+            return;
+
+        // Trigger playback using AudioPlaybackService
+        var (ok, message) = AudioPlaybackService.Play(FilePath, fromStart: true);
+        if (!ok)
+        {
+            SoundBrowserErrorLog.ErrorLogWrite("CART", $"Play failed for {Name}: {message}");
+        }
     }
 }

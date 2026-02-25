@@ -6,13 +6,30 @@
              x:DataType="vm:RecPanelViewModel"
              x:Name="Root"
              Background="#1c1c1f">
+  <UserControl.Styles>
+    <Style Selector="Button.history-action:disabled">
+      <Setter Property="Opacity" Value="0.45"/>
+      <Setter Property="Foreground" Value="#6c6c74"/>
+    </Style>
+  </UserControl.Styles>
   <Grid RowDefinitions="Auto,Auto,*" Margin="0">
     <!-- Row 0: Sound title (narrow) + Toolbar (icon over text) -->
     <Grid Grid.Row="0" ColumnDefinitions="Auto,*" Margin="0,0,0,6">
       <StackPanel Grid.Column="0" Width="280" Margin="0,0,8,0">
-        <TextBlock Text="{Binding CaptionSoundTitle}" Foreground="#a8a8b2" FontSize="10" Margin="0,0,0,2"/>
-        <TextBox Text="{Binding SoundTitle}" Watermark="Title..."
-                 Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" FontSize="11"/>
+        <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,2">
+          <TextBlock Grid.Column="0" Text="{Binding CaptionSoundTitle}" Foreground="#a8a8b2" FontSize="10"/>
+          <Border Grid.Column="1" Background="#4a2525" CornerRadius="3" Padding="4,1" IsVisible="{Binding HasUnsavedChanges}" ToolTip.Tip="{Binding UnsavedChangesToolTip}">
+            <TextBlock Text="{Binding UnsavedChangesIndicatorText}" Foreground="#e8a8a8" FontSize="9" FontWeight="SemiBold"/>
+          </Border>
+        </Grid>
+        <Grid ColumnDefinitions="Auto,*">
+          <TextBlock Grid.Column="0" Text="*" Foreground="#e8a8a8" FontSize="14" FontWeight="Bold"
+                     VerticalAlignment="Center" Margin="0,0,4,0" IsVisible="{Binding HasUnsavedChanges}"
+                     ToolTip.Tip="{Binding UnsavedChangesToolTip}"/>
+          <TextBox Grid.Column="1" Text="{Binding SoundTitle}" Watermark="Title..."
+                   Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" FontSize="11"
+                   BorderBrush="{Binding HasUnsavedChanges, Converter={StaticResource DirtyStateBorderBrushConverter}}" BorderThickness="1"/>
+        </Grid>
       </StackPanel>
       <Border Grid.Column="1" Background="#252526" CornerRadius="4" Padding="4,4">
         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
@@ -47,13 +64,19 @@
                 <TextBlock Text="{Binding CaptionPaste}" FontSize="9" HorizontalAlignment="Center" MaxWidth="40" TextAlignment="Center"/>
               </StackPanel>
             </Button>
-            <Button Command="{Binding UndoCommand}" Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" MinWidth="44" ToolTip.Tip="{Binding CaptionUndo}">
+            <Button Classes="history-action" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndoAction}" Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" MinWidth="44" ToolTip.Tip="{Binding UndoAvailabilityToolTip}">
               <StackPanel Orientation="Vertical" Spacing="0" HorizontalAlignment="Center">
                 <TextBlock Text="↩" FontSize="14" HorizontalAlignment="Center"/>
                 <TextBlock Text="{Binding CaptionUndo}" FontSize="9" HorizontalAlignment="Center" MaxWidth="40" TextAlignment="Center"/>
               </StackPanel>
             </Button>
-            <Button Command="{Binding SaveCommand}" Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" MinWidth="44" ToolTip.Tip="{Binding CaptionSave}">
+            <Button Classes="history-action" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedoAction}" Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" MinWidth="44" ToolTip.Tip="{Binding RedoAvailabilityToolTip}">
+              <StackPanel Orientation="Vertical" Spacing="0" HorizontalAlignment="Center">
+                <TextBlock Text="↪" FontSize="14" HorizontalAlignment="Center"/>
+                <TextBlock Text="{Binding CaptionRedo}" FontSize="9" HorizontalAlignment="Center" MaxWidth="40" TextAlignment="Center"/>
+              </StackPanel>
+            </Button>
+            <Button Command="{Binding SaveCommand}" Background="#2f2f35" Foreground="#e8e8ec" Padding="6,4" MinWidth="44" ToolTip.Tip="{Binding SaveToolTip}">
               <StackPanel Orientation="Vertical" Spacing="0" HorizontalAlignment="Center">
                 <TextBlock Text="💾" FontSize="14" HorizontalAlignment="Center"/>
                 <TextBlock Text="{Binding CaptionSave}" FontSize="9" HorizontalAlignment="Center" MaxWidth="40" TextAlignment="Center"/>
@@ -156,7 +179,7 @@
                   Background="#2f2f35" Foreground="#a8a8b2" Padding="8,4" FontSize="12" MinWidth="32"/>
           <Button Command="{Binding NewRecordingCommand}" Content="●" ToolTip.Tip="{Binding CaptionNewRecording}"
                   Background="#2f2f35" Foreground="#a8a8b2" Padding="8,4" FontSize="12" MinWidth="32"/>
-          <Button Command="{Binding EffectsCommand}" Content="✦" ToolTip.Tip="{Binding CaptionEffects}"
+          <Button Command="{Binding EffectsCommand}" Content="✦" ToolTip.Tip="{Binding EffectsAvailabilityToolTip}" IsEnabled="{Binding HasLoadedFile}"
                   Background="#2f2f35" Foreground="#a8a8b2" Padding="8,4" FontSize="12" MinWidth="32"/>
           <Button Command="{Binding MarkersCommand}" Content="⌖" ToolTip.Tip="{Binding CaptionMarkers}"
                   Background="#2f2f35" Foreground="#a8a8b2" Padding="8,4" FontSize="12" MinWidth="32"/>
@@ -402,14 +425,16 @@
                 <!-- Master section -->
                 <Border Background="#252529" CornerRadius="6" Padding="10" BorderBrush="#2d2d33" BorderThickness="1">
                   <StackPanel Spacing="8">
-                    <Grid ColumnDefinitions="*,Auto">
+                    <Grid ColumnDefinitions="*,Auto,Auto">
                       <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                         <TextBlock Text="Master" Foreground="#b0b0b8" FontSize="11" FontWeight="SemiBold"/>
                         <Button Command="{Binding ToggleFadersLinkedCommand}" Content="{Binding FadersLinkedPadlockIcon}" Padding="4,2" FontSize="10"
                                 Background="Transparent" BorderThickness="0" Foreground="#6eb56e" ToolTip.Tip="Lock/Unlock faders"/>
                       </StackPanel>
-                      <Button Grid.Column="1" Command="{Binding NormalizeCommand}" Content="Normalize" ToolTip.Tip="{Binding CaptionNormalize}"
+                      <Button Grid.Column="1" Command="{Binding NormalizeCommand}" Content="Normalize" ToolTip.Tip="{Binding EffectsAvailabilityToolTip}" IsEnabled="{Binding HasLoadedFile}"
                               Background="#3a7bd5" Foreground="#ffffff" Padding="10,5" FontSize="10" CornerRadius="4"/>
+                      <Button Grid.Column="2" Command="{Binding VolumeCommand}" Content="Apply" ToolTip.Tip="{Binding EffectsAvailabilityToolTip}" IsEnabled="{Binding HasLoadedFile}"
+                              Background="#3a7bd5" Foreground="#ffffff" Padding="10,5" FontSize="10" CornerRadius="4" Margin="6,0,0,0"/>
                     </Grid>
                     <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto">
                       <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding MasterLeftDbDisplay}" Foreground="#7a7a84" FontSize="10" HorizontalAlignment="Center"/>
@@ -442,7 +467,7 @@
                     <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                       <TextBox Text="{Binding InsertSilenceMsText}" Width="64" Padding="8,6" FontSize="11" Background="#1a1a1e" Foreground="#e0e0e6" CornerRadius="4" BorderBrush="#3d3d44" BorderThickness="1"/>
                       <TextBlock Text="ms" Foreground="#7a7a84" FontSize="10" VerticalAlignment="Center"/>
-                      <Button Command="{Binding InsertSilenceCommand}" Content="Apply" Background="#3a7bd5" Foreground="#ffffff" Padding="12,6" FontSize="10" CornerRadius="4"/>
+                      <Button Command="{Binding InsertSilenceCommand}" Content="Apply" ToolTip.Tip="{Binding EffectsAvailabilityToolTip}" IsEnabled="{Binding HasLoadedFile}" Background="#3a7bd5" Foreground="#ffffff" Padding="12,6" FontSize="10" CornerRadius="4"/>
                     </StackPanel>
                   </StackPanel>
                 </Border>
@@ -460,7 +485,7 @@
                         <TextBox Text="{Binding TrimMinLengthMsText}" Width="64" Padding="8,6" FontSize="11" Background="#1a1a1e" Foreground="#e0e0e6" CornerRadius="4" BorderBrush="#3d3d44" BorderThickness="1"/>
                         <TextBlock Text="ms" Foreground="#7a7a84" FontSize="10" VerticalAlignment="Center"/>
                       </StackPanel>
-                      <Button Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Command="{Binding TrimSilenceCommand}" Content="Trim silence" Background="#3a7bd5" Foreground="#ffffff" Padding="12,6" FontSize="10" CornerRadius="4" HorizontalAlignment="Left"/>
+                      <Button Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Command="{Binding TrimSilenceCommand}" Content="Trim silence" ToolTip.Tip="{Binding EffectsAvailabilityToolTip}" IsEnabled="{Binding HasLoadedFile}" Background="#3a7bd5" Foreground="#ffffff" Padding="12,6" FontSize="10" CornerRadius="4" HorizontalAlignment="Left"/>
                     </Grid>
                   </StackPanel>
                 </Border>
@@ -494,7 +519,7 @@
                     </Grid>
                     <StackPanel Orientation="Horizontal" Spacing="8">
                       <ComboBox ItemsSource="{Binding EqPresets}" SelectedItem="{Binding EqPreset}" Width="100" Padding="8,6" FontSize="10" Background="#1a1a1e" Foreground="#e0e0e6" CornerRadius="4" BorderBrush="#3d3d44" BorderThickness="1"/>
-                      <Button Command="{Binding ApplyEqCommand}" Content="Apply" Background="#3a7bd5" Foreground="#ffffff" Padding="12,6" FontSize="10" CornerRadius="4"/>
+                      <Button Command="{Binding ApplyEqCommand}" Content="Apply" ToolTip.Tip="{Binding EffectsAvailabilityToolTip}" IsEnabled="{Binding HasLoadedFile}" Background="#3a7bd5" Foreground="#ffffff" Padding="12,6" FontSize="10" CornerRadius="4"/>
                     </StackPanel>
                   </StackPanel>
                 </Border>
@@ -527,6 +552,8 @@
                     <Border Background="#1a1a1e" CornerRadius="4" Padding="8">
                       <CheckBox Content="Loop playback" IsChecked="{Binding IsLoopEnabled}" Foreground="#b0b0b8" FontSize="11"/>
                     </Border>
+                    <Button Command="{Binding TempoCommand}" Content="{Binding TempoApplyButtonText}" ToolTip.Tip="{Binding TempoApplyToolTip}" IsEnabled="{Binding CanApplyTempo}"
+                            Background="#3a7bd5" Foreground="#ffffff" Padding="12,6" FontSize="10" CornerRadius="4" HorizontalAlignment="Left"/>
                   </StackPanel>
                 </Border>
               </StackPanel>

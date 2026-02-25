@@ -141,6 +141,7 @@ public static class I18nService
         Captions["Main.VoiceCategory"] = "Voice category";
         Captions["Main.Order"] = "Order";
         Captions["Main.Reload"] = "Reload";
+        Captions["Main.LoadFullList"] = "Load full list";
         Captions["Main.Status"] = "Status";
         Captions["Main.Loading"] = "Loading...";
         Captions["Main.Close"] = "Close";
@@ -183,6 +184,7 @@ public static class I18nService
         Captions["RecPanel.Copy"] = "copy";
         Captions["RecPanel.Paste"] = "paste";
         Captions["RecPanel.Undo"] = "undo";
+        Captions["RecPanel.Redo"] = "redo";
         Captions["RecPanel.Save"] = "save";
         Captions["RecPanel.Export"] = "export";
         Captions["RecPanel.ToNew"] = "to new";
@@ -281,6 +283,7 @@ public static class I18nService
         Captions["Main.VoiceCategory"] = "Voice kategória";
         Captions["Main.Order"] = "Rendezés";
         Captions["Main.Reload"] = "Újratöltés";
+        Captions["Main.LoadFullList"] = "Teljes lista betöltése";
         Captions["Main.Status"] = "Állapot";
         Captions["Main.Loading"] = "Betöltés...";
         Captions["Main.Close"] = "Bezárás";
@@ -323,6 +326,7 @@ public static class I18nService
         Captions["RecPanel.Copy"] = "másolás";
         Captions["RecPanel.Paste"] = "beillesztés";
         Captions["RecPanel.Undo"] = "visszavonás";
+        Captions["RecPanel.Redo"] = "mégis";
         Captions["RecPanel.Save"] = "mentés";
         Captions["RecPanel.Export"] = "exportál";
         Captions["RecPanel.ToNew"] = "új fájlba";
